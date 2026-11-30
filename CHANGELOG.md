@@ -2,6 +2,10 @@
 
 ## 3.0.5
 
+### Added
+
+- Create Big Cannons armor values for flanged cogwheels: wooden ones are as tough as Create's cogwheels, industrial ones as tough as an iron block.
+
 ### Changed
 
 - Vehicles with many kinetic blocks, such as cogwheels and mechanical arms, take less time to draw.
