@@ -1,7 +1,9 @@
 package dev.qwxon.bitsntracks.index;
 
 import com.kipti.bnb.registry.core.BnbTags.BnbBlockTags;
+import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.simibubi.create.foundation.data.SharedProperties;
+import com.tterrag.registrate.builders.BlockBuilder;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import dev.qwxon.bitsntracks.BitsNTracks;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
@@ -12,6 +14,7 @@ import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.HiddenCogwheelBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 
@@ -52,12 +55,15 @@ public class BitsNTracksBlocks {
     public static final BlockEntry<BntHeadBlock> SPECIAL_THANKS_HEAD = head("special_thanks_head");
 
     private static BlockEntry<BntFlangedCogwheelBlock> flanged(String name, CogwheelSize size, CogwheelMaterial material) {
-        boolean industrial = material == CogwheelMaterial.INDUSTRIAL;
-        return BitsNTracks.REGISTRATE
-            .block(name, p -> new BntFlangedCogwheelBlock(p, size, material))
-            .initialProperties(SharedProperties::wooden)
-            .properties(p -> p.mapColor(industrial ? MapColor.METAL : MapColor.DIRT).noOcclusion())
-            .properties(p -> industrial ? p.sound(SoundType.NETHERITE_BLOCK) : p)
+        BlockBuilder<BntFlangedCogwheelBlock, CreateRegistrate> builder = BitsNTracks.REGISTRATE
+            .block(name, p -> new BntFlangedCogwheelBlock(p, size, material));
+        if (material == CogwheelMaterial.INDUSTRIAL) {
+            builder.properties(p -> p.mapColor(MapColor.METAL).sound(SoundType.NETHERITE_BLOCK).strength(3.0F, 6.0F));
+        } else {
+            builder.initialProperties(SharedProperties::wooden).properties(p -> p.mapColor(MapColor.DIRT));
+        }
+        return builder
+            .properties(BlockBehaviour.Properties::noOcclusion)
             .tag(BnbBlockTags.COGWHEEL_CHAIN_NO_SMALL_OFFSET.tag)
             .item()
             .build()

@@ -9,6 +9,7 @@
 ### Changed
 
 - Vehicles with many kinetic blocks, such as cogwheels and mechanical arms, take less time to draw.
+- Industrial flanged cogwheels are as hard and blast resistant as metal instead of wood.
 
 ## 3.0.4
 
