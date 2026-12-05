@@ -4,6 +4,7 @@
 
 ### Added
 
+- Tracks paddle in water, so a floating vehicle swims on its tracks at a share of their speed and can drive back out onto the shore. The new Water Speed and Water Grip settings adjust it.
 - Create Big Cannons armor values for flanged cogwheels: wooden ones are as tough as Create's cogwheels, industrial ones as tough as an iron block.
 
 ### Changed

@@ -40,12 +40,14 @@ import java.util.function.DoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
@@ -57,6 +59,7 @@ public final class BntBeltContacts {
     private static final double CAST_HEADROOM = 0.75;
     private static final double CAST_DROP = 2.0;
     private static final double ENGAGE = 1.0 / 64.0;
+    private static final double WET_DEPTH = 0.25;
     private static final int EDGE_STEPS = 5;
 
     private BntBeltContacts() {
@@ -90,23 +93,35 @@ public final class BntBeltContacts {
         private double mass;
     }
 
-    public record BntBeltLoads(List<BntBeltContact> contacts, List<BntBeltWeight> weights, Map<BlockPos, BntTread> treads) {
+    public static final class BntBeltPaddle {
+        ServerSubLevel subLevel;
+        final Vector3d forcePoint = new Vector3d();
+        double wetLength;
+        Axis axis;
+        BlockPos tread;
+        boolean centred;
+    }
+
+    public record BntBeltLoads(
+        List<BntBeltContact> contacts, List<BntBeltWeight> weights, Map<BlockPos, BntTread> treads, Map<BlockPos, BntBeltPaddle> paddles
+    ) {
         public boolean isEmpty() {
-            return this.contacts.isEmpty() && this.weights.isEmpty();
+            return this.contacts.isEmpty() && this.weights.isEmpty() && this.paddles.isEmpty();
         }
     }
 
     public static BntBeltLoads build(
         ServerSubLevel subLevel, List<KineticBlockEntity> wheels, Level level
     ) {
-        BntBeltLoads loads = new BntBeltLoads(new ArrayList<>(), new ArrayList<>(), new HashMap<>());
+        BntBeltLoads loads = new BntBeltLoads(new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new HashMap<>());
         if (wheels.isEmpty()) {
             return loads;
         }
 
         MassData massData = subLevel.getMassTracker();
-        boolean sampled = BntPhysicsTuning.isBeltCollisionEnabled()
-            && massData != null && !massData.isInvalid() && massData.getCenterOfMass() != null;
+        boolean valid = massData != null && !massData.isInvalid() && massData.getCenterOfMass() != null;
+        boolean sampled = BntPhysicsTuning.isBeltCollisionEnabled() && valid;
+        boolean paddling = BntPhysicsTuning.getWaterSpeed() > 0.0 && valid;
 
         Map<BlockPos, Double> brakes = new LinkedHashMap<>();
         Map<BlockPos, Float> speeds = new LinkedHashMap<>();
@@ -135,8 +150,9 @@ public final class BntBeltContacts {
             try (BntRadiusProvider.Scope ignored = BntRadiusProvider.at(level, controllerPos)) {
                 loads.treads().put(controllerPos,
                     tread(level, controllerPos, chain, BntChains.beltOrder(level, controllerPos), entry.getValue()));
-                if (sampled && latched.size() >= 2) {
-                    spans(loads, level, subLevel, pose, massData, controllerPos, latched, speeds.getOrDefault(controllerPos, 0.0F));
+                if ((sampled || paddling) && latched.size() >= 2) {
+                    spans(loads, level, subLevel, pose, massData, controllerPos, latched, speeds.getOrDefault(controllerPos, 0.0F),
+                        sampled, paddling);
                 }
             }
         }
@@ -181,7 +197,7 @@ public final class BntBeltContacts {
 
     private static void spans(
         BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData,
-        BlockPos controllerPos, List<PathedCogwheelNode> nodes, float speed
+        BlockPos controllerPos, List<PathedCogwheelNode> nodes, float speed, boolean probeGround, boolean paddling
     ) {
         Axis axis = BntChainGeometry.sharedAxis(nodes);
         if (axis == null || axis == Axis.Y) {
@@ -264,7 +280,7 @@ public final class BntBeltContacts {
                 axis);
             DoubleFunction<BntBeltContact> probe = along -> sample(level, subLevel, pose, massData,
                 chordAt.apply(along).subtract(0.0, CogwheelSizeHelper.TRACK_HALF_THICKNESS, 0.0), BntBeltTension.droopAt(along, sag));
-            BntBeltContact previousEdge = underside ? probe.apply(0.0) : null;
+            BntBeltContact previousEdge = underside && probeGround ? probe.apply(0.0) : null;
             for (int sample = 0; sample < samples; sample++) {
                 double start = (double)sample / samples;
                 double middle = (sample + 0.5) / samples;
@@ -272,7 +288,7 @@ public final class BntBeltContacts {
 
                 BntBeltContact contact = null;
                 double coverage = 0.0;
-                if (underside) {
+                if (underside && probeGround) {
                     BntBeltContact atMiddle = probe.apply(middle);
                     BntBeltContact atEnd = probe.apply(end);
                     double[] covered = new double[2];
@@ -299,7 +315,7 @@ public final class BntBeltContacts {
                     coverage = 0.0;
                 }
                 double hanging = segmentMass * (1.0 - coverage);
-                if (hanging > 0.0) {
+                if (probeGround && hanging > 0.0) {
                     Vec3 point = chordAt.apply(middle).subtract(0.0, BntBeltTension.droopAt(middle, sag), 0.0);
                     BntBeltWeight weight = new BntBeltWeight();
                     weight.subLevel = subLevel;
@@ -307,8 +323,40 @@ public final class BntBeltContacts {
                     weight.mass = hanging;
                     loads.weights().add(weight);
                 }
+                if (paddling && underside && coverage < 1.0) {
+                    Vec3 point = chordAt.apply(middle)
+                        .subtract(0.0, BntBeltTension.droopAt(middle, sag) + CogwheelSizeHelper.TRACK_HALF_THICKNESS, 0.0);
+                    double wet = submersion(level, pose, point) * (1.0 - coverage) * run[0] / samples;
+                    if (wet > 0.0) {
+                        BntBeltPaddle paddle = loads.paddles().computeIfAbsent(controllerPos, ignored -> new BntBeltPaddle());
+                        paddle.subLevel = subLevel;
+                        paddle.axis = axis;
+                        paddle.tread = controllerPos;
+                        paddle.forcePoint.add(point.x * wet, point.y * wet, point.z * wet);
+                        paddle.wetLength += wet;
+                    }
+                }
             }
         }
+        BntBeltPaddle paddle = loads.paddles().get(controllerPos);
+        if (paddle != null && paddle.wetLength > 0.0 && !paddle.centred) {
+            paddle.forcePoint.div(paddle.wetLength);
+            paddle.centred = true;
+        }
+    }
+
+    private static double submersion(Level level, Pose3d pose, Vec3 local) {
+        Vec3 world = pose.transformPosition(local);
+        BlockPos pos = BlockPos.containing(world);
+        FluidState fluid = level.getFluidState(pos);
+        if (!fluid.is(FluidTags.WATER)) {
+            return 0.0;
+        }
+        if (level.getFluidState(pos.above()).is(FluidTags.WATER)) {
+            return 1.0;
+        }
+        double surface = pos.getY() + fluid.getHeight(level, pos);
+        return Mth.clamp((surface - world.y) / WET_DEPTH, 0.0, 1.0);
     }
 
     private static void cover(DoubleFunction<BntBeltContact> probe, double from, boolean fromHit, double to, boolean toHit, double[] covered) {

@@ -75,6 +75,11 @@ The vehicle turns at the rate that speed difference asks for, within two limits:
 Past those limits the tracks slip on the ground instead of turning the vehicle harder.
 When the tracks run straight again, they first stop the vehicle sliding sideways, then speed it back up.
 
+A vehicle that floats can swim on its tracks: the underside of a track in the water paddles it along at a share of the track's speed, 0.15 by default.
+Steering works the same way as on land, only slower, and a track that reaches the bottom or the shore drives out as on land.
+Whether a vehicle floats depends on its blocks, so an amphibious hull needs light ones such as wool or planks.
+The Water Speed and Water Grip settings set how fast and how hard tracks paddle.
+
 ## Wide wheels
 
 ![Narrowed, full-width and two-wide tracks](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/05_widths.png)

@@ -36,6 +36,8 @@ public final class BntPhysicsTuning {
     private static final DoubleValue TRACTION_RESPONSE;
     private static final DoubleValue DRIVE_FORCE;
     private static final DoubleValue MAX_TURN_RATE;
+    private static final DoubleValue WATER_SPEED;
+    private static final DoubleValue WATER_GRIP;
 
     private static final DoubleValue TRACK_GRIP;
     private static final DoubleValue SOFT_GROUND_PRESSURE;
@@ -111,6 +113,12 @@ public final class BntPhysicsTuning {
         DRIVE_FORCE = builder
             .comment("How hard a driven track can push for each point of stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight (see weightStressImpact), the same stress impact Create charges per rpm. The push does not change with speed, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
             .defineInRange("trackDriveForce", 8.0, 0.0, 10000.0);
+        WATER_SPEED = builder
+            .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. A track that also touches the bottom or the shore drives as on land and only paddles while it is slower than that, so it can climb out but is never held back. 0 turns paddling off.")
+            .defineInRange("waterSpeed", 0.15, 0.0, 1.0);
+        WATER_GRIP = builder
+            .comment("How hard a paddling track can push for each square block of belt underside in the water. The push is still limited by the track's stress impact, like on land.")
+            .defineInRange("waterGrip", 80.0, 0.0, 10000.0);
         MAX_TURN_RATE = builder
             .comment("Fastest a tracked vehicle turns, in degrees per second, however different its track speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
             .defineInRange("maxTurnRate", 120.0, 1.0, 3600.0);
@@ -359,6 +367,14 @@ public final class BntPhysicsTuning {
 
     public static double getDriveForce() {
         return DRIVE_FORCE.get();
+    }
+
+    public static double getWaterSpeed() {
+        return WATER_SPEED.get();
+    }
+
+    public static double getWaterGrip() {
+        return WATER_GRIP.get();
     }
 
     public static double getWeightStressImpact() {

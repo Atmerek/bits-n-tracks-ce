@@ -250,6 +250,8 @@
     "bits_n_tracks.configuration.tractionResponse": "Reakcja przyczepności",
     "bits_n_tracks.configuration.trackDriveForce": "Siła napędu na jednostkę obciążenia",
     "bits_n_tracks.configuration.maxTurnRate": "Maksymalna prędkość skrętu",
+    "bits_n_tracks.configuration.waterSpeed": "Prędkość w wodzie",
+    "bits_n_tracks.configuration.waterGrip": "Przyczepność w wodzie",
 
     "bits_n_tracks.configuration.friction": "Tarcie",
     "bits_n_tracks.configuration.trackGrip": "Chwyt gąsienicy",
