@@ -59,9 +59,10 @@ The run of track between cogwheels drapes over terrain and carries the vehicle o
 ## Driving
 
 A track runs at the speed of its links, set by the size and rotational speed of its cogwheels, and pushes the vehicle to match it.
-How hard it can push is limited by its grip on the ground and by the stress impact of the cogwheels it wraps.
-A heavy vehicle on few or small cogwheels therefore speeds up slowly and struggles up slopes, while more or bigger cogwheels on a track push harder.
-The Drive Force per Stress setting sets how much push each point of stress impact gives, and 0 removes that limit.
+How hard it can push is limited by its grip on the ground and by the stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight.
+Create charges that stress like any other, so a heavy vehicle needs a stronger engine, and if the engine cannot keep up the network overstresses and the tracks stop.
+Paid for, the weight lets even a very heavy vehicle speed up steadily and climb, while more or bigger cogwheels on a track push harder still.
+The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Drive Force per Stress setting sets how much push each point of stress impact gives, where 0 removes that limit.
 Braking and holding still on a slope only depend on grip.
 A redstone brake on any of a track's cogwheels brakes the whole track.
 

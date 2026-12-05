@@ -62,6 +62,7 @@ public final class BntPhysicsTuning {
     private static final DoubleValue BELT_MAX_HOLD;
 
     private static final Map<CogwheelSize, DoubleValue> STRESS_IMPACT;
+    private static final DoubleValue WEIGHT_STRESS_IMPACT;
 
     private static final BooleanValue LANDING_SOUNDS_ENABLED;
     private static final DoubleValue LANDING_SOUND_MIN_FALL_BLOCKS;
@@ -108,7 +109,7 @@ public final class BntPhysicsTuning {
             .comment("Share of the remaining difference between track speed and ground speed corrected each physics step.")
             .defineInRange("tractionResponse", 0.35, 0.0, 1.0);
         DRIVE_FORCE = builder
-            .comment("How hard a driven track can push for each point of stress impact of the cogwheels it wraps, the same stress impact Create charges per rpm. The push does not change with speed, so a heavier vehicle on the same tracks speeds up and climbs more slowly, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
+            .comment("How hard a driven track can push for each point of stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight (see weightStressImpact), the same stress impact Create charges per rpm. The push does not change with speed, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
             .defineInRange("trackDriveForce", 8.0, 0.0, 10000.0);
         MAX_TURN_RATE = builder
             .comment("Fastest a tracked vehicle turns, in degrees per second, however different its track speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
@@ -189,6 +190,9 @@ public final class BntPhysicsTuning {
 
         builder.comment("Create stress consumed by each cogwheel size.").push("stress");
         STRESS_IMPACT = perSize(builder, "StressImpact", null, 0.0, 1024.0, new double[]{2.0, 3.0, 4.0, 6.0, 7.0, 8.0});
+        WEIGHT_STRESS_IMPACT = builder
+            .comment("Extra stress impact a vehicle's weight puts on its tracks, per kpg of the whole vehicle. It is shared evenly between the vehicle's tracks and spread over the cogwheels each track wraps, which carry it on top of their own stress impact. Create charges it per rpm like any stress impact, and each point of it also lets a track push harder (see trackDriveForce), so a heavy vehicle needs a stronger engine instead of slipping. 0 makes weight cost nothing.")
+            .defineInRange("weightStressImpact", 0.3, 0.0, 64.0);
         builder.pop();
 
         builder.comment("Sounds played by the suspension.").push("feedback");
@@ -355,6 +359,10 @@ public final class BntPhysicsTuning {
 
     public static double getDriveForce() {
         return DRIVE_FORCE.get();
+    }
+
+    public static double getWeightStressImpact() {
+        return WEIGHT_STRESS_IMPACT.get();
     }
 
     public static double getMaxTurnRate() {

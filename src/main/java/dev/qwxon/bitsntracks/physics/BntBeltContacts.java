@@ -10,6 +10,7 @@ import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
@@ -78,7 +79,7 @@ public final class BntBeltContacts {
 
     public record BntTread(
         boolean driven, double surfaceSpeed, double brake, @Nullable CogwheelChainType type, double width, boolean grousers,
-        double stress
+        double stress, List<BntFlangedCogwheelBlockEntity> carriers
     ) {
     }
 
@@ -148,6 +149,7 @@ public final class BntBeltContacts {
         double lowest = Double.MAX_VALUE;
         double surfaceSpeed = 0.0;
         double stress = 0.0;
+        List<BntFlangedCogwheelBlockEntity> carriers = new ArrayList<>();
         for (PathedCogwheelNode node : nodes) {
             BlockPos nodePos = controllerPos.offset(node.localPos());
             if (!(level.getBlockEntity(nodePos) instanceof KineticBlockEntity kinetic)
@@ -157,6 +159,10 @@ public final class BntBeltContacts {
             Block block = level.getBlockState(nodePos).getBlock();
             if (BntCogwheels.isOwnOrLegacyCogwheel(block)) {
                 stress += BntPhysicsTuning.stressImpact(CogwheelSize.of(block));
+            }
+            if (kinetic instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.bnt$isPhysicsEnabled()) {
+                stress += cogwheel.weightStress();
+                carriers.add(cogwheel);
             }
             double y = BntBeltLinks.drawnCentre(level, controllerPos, node).y + BntTrackFloor.at(level, kinetic);
             if (y < lowest) {
@@ -170,7 +176,7 @@ public final class BntBeltContacts {
             ? BntCogwheelWidth.chainQuarters(kinetic)
             : BntCogwheelWidth.SINGLE;
         return new BntTread(lowest < Double.MAX_VALUE, surfaceSpeed, brake, chain.getChainType(),
-            BntCogwheelWidth.trackPixels(quarters) / 16.0, BntGrousers.accepts(chain) && BntGrousers.fitted(controller), stress);
+            BntCogwheelWidth.trackPixels(quarters) / 16.0, BntGrousers.accepts(chain) && BntGrousers.fitted(controller), stress, carriers);
     }
 
     private static void spans(

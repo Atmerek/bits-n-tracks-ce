@@ -283,6 +283,7 @@
     "bits_n_tracks.configuration.mediumStressImpact": "Medium Stress Impact",
     "bits_n_tracks.configuration.mediumLargeStressImpact": "Medium-Large Stress Impact",
     "bits_n_tracks.configuration.largeStressImpact": "Large Stress Impact",
+    "bits_n_tracks.configuration.weightStressImpact": "Weight Stress Impact",
 
     "bits_n_tracks.configuration.feedback": "Feedback",
     "bits_n_tracks.configuration.landingSoundsEnabled": "Landing Sounds",

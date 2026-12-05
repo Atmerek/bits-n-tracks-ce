@@ -38,12 +38,15 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity implements KineticBlockEntityPhysicsAccess, TransformableBlockEntity {
     private static final float RPM_PER_RADIAN_TICK = 190.9859F;
     private static final int DETACH_CHECK_TICKS = 20;
+    private static final double WEIGHT_STRESS_STEP = 0.05;
+    private static final double WEIGHT_STRESS_SHARE = 0.02;
 
     private float physicalSpeed;
     private float alignmentOffsetX;
@@ -87,6 +90,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean queuedForForceApplication;
     private boolean awaitingSupport;
     private boolean awaitingTrack;
+    private double weightStress;
+    private double weightStressTarget;
+    private long weightStressAimed;
 
     public BntFlangedCogwheelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -120,6 +126,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     private void serverTick(Level level) {
         BntExtraMass.tick(this);
+        this.settleWeightStress(level);
         if (!this.bnt$isPhysicsEnabled()) {
             return;
         }
@@ -136,6 +143,43 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
             BntChainEngagement.refresh(level, this.getBlockPos(), engagementBefore);
             BntBeltRefit.refit(level, this.getBlockPos());
         }
+    }
+
+    public double weightStress() {
+        return this.weightStress;
+    }
+
+    public void aimWeightStress(double target, long gameTime) {
+        this.weightStressTarget = target;
+        this.weightStressAimed = gameTime;
+    }
+
+    private void settleWeightStress(Level level) {
+        long now = level.getGameTime();
+        if (!this.bnt$isPhysicsEnabled()) {
+            this.weightStressTarget = 0.0;
+        } else if (this.weightStressTarget != 0.0 && now - this.weightStressAimed > DETACH_CHECK_TICKS
+            && (now + this.getBlockPos().hashCode()) % DETACH_CHECK_TICKS == 0L
+            && Sable.HELPER.getContaining(level, Vec3.atCenterOf(this.getBlockPos())) == null) {
+            this.weightStressTarget = 0.0;
+        }
+        double target = this.weightStressTarget;
+        double gap = Math.abs(target - this.weightStress);
+        if (gap == 0.0 || target != 0.0 && gap < Math.max(WEIGHT_STRESS_STEP, this.weightStress * WEIGHT_STRESS_SHARE)) {
+            return;
+        }
+        this.weightStress = target;
+        if (this.hasNetwork()) {
+            this.getOrCreateNetwork().updateStressFor(this, this.calculateStressApplied());
+        }
+        this.sendData();
+    }
+
+    @Override
+    public float calculateStressApplied() {
+        float impact = super.calculateStressApplied() + (float)this.weightStress;
+        this.lastStressApplied = impact;
+        return impact;
     }
 
     public void stateChanging(BlockState state) {
@@ -181,6 +225,10 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.grousers = Math.max(0, tag.getInt("BntGrousers"));
         this.trackStraight = tag.getBoolean("BntTrackStraight");
         this.trackFitIgnored = tag.getBoolean("BntTrackFitIgnored");
+        this.weightStress = tag.getDouble("BntWeightStress");
+        if (!clientPacket) {
+            this.weightStressTarget = this.weightStress;
+        }
         this.forgetArm();
         BntTrackPlane.invalidate();
         this.pivotOffsetX = tag.getFloat("BntPivotOffsetX");
@@ -218,6 +266,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.writeSettings(tag);
         if (this.bnt$isPhysicsEnabled()) {
             tag.putDouble("BntExtension", this.extension);
+        }
+        if (this.weightStress != 0.0) {
+            tag.putDouble("BntWeightStress", this.weightStress);
         }
     }
 

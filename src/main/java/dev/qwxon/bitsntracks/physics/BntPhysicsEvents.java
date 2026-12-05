@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
@@ -227,6 +228,7 @@ public final class BntPhysicsEvents {
                 }
                 bodies.add(new BodyLoads(subLevel, wheels.size(), carrier, belt, nearGround, bodyContacts));
             }
+            aimWeightStress(level, assembly, wheelsByBody, bodies, massData);
 
             share = Math.max(share, 1.0);
             if (!contacts.isEmpty() && driven(assembly, wheelsByBody)) {
@@ -264,6 +266,42 @@ public final class BntPhysicsEvents {
         }
 
         applyAllBatchedForces(level);
+    }
+
+    private static void aimWeightStress(
+        Level level, List<ServerSubLevel> assembly, Map<ServerSubLevel, List<KineticBlockEntity>> wheelsByBody,
+        List<BodyLoads> bodies, @Nullable MassData massData
+    ) {
+        if (massData == null || massData.isInvalid()) {
+            return;
+        }
+        long now = level.getGameTime();
+        for (ServerSubLevel body : assembly) {
+            for (KineticBlockEntity wheel : wheelsByBody.getOrDefault(body, List.of())) {
+                if (wheel instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+                    cogwheel.aimWeightStress(0.0, now);
+                }
+            }
+        }
+        int tracks = 0;
+        for (BodyLoads body : bodies) {
+            for (BntBeltContacts.BntTread tread : body.belt().treads().values()) {
+                if (!tread.carriers().isEmpty()) {
+                    tracks++;
+                }
+            }
+        }
+        if (tracks == 0) {
+            return;
+        }
+        double perTrack = massData.getMass() * BntPhysicsTuning.getWeightStressImpact() / tracks;
+        for (BodyLoads body : bodies) {
+            for (BntBeltContacts.BntTread tread : body.belt().treads().values()) {
+                for (BntFlangedCogwheelBlockEntity cogwheel : tread.carriers()) {
+                    cogwheel.aimWeightStress(perTrack / tread.carriers().size(), now);
+                }
+            }
+        }
     }
 
     private static double climbRate(KineticBlockEntity wheel, BntPhysicsEvents.WheelContact contact, long step, double timeStep) {

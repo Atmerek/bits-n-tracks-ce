@@ -283,6 +283,7 @@
     "bits_n_tracks.configuration.mediumStressImpact": "Wpływ na obciążenie (średnie)",
     "bits_n_tracks.configuration.mediumLargeStressImpact": "Wpływ na obciążenie (średnio duże)",
     "bits_n_tracks.configuration.largeStressImpact": "Wpływ na obciążenie (duże)",
+    "bits_n_tracks.configuration.weightStressImpact": "Wpływ masy pojazdu na obciążenie",
 
     "bits_n_tracks.configuration.feedback": "Efekty",
     "bits_n_tracks.configuration.landingSoundsEnabled": "Dźwięki lądowania",

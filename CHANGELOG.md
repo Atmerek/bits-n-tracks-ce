@@ -10,6 +10,7 @@
 
 - Vehicles with many kinetic blocks, such as cogwheels and mechanical arms, take less time to draw.
 - Industrial flanged cogwheels are as hard and blast resistant as metal instead of wood.
+- Heavy vehicles drive again instead of slipping in place: a vehicle's weight adds stress impact to its tracks. The new Weight Stress Impact setting adjusts it.
 
 ## 3.0.4
 
