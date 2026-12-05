@@ -11,6 +11,7 @@ import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
@@ -111,7 +112,8 @@ final class BntTrackVisual implements BntTrackSink {
             return;
         }
 
-        float rotation = resting ? 0.0F : behaviour.getChainRotationFactor() * be.getSpeed() / 1200.0F;
+        float speed = be instanceof BntFlangedCogwheelBlockEntity cogwheel ? cogwheel.visualSpeed() : be.getSpeed();
+        float rotation = resting ? 0.0F : behaviour.getChainRotationFactor() * speed / 1200.0F;
         long gameTime = be.getLevel().getGameTime();
         if (resting) {
             if (!dirty && !switched && showing) {

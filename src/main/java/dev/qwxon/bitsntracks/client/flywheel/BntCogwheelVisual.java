@@ -19,6 +19,7 @@ import dev.qwxon.bitsntracks.client.BntSqueezedModel;
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelRenderer;
 import dev.qwxon.bitsntracks.content.BntShaftEnds;
 import dev.qwxon.bitsntracks.content.BntVisualized;
@@ -58,6 +59,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     private boolean drawing;
     private boolean resting;
     private double shiftX = Double.NaN;
+    private float rollShown = Float.NaN;
     private double shiftY;
     private double shiftZ;
     private long stressTick = Long.MIN_VALUE;
@@ -195,6 +197,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
             }
         }
         shiftX = Double.NaN;
+        rollShown = Float.NaN;
         if (cog != null) {
             cog.setup(blockEntity).setChanged();
         }
@@ -217,6 +220,15 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
             relight(new FlatLit[]{instance});
             packedLight = instance.light;
             changed = true;
+        }
+        if (inView && blockEntity instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+            float roll = cogwheel.rollDegrees(partialTick);
+            if (roll != rollShown) {
+                rollShown = roll;
+                BlockState state = blockEntity.getBlockState();
+                instance.setRotationOffset(rotationOffset(state, rotationAxis(state), blockEntity.getBlockPos()) + roll);
+                changed = true;
+            }
         }
         if (changed) {
             instance.setChanged();

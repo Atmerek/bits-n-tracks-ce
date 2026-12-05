@@ -40,6 +40,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
 
 public final class BntWheelEffects {
@@ -83,15 +84,16 @@ public final class BntWheelEffects {
     private BntWheelEffects() {
     }
 
-    public static void tick(KineticBlockEntity kbe, SubLevel subLevel) {
+    @Nullable
+    public static BntPhysicsEvents.GroundContact tick(KineticBlockEntity kbe, SubLevel subLevel) {
         Minecraft minecraft = Minecraft.getInstance();
         Level level = kbe.getLevel();
         if (level == null || minecraft.options.particles().get() == ParticleStatus.MINIMAL) {
-            return;
+            return null;
         }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         if (subLevel.logicalPose().transformPosition(kbe.getBlockPos().getCenter()).distanceToSqr(camera) > RANGE * RANGE) {
-            return;
+            return null;
         }
 
         if (pendingLevel != level) {
@@ -107,12 +109,13 @@ public final class BntWheelEffects {
                 group.subLevel = subLevel;
                 group.drives.add(drive);
             }
-            return;
+            return null;
         }
         BntPhysicsEvents.GroundContact contact = BntPhysicsEvents.groundContact(kbe, subLevel);
         if (contact != null) {
             PENDING.computeIfAbsent(kbe.getBlockPos(), Group::new).wheels.add(contact);
         }
+        return contact;
     }
 
     public static void onClientTick(ClientTickEvent.Post event) {

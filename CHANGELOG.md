@@ -6,12 +6,18 @@
 
 - Tracks paddle in water, so a floating vehicle swims on its tracks at a share of their speed and can drive back out onto the shore. The new Water Speed and Water Grip settings adjust it.
 - Create Big Cannons armor values for flanged cogwheels: wooden ones are as tough as Create's cogwheels, industrial ones as tough as an iron block.
+- Unpowered tracks can roll freely: Shift + right-click a track in the Cog Alignment Lever's Physics mode. Off by default.
 
 ### Changed
 
 - Vehicles with many kinetic blocks, such as cogwheels and mechanical arms, take less time to draw.
 - Industrial flanged cogwheels are as hard and blast resistant as metal instead of wood.
 - Heavy vehicles drive again instead of slipping in place: a vehicle's weight adds stress impact to its tracks. The new Weight Stress Impact setting adjusts it.
+- Physics cogwheels without a track turn as they roll, and drive weakly when powered. The new Bare Cogwheel Drive Grip setting adjusts it.
+
+### Fixed
+
+- Physics cogwheels without a track no longer float above the ground. The Model Offset, Collision Radius and Vertical Offset settings are removed.
 
 ## 3.0.4
 

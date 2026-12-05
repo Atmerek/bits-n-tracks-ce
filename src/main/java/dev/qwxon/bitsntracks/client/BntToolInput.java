@@ -6,6 +6,7 @@ import dev.qwxon.bitsntracks.content.BntLeverMode;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.interaction.BntAlignmentModePayload;
 import dev.qwxon.bitsntracks.interaction.BntLeverPayload;
@@ -253,6 +254,9 @@ public final class BntToolInput {
             }
             case PHYSICS -> {
                 BlockPos target = aimedBlock(level);
+                if (Screen.hasShiftDown() && cog != null && BntTrackPlane.onTrack(level, cog)) {
+                    return sendLever(cog, BntLeverPayload.TRACK_ROLL, fresh);
+                }
                 if (target == null || !BntCogwheelInteraction.canTogglePhysics(level, target)) {
                     return false;
                 }

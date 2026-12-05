@@ -10,6 +10,7 @@ import com.simibubi.create.foundation.sound.SoundScapes;
 import com.simibubi.create.foundation.sound.SoundScapes.AmbienceGroup;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.client.BntOverspeedEffects;
+import dev.qwxon.bitsntracks.client.BntRolling;
 import dev.qwxon.bitsntracks.client.BntWheelEffects;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltRefit;
@@ -28,7 +29,9 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.physics.force.ForceTotal;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Map;
+import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -45,6 +48,9 @@ import net.neoforged.api.distmarker.OnlyIn;
 public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity implements KineticBlockEntityPhysicsAccess, TransformableBlockEntity {
     private static final float RPM_PER_RADIAN_TICK = 190.9859F;
     private static final int DETACH_CHECK_TICKS = 20;
+    private static final float DEGREES_PER_RPM_TICK = 0.3F;
+    private static final float AIR_SPIN_KEPT = 0.96F;
+    private static final float AIR_SPIN_STOP = 0.5F;
     private static final double WEIGHT_STRESS_STEP = 0.05;
     private static final double WEIGHT_STRESS_SHARE = 0.02;
 
@@ -60,6 +66,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private int grousers;
     private boolean trackStraight;
     private boolean trackFitIgnored;
+    private boolean trackRolls;
     private float pivotOffsetX;
     private float pivotOffsetY;
     private float pivotOffsetZ;
@@ -90,6 +97,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean queuedForForceApplication;
     private boolean awaitingSupport;
     private boolean awaitingTrack;
+    private float rollRpm;
+    private float rollDegrees;
+    private float lastRollDegrees;
     private double weightStress;
     private double weightStressTarget;
     private long weightStressAimed;
@@ -118,10 +128,42 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     private void clientTick() {
         BntOverspeedEffects.tick(this);
+        this.lastRollDegrees = this.rollDegrees;
+        float target = 0.0F;
         if (this.bnt$isPhysicsEnabled() && Sable.HELPER.getContainingClient(this) instanceof SubLevel subLevel) {
             BntPhysicsEvents.updateClientRollingSpeed(this, this, subLevel);
-            BntWheelEffects.tick(this, subLevel);
+            target = BntRolling.freeRpm(this, subLevel, this.rollRpm, BntWheelEffects.tick(this, subLevel));
         }
+        if (Float.isNaN(target)) {
+            target = this.rollRpm * AIR_SPIN_KEPT;
+            if (Math.abs(target) < AIR_SPIN_STOP) {
+                target = 0.0F;
+            }
+        }
+        this.rollRpm = target;
+        if (this.rollRpm != 0.0F) {
+            this.rollDegrees += this.rollRpm * DEGREES_PER_RPM_TICK;
+            if (Math.abs(this.rollDegrees) > 360.0F) {
+                float turns = 360.0F * (int)(this.rollDegrees / 360.0F);
+                this.rollDegrees -= turns;
+                this.lastRollDegrees -= turns;
+            }
+        }
+    }
+
+    public float rollDegrees(float partialTick) {
+        return Mth.lerp(partialTick, this.lastRollDegrees, this.rollDegrees);
+    }
+
+    public float visualSpeed() {
+        return this.getSpeed() != 0.0F ? this.getSpeed() : this.rollRpm;
+    }
+
+    @Override
+    public int getRotationAngleOffset(Axis axis) {
+        Level level = this.getLevel();
+        return super.getRotationAngleOffset(axis)
+            + Math.round(this.rollDegrees(level == null ? 1.0F : AnimationTickHolder.getPartialTicks(level)));
     }
 
     private void serverTick(Level level) {
@@ -147,6 +189,14 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     public double weightStress() {
         return this.weightStress;
+    }
+
+    public boolean trackRolls() {
+        return this.trackRolls;
+    }
+
+    public void setTrackRolls(boolean rolls) {
+        this.trackRolls = rolls;
     }
 
     public void aimWeightStress(double target, long gameTime) {
@@ -225,6 +275,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.grousers = Math.max(0, tag.getInt("BntGrousers"));
         this.trackStraight = tag.getBoolean("BntTrackStraight");
         this.trackFitIgnored = tag.getBoolean("BntTrackFitIgnored");
+        this.trackRolls = tag.getBoolean("BntTrackRolls");
         this.weightStress = tag.getDouble("BntWeightStress");
         if (!clientPacket) {
             this.weightStressTarget = this.weightStress;
@@ -295,6 +346,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         }
         if (this.trackFitIgnored) {
             tag.putBoolean("BntTrackFitIgnored", true);
+        }
+        if (this.trackRolls) {
+            tag.putBoolean("BntTrackRolls", true);
         }
         if (this.pivotOffsetX != 0.0F || this.pivotOffsetY != 0.0F || this.pivotOffsetZ != 0.0F) {
             tag.putFloat("BntPivotOffsetX", this.pivotOffsetX);

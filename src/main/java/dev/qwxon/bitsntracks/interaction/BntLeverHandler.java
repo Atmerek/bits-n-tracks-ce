@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks.interaction;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackRoll;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +32,14 @@ public final class BntLeverHandler {
 
         if (payload.action() == BntLeverPayload.PHYSICS) {
             BntCogwheelInteraction.togglePhysics(level, player, pos);
+            return;
+        }
+        if (payload.action() == BntLeverPayload.TRACK_ROLL) {
+            if (BntTrackRoll.toggle(level, pos)) {
+                BntToolSounds.toggle(level, pos, BntTrackRoll.rolls(level, pos));
+            } else {
+                BntToolSounds.refuse(player);
+            }
             return;
         }
         if (!BntCogwheels.isOwnCogwheel(level, pos) || !level.getBlockState(pos).hasProperty(BlockStateProperties.AXIS)) {

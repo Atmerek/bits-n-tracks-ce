@@ -9,6 +9,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
+import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
@@ -844,6 +845,12 @@ public final class BntPhysicsEvents {
             contact.brakeStrength = bareBrake(kbe.getLevel(), kbe.getBlockPos());
             contact.touchingFriction = BntGround.grip(ground, null, false);
             contact.width = BntCogwheelWidth.trackPixels(BntCogwheelWidth.quarters(state)) / 16.0;
+            if (kbe.getSpeed() != 0.0F && BntPhysicsTuning.getBareDriveGrip() > 0.0) {
+                contact.isDriven = true;
+                contact.surfaceSpeed = surfaceSpeed(CogwheelSize.of(block).rollingRadius(), kbe.getSpeed());
+                contact.driveGrip = BntPhysicsTuning.getBareDriveGrip();
+                contact.driveForce = BntPhysicsTuning.stressImpact(CogwheelSize.of(block)) * BntPhysicsTuning.getDriveForce();
+            }
         }
         contact.hasTraction = axis != Axis.Y && contact.tread != null;
         contact.loaded = true;
@@ -1329,7 +1336,7 @@ public final class BntPhysicsEvents {
             double spread = contact.ground.soft() ? BntGround.spread(contact.pressure) : 1.0;
             contact.grip = trackGrip * contact.touchingFriction * spread * load;
             contact.longitudinalCap = contact.isDriven
-                ? contact.grip
+                ? contact.grip * contact.driveGrip
                 : Mth.lerp(contact.brakeStrength, Math.min(rollingResistance * load, contact.grip), contact.grip);
             contact.driveCap = contact.isDriven && contact.driveForce > 0.0 ? contact.driveForce * timeStep * share : Double.MAX_VALUE;
 
@@ -1870,7 +1877,6 @@ public final class BntPhysicsEvents {
     private static Vec3 getWheelCenter(KineticBlockEntity kbe, BlockState state) {
         Vec3 center = kbe.getBlockPos()
             .getCenter()
-            .add(0.0, CogwheelSizeHelper.getVerticalOffset(state.getBlock()), 0.0)
             .add(BntCogwheelPairing.seamOffset(state));
         if (kbe instanceof KineticBlockEntityPhysicsAccess access) {
             center = center.add(access.bnt$getAlignmentOffsetX(), access.bnt$getAlignmentOffsetY(), access.bnt$getAlignmentOffsetZ());
@@ -1942,6 +1948,7 @@ public final class BntPhysicsEvents {
         double grip;
         double driveForce;
         double driveCap = Double.MAX_VALUE;
+        double driveGrip = 1.0;
         double straighten;
         double longitudinalCap;
         double longitudinalInverseMass;

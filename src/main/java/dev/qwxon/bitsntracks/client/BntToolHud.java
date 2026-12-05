@@ -11,6 +11,7 @@ import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackRoll;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.interaction.BntCogwheelInteraction;
 import dev.qwxon.bitsntracks.interaction.BntToolMessages;
@@ -337,6 +338,12 @@ public final class BntToolHud {
                     actions.add(action("physics", RMB));
                 } else {
                     rows.add(none("cogwheel"));
+                }
+                if (aimed != null && BntTrackPlane.onTrack(level, aimed)) {
+                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.unpowered"), Component.translatable(BntTrackRoll.rolls(level, aimed)
+                        ? "bits_n_tracks.tool_panel.unpowered.rolls"
+                        : "bits_n_tracks.tool_panel.unpowered.holds"), TEXT, false));
+                    actions.add(action("unpowered", SHIFT, RMB));
                 }
             }
             case RESET -> {

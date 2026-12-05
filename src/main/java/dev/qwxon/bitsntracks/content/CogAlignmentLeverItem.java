@@ -242,6 +242,9 @@ public class CogAlignmentLeverItem extends Item {
                 nodeAccess.bnt$setTrackFitIgnored(false);
                 if (wholeTrack) {
                     nodeAccess.bnt$setTrackStraight(false);
+                    if (kinetic instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+                        cogwheel.setTrackRolls(false);
+                    }
                 }
                 for (BntTuning setting : BntTuning.values()) {
                     nodeAccess.bnt$setTuning(setting, BntTuning.DEFAULT);

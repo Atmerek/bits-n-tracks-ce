@@ -65,6 +65,10 @@ Paid for, the weight lets even a very heavy vehicle speed up steadily and climb,
 The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Drive Force per Stress setting sets how much push each point of stress impact gives, where 0 removes that limit.
 Braking and holding still on a slope only depend on grip.
 A redstone brake on any of a track's cogwheels brakes the whole track.
+An unpowered track holds the vehicle where it stands, like a parked one.
+Shift + right-click a track in the lever's Physics mode to let it roll freely while unpowered instead, so the vehicle can coast or be towed.
+Physics cogwheels without a track roll along as plain wheels and turn as they go.
+Powered, they push only weakly, at 0.15 of their grip by default, so the tracks do the real work; the Bare Cogwheel Drive Grip setting adjusts it.
 
 Steer by running the tracks at different speeds, for example by slowing, stopping or reversing one side.
 The vehicle turns at the rate that speed difference asks for, within two limits:
@@ -135,10 +139,10 @@ Without a scroll wheel, bind Next and Previous Tool Mode and Scroll Up and Down 
 * **Route**: right-click a face to bring the far run of track around the cogwheel, so clicking the top wraps the bottom track over it, and reverses its spin. The centre puts its routing back to automatic.
 * **Tension**: right-click a track to select it, then scroll to tighten it, so it holds its line, or slacken it, so it sags and follows the ground.
 * **Visibility**: right-click a cogwheel to show or hide it.
-* **Physics**: right-click a cogwheel to switch its physics on or off.
+* **Physics**: right-click a cogwheel to switch its physics on or off. Shift + right-click a track to switch whether it holds or rolls freely while unpowered.
 * **Width**: right-click a cogwheel to narrow it a quarter at a time, and Shift + right-click to widen it. A track is as wide as its widest cogwheel.
 * **Shaft**: right-click either end of a cogwheel to hide or show its shaft there. A hidden shaft connects to nothing, so a cogwheel without shafts only turns with its track.
-* **Reset**: right-click a cogwheel twice to reset alignment, hinges, the Track and Fit rows, visibility, track routing and suspension tuning.
+* **Reset**: right-click a cogwheel twice to reset alignment, hinges, the Track and Fit rows, visibility, track routing, free rolling and suspension tuning.
 
 Ctrl + left-click switches Offset, Pivot, Width, Shaft and Reset between one cogwheel and the whole track. On the whole track, Offset only moves the cogwheels that share the clicked one's physics setting.
 

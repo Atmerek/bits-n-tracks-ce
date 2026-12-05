@@ -10,10 +10,6 @@ public final class CogwheelSizeHelper {
     private CogwheelSizeHelper() {
     }
 
-    public static double getRadius(Block block) {
-        return BntPhysicsTuning.collisionRadius(CogwheelSize.of(block));
-    }
-
     public static double getTrackRadius(Block block) {
         return BntPhysicsTuning.trackRadius(CogwheelSize.of(block));
     }
@@ -38,12 +34,7 @@ public final class CogwheelSizeHelper {
         return CogwheelSize.of(block).suspensionRest() * BntTuning.TRAVEL.scale(blockEntity);
     }
 
-    public static double getVerticalOffset(Block block) {
-        return BntPhysicsTuning.verticalOffset(CogwheelSize.of(block));
-    }
-
     public static double getDrawnRestRadius(Block block) {
-        CogwheelSize size = CogwheelSize.of(block);
-        return BntPhysicsTuning.collisionRadius(size) + BntPhysicsTuning.visualVerticalOffset(size) - BntPhysicsTuning.verticalOffset(size);
+        return CogwheelSize.of(block).rollingRadius();
     }
 }

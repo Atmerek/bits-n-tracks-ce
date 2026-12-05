@@ -165,6 +165,7 @@ public final class BntBeltContacts {
         double lowest = Double.MAX_VALUE;
         double surfaceSpeed = 0.0;
         double stress = 0.0;
+        boolean turning = false;
         List<BntFlangedCogwheelBlockEntity> carriers = new ArrayList<>();
         for (PathedCogwheelNode node : nodes) {
             BlockPos nodePos = controllerPos.offset(node.localPos());
@@ -180,6 +181,7 @@ public final class BntBeltContacts {
                 stress += cogwheel.weightStress();
                 carriers.add(cogwheel);
             }
+            turning |= kinetic.getSpeed() != 0.0F;
             double y = BntBeltLinks.drawnCentre(level, controllerPos, node).y + BntTrackFloor.at(level, kinetic);
             if (y < lowest) {
                 lowest = y;
@@ -191,7 +193,8 @@ public final class BntBeltContacts {
         int quarters = controller instanceof KineticBlockEntity kinetic
             ? BntCogwheelWidth.chainQuarters(kinetic)
             : BntCogwheelWidth.SINGLE;
-        return new BntTread(lowest < Double.MAX_VALUE, surfaceSpeed, brake, chain.getChainType(),
+        boolean rolls = controller instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.trackRolls();
+        return new BntTread(lowest < Double.MAX_VALUE && (turning || !rolls), surfaceSpeed, brake, chain.getChainType(),
             BntCogwheelWidth.trackPixels(quarters) / 16.0, BntGrousers.accepts(chain) && BntGrousers.fitted(controller), stress, carriers);
     }
 

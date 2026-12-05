@@ -25,6 +25,7 @@ import dev.qwxon.bitsntracks.client.BntClientCompat;
 import dev.qwxon.bitsntracks.client.BntTreadView;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.TrackModelRenderContext;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltFaces;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
@@ -106,13 +107,16 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             return 0.0;
         }
         float rate = chain.getChainRotationFactor() * be.getSpeed() / 1200.0F;
+        double rolled = be instanceof BntFlangedCogwheelBlockEntity cogwheel
+            ? chain.getChainRotationFactor() * cogwheel.rollDegrees(AnimationTickHolder.getPartialTicks()) / 360.0
+            : 0.0;
         if (rate == 0.0F) {
-            return 0.0;
+            return 2.0 * Math.PI * rolled;
         }
         float time = be.getLevel() == null
             ? AnimationTickHolder.getRenderTime()
             : AnimationTickHolder.getRenderTime(be.getLevel());
-        return 2.0 * Math.PI * rate * time;
+        return 2.0 * Math.PI * (rate * time + rolled);
     }
 
     @Redirect(

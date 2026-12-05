@@ -28,14 +28,12 @@ public final class BntPhysicsTuning {
 
     private static final DoubleValue TRACK_MAX_IMPULSE_MULTIPLIER;
 
-    private static final Map<CogwheelSize, DoubleValue> COLLISION_RADIUS;
     private static final Map<CogwheelSize, DoubleValue> TRACK_RADIUS;
-    private static final Map<CogwheelSize, DoubleValue> VERTICAL_OFFSET;
-    private static final Map<CogwheelSize, DoubleValue> VISUAL_VERTICAL_OFFSET;
 
     private static final DoubleValue TRACTION_RESPONSE;
     private static final DoubleValue DRIVE_FORCE;
     private static final DoubleValue MAX_TURN_RATE;
+    private static final DoubleValue BARE_DRIVE_GRIP;
     private static final DoubleValue WATER_SPEED;
     private static final DoubleValue WATER_GRIP;
 
@@ -97,12 +95,7 @@ public final class BntPhysicsTuning {
         builder.pop();
 
         builder.comment("Per size geometry. Sizes are tiny, intermediate, small, medium, medium-large and large.").push("geometry");
-        COLLISION_RADIUS = perSize(builder, "CollisionRadius", null, 0.01, new double[]{0.25, 0.375, 0.5, 0.75, 0.875, 0.8});
         TRACK_RADIUS = perSize(builder, "TrackRadius", null, 0.01, new double[]{0.35, 0.425, 0.55, 0.74, 0.925, 1.1});
-        VERTICAL_OFFSET = perSize(builder, "VerticalOffset", null, -8.0, new double[]{-0.1, -0.09, -0.08, 0.0, 0.05, 0.1});
-        VISUAL_VERTICAL_OFFSET = perSize(builder, "VisualVerticalOffset",
-            "How much higher than its collision radius a cogwheel rests above the ground, in blocks. Set so the outside of the track rests on the ground: track radius plus half a track link, plus the vertical offset, less the collision radius.",
-            -8.0, new double[]{0.0625, 0.0225, 0.0325, 0.0525, 0.1625, 0.4625});
         builder.pop();
 
         builder.comment("How fast a track carries the vehicle. The speed a track aims for is fixed by its cogwheel sizes and its rotational speed, so a track always travels at the speed its links are moving. How hard it may push to get there is its grip.")
@@ -113,6 +106,9 @@ public final class BntPhysicsTuning {
         DRIVE_FORCE = builder
             .comment("How hard a driven track can push for each point of stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight (see weightStressImpact), the same stress impact Create charges per rpm. The push does not change with speed, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
             .defineInRange("trackDriveForce", 8.0, 0.0, 10000.0);
+        BARE_DRIVE_GRIP = builder
+            .comment("Share of its grip a powered cogwheel without a track can use to drive, so wheels on bare cogwheels push only weakly and tracks do the real work. Sideways grip and braking are not affected. 0 lets bare cogwheels only roll.")
+            .defineInRange("bareDriveGrip", 0.15, 0.0, 1.0);
         WATER_SPEED = builder
             .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. A track that also touches the bottom or the shore drives as on land and only paddles while it is slower than that, so it can climb out but is never held back. 0 turns paddling off.")
             .defineInRange("waterSpeed", 0.15, 0.0, 1.0);
@@ -329,20 +325,8 @@ public final class BntPhysicsTuning {
         return name.toString();
     }
 
-    public static double collisionRadius(CogwheelSize size) {
-        return COLLISION_RADIUS.get(size).get();
-    }
-
     public static double trackRadius(CogwheelSize size) {
         return TRACK_RADIUS.get(size).get();
-    }
-
-    public static double verticalOffset(CogwheelSize size) {
-        return VERTICAL_OFFSET.get(size).get();
-    }
-
-    public static double visualVerticalOffset(CogwheelSize size) {
-        return VISUAL_VERTICAL_OFFSET.get(size).get();
     }
 
     public static double stressImpact(CogwheelSize size) {
@@ -367,6 +351,10 @@ public final class BntPhysicsTuning {
 
     public static double getDriveForce() {
         return DRIVE_FORCE.get();
+    }
+
+    public static double getBareDriveGrip() {
+        return BARE_DRIVE_GRIP.get();
     }
 
     public static double getWaterSpeed() {
