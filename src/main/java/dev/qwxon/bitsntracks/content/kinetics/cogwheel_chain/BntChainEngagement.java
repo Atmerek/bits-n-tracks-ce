@@ -13,6 +13,7 @@ import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
+import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
@@ -518,7 +519,8 @@ public final class BntChainEngagement {
 
     private static boolean roundsRatio(BlockEntity be) {
         CogwheelSize size = CogwheelSize.of(be.getBlockState().getBlock());
-        return partOfChain(be) || size == CogwheelSize.MEDIUM || size == CogwheelSize.MEDIUM_LARGE;
+        return partOfChain(be) || size == CogwheelSize.MEDIUM || size == CogwheelSize.MEDIUM_LARGE
+            || be instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.transmissionInputs() != 0;
     }
 
     static List<BlockPos> chainNetwork(KineticBlockEntity kinetic) {

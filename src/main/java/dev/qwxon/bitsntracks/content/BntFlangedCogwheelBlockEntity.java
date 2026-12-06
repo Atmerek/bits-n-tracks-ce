@@ -20,6 +20,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.physics.BntBrakes;
+import dev.qwxon.bitsntracks.physics.BntTransmission;
 import dev.qwxon.bitsntracks.physics.BntCogwheelCollision;
 import dev.qwxon.bitsntracks.physics.BntExtraMass;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
@@ -99,6 +100,10 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean awaitingTrack;
     private int brakeSignal;
     private float rollRpm;
+    private int transmissionSignal;
+    private int transmissionInputs;
+    private long transmissionRepaired = Long.MIN_VALUE;
+    private boolean speedChanged;
     private final BntSpin spin = new BntSpin();
     private double weightStress;
     private double weightStressTarget;
@@ -158,6 +163,40 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         return this.getSpeed() + this.rollRpm;
     }
 
+    public int transmissionSignal() {
+        return this.transmissionSignal;
+    }
+
+    public int transmissionInputs() {
+        return this.transmissionInputs;
+    }
+
+    public void applyTransmission(int signal, int inputs) {
+        this.transmissionSignal = signal;
+        this.transmissionInputs = signal == 0 ? 0 : inputs;
+        this.setChanged();
+    }
+
+    @Override
+    public void onSpeedChanged(float previousSpeed) {
+        super.onSpeedChanged(previousSpeed);
+        this.speedChanged = true;
+    }
+
+    public boolean takeSpeedChange() {
+        boolean changed = this.speedChanged;
+        this.speedChanged = false;
+        return changed;
+    }
+
+    public long transmissionRepaired() {
+        return this.transmissionRepaired;
+    }
+
+    public void transmissionRepaired(long time) {
+        this.transmissionRepaired = time;
+    }
+
     public int brakeSignal() {
         return this.brakeSignal;
     }
@@ -184,6 +223,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         BntExtraMass.tick(this);
         this.settleWeightStress(level);
         this.sampleBrake(level);
+        BntTransmission.tick(level, this);
         if (!this.bnt$isPhysicsEnabled()) {
             return;
         }
@@ -293,6 +333,8 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.trackRolls = tag.getBoolean("BntTrackRolls");
         this.weightStress = tag.getDouble("BntWeightStress");
         this.brakeSignal = tag.getInt("BntBrake");
+        this.transmissionSignal = tag.getInt("BntTransmission");
+        this.transmissionInputs = tag.getInt("BntTransmissionInputs");
         if (!clientPacket) {
             this.weightStressTarget = this.weightStress;
         }
@@ -339,6 +381,10 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         }
         if (clientPacket && this.brakeSignal != 0) {
             tag.putInt("BntBrake", this.brakeSignal);
+        }
+        if (this.transmissionSignal != 0) {
+            tag.putInt("BntTransmission", this.transmissionSignal);
+            tag.putInt("BntTransmissionInputs", this.transmissionInputs);
         }
     }
 

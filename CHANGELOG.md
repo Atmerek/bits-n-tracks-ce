@@ -11,6 +11,7 @@
 - The Cog Alignment Lever works on Aeronautics wheel mounts: Offset moves the wheel, Visibility hides its spring, and Reset puts both back. On the whole track, Offset and Reset reach every wheel mount on the vehicle.
 - The Suspension Tool tunes Aeronautics wheel mounts: Stiffness, Damping, Travel and Grip.
 - Drive By Sable cables brake tracks through any face of a flanged cogwheel.
+- Braked tracks and flanged cogwheels work as analog transmissions: power entering through any axle drives the track and everything it powers at (15 - signal) / 15 of the input speed, and signal 15 disconnects them.
 
 ### Changed
 

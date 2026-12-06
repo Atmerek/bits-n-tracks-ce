@@ -9,6 +9,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainStops;
+import dev.qwxon.bitsntracks.physics.BntTransmission;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
@@ -42,6 +43,22 @@ public class RotationPropagatorMixin {
         }
         if (BntChainEngagement.cutOffFromNeighbour(from, to) || BntChainEngagement.meshingWouldFightChain(from, to)) {
             cir.setReturnValue(0.0F);
+        }
+    }
+
+    @Inject(
+        method = {"getRotationSpeedModifier(Lcom/simibubi/create/content/kinetics/base/KineticBlockEntity;Lcom/simibubi/create/content/kinetics/base/KineticBlockEntity;)F"},
+        at = {@At("RETURN")},
+        cancellable = true,
+        remap = false
+    )
+    private static void bnt$transmission(KineticBlockEntity from, KineticBlockEntity to, CallbackInfoReturnable<Float> cir) {
+        float modifier = cir.getReturnValue();
+        if (modifier != 0.0F) {
+            float scaled = BntTransmission.scale(from, to, modifier);
+            if (scaled != modifier) {
+                cir.setReturnValue(scaled);
+            }
         }
     }
 

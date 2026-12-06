@@ -301,7 +301,7 @@ public final class BntPhysicsEvents {
                     continue;
                 }
                 BntBeltContacts.BntTread tread = body.belt().treads().get(paddle.tread);
-                double goal = share * tread.surfaceSpeed() * (1.0 - tread.brake());
+                double goal = share * tread.surfaceSpeed();
                 double cap = grip * paddle.wetLength * tread.width() * timeStep;
                 if (driveForce > 0.0) {
                     cap = Math.min(cap, tread.stress() * driveForce * timeStep);
@@ -602,7 +602,7 @@ public final class BntPhysicsEvents {
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(kbe);
         boolean driven = isInTrack(kbe) && track.getSpeed() != 0.0F;
         double speed = driven
-            ? surfaceSpeed(CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed()) * (1.0 - BntBrakes.track(level, track))
+            ? surfaceSpeed(CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed())
             : 0.0;
         return new Drive(
             new Vec3(travelWorld.x, travelWorld.y, travelWorld.z), new Vec3(sideWorld.x, sideWorld.y, sideWorld.z), speed, driven);
@@ -1296,7 +1296,7 @@ public final class BntPhysicsEvents {
             double load = tread[2] * share;
             contact.load = load;
             contact.lever = new Vector3d(contact.forcePoint).sub(centerOfMass);
-            double targetSpeed = contact.isDriven ? contact.surfaceSpeed * (1.0 - contact.brakeStrength) : 0.0;
+            double targetSpeed = contact.isDriven ? contact.surfaceSpeed : 0.0;
             double longitudinalSpeed = contact.localVelocity.dot(contact.normalD);
             contact.targetSpeed = targetSpeed;
             contact.goalLongitudinal = longitudinalSpeed + response * (targetSpeed - longitudinalSpeed);
