@@ -13,6 +13,7 @@
 - Drive By Sable cables brake tracks through any face of a flanged cogwheel.
 - Braked tracks and flanged cogwheels work as analog transmissions: power entering through any axle drives the track and everything it powers at (15 - signal) / 15 of the input speed, and signal 15 disconnects them.
 - A braked track gives off light smoke where its input shaft slips.
+- Flanged cogwheels have a tooltip.
 
 ### Changed
 
@@ -23,6 +24,7 @@
 - Marked as incompatible with Create: Tracks, Create: Tracks+ and Suspension Wrench.
 - Updated the Russian translation.
 - Powering any cogwheel of a track from above brakes the whole track.
+- Item tooltips are shorter.
 
 ### Fixed
 

@@ -12,6 +12,10 @@ public final class BntDriveBySable {
     private BntDriveBySable() {
     }
 
+    public static boolean loaded() {
+        return LOADED;
+    }
+
     public static int cable(Level level, BlockPos pos) {
         return LOADED && !level.isClientSide ? Cables.anyFace(level, pos) : 0;
     }

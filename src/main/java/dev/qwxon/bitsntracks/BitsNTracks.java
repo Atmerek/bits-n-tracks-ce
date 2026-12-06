@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import com.simibubi.create.foundation.item.ItemDescription.Modifier;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
+import dev.qwxon.bitsntracks.content.BntCogwheelTooltip;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlockEntityTypes;
@@ -36,7 +37,9 @@ public class BitsNTracks {
     public BitsNTracks(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerConfig(Type.CLIENT, BntClientConfig.SPEC);
         modContainer.registerConfig(Type.SERVER, BntPhysicsTuning.SPEC);
-        REGISTRATE.setTooltipModifierFactory(item -> new Modifier(item, Palette.STANDARD_CREATE).andThen(TooltipModifier.mapNull(KineticStats.create(item))));
+        REGISTRATE.setTooltipModifierFactory(item -> (BntCogwheelTooltip.covers(item)
+            ? new BntCogwheelTooltip(item, Palette.STANDARD_CREATE)
+            : new Modifier(item, Palette.STANDARD_CREATE)).andThen(TooltipModifier.mapNull(KineticStats.create(item))));
         BitsNTracksDataComponents.register(modEventBus);
         BitsNTracksParticles.register(modEventBus);
         BitsNTracksCreativeTabs.register(modEventBus);
