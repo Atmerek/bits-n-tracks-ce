@@ -1,11 +1,14 @@
 package dev.qwxon.bitsntracks.client.ponder;
 
+import com.simibubi.create.AllItems;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
 import net.minecraft.resources.ResourceLocation;
 
 public final class BntPonderScenes {
+    private static final ResourceLocation WHEEL_MOUNT = ResourceLocation.fromNamespaceAndPath("offroad", "wheel_mount");
+
     private BntPonderScenes() {
     }
 
@@ -24,29 +27,44 @@ public final class BntPonderScenes {
                 BitsNTracksBlocks.MEDIUM_LARGE_INDUSTRIAL_FLANGED_COGWHEEL.getId(),
                 BitsNTracksBlocks.LARGE_INDUSTRIAL_FLANGED_COGWHEEL.getId())
             .addStoryBoard("flanged_cogwheel/introduction", BntFlangedCogwheelScenes::introduction)
-            .addStoryBoard("flanged_cogwheel/powering", BntFlangedCogwheelScenes::powering);
+            .addStoryBoard("flanged_cogwheel/powering", BntFlangedCogwheelScenes::powering)
+            .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
+            .addStoryBoard("bob", BntBobScenes::collisions)
+            .addStoryBoard("bob", BntBobScenes::rolling);
 
         helper.forComponents(
                 BitsNTracksItems.TANK_TREAD.getId(),
-                BitsNTracksItems.INDUSTRIAL_BELT.getId())
+                BitsNTracksItems.INDUSTRIAL_BELT.getId(),
+                AllItems.BELT_CONNECTOR.getId())
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::tracks)
-            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers);
+            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers)
+            .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
+            .addStoryBoard("bob", BntBobScenes::rolling);
 
         helper.forComponents(BitsNTracksItems.GROUSER.getId())
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers);
 
         helper.forComponents(BitsNTracksItems.COG_ALIGNMENT_LEVER.getId())
             .addStoryBoard("bob", BntBobScenes::collisions)
+            .addStoryBoard("bob", BntBobScenes::rolling)
             .addStoryBoard("bob", BntBobScenes::customizing)
+            .addStoryBoard("bob", BntBobScenes::shaping)
             .addStoryBoard("bob", BntBobScenes::tension)
             .addStoryBoard("bob_obstacle", BntSuspensionScenes::singleArm)
-            .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie);
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie)
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::pivot)
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
+
+        helper.forComponents(WHEEL_MOUNT)
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
 
         helper.forComponents(BitsNTracksItems.SUSPENSION_PIECE.getId())
             .addStoryBoard("bob_obstacle", BntSuspensionScenes::singleArm)
-            .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie);
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie)
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::pivot);
 
         helper.forComponents(BitsNTracksItems.SUSPENSION_TOOL.getId())
-            .addStoryBoard("bob_bogie", BntSuspensionScenes::configuring);
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::configuring)
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
     }
 }

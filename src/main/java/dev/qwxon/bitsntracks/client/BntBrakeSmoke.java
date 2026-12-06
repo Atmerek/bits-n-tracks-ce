@@ -40,22 +40,25 @@ public final class BntBrakeSmoke {
             return;
         }
 
-        RandomSource random = level.getRandom();
-        double slip = Math.min(cogwheel.transmissionSignal(), BntBrakes.MAX) / (double)BntBrakes.MAX;
         for (Direction face : Direction.values()) {
-            if ((inputs & 1 << face.ordinal()) == 0
-                || !(level.getBlockEntity(pos.relative(face)) instanceof KineticBlockEntity input)) {
-                continue;
+            if ((inputs & 1 << face.ordinal()) != 0
+                && level.getBlockEntity(pos.relative(face)) instanceof KineticBlockEntity input) {
+                puff(level, subLevel, pos, face, cogwheel.transmissionSignal(), input.getSpeed());
             }
-            double pace = Math.min(1.0, Math.abs(input.getSpeed()) / FULL_RPM);
-            if (random.nextDouble() >= RATE * slip * pace) {
-                continue;
-            }
-            Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
-            Vec3 jitter = new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).scale(SPREAD);
-            Vec3 flat = jitter.subtract(normal.scale(jitter.dot(normal)));
-            Vec3 at = center.add(normal.scale(0.5)).add(flat);
-            BntOverspeedEffects.emit(level, subLevel, BitsNTracksParticles.BRAKE_SMOKE.get(), at, normal.scale(DRIFT), LIFT * (0.5 + random.nextDouble()));
         }
+    }
+
+    public static void puff(Level level, SubLevel subLevel, BlockPos pos, Direction face, int signal, float inputSpeed) {
+        RandomSource random = level.getRandom();
+        double slip = Math.min(signal, BntBrakes.MAX) / (double)BntBrakes.MAX;
+        double pace = Math.min(1.0, Math.abs(inputSpeed) / FULL_RPM);
+        if (random.nextDouble() >= RATE * slip * pace) {
+            return;
+        }
+        Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
+        Vec3 jitter = new Vec3(random.nextDouble() - 0.5, random.nextDouble() - 0.5, random.nextDouble() - 0.5).scale(SPREAD);
+        Vec3 flat = jitter.subtract(normal.scale(jitter.dot(normal)));
+        Vec3 at = pos.getCenter().add(normal.scale(0.5)).add(flat);
+        BntOverspeedEffects.emit(level, subLevel, BitsNTracksParticles.BRAKE_SMOKE.get(), at, normal.scale(DRIFT), LIFT * (0.5 + random.nextDouble()));
     }
 }

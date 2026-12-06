@@ -2,8 +2,10 @@ package dev.qwxon.bitsntracks.client.ponder;
 
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import com.simibubi.create.content.redstone.analogLever.AnalogLeverBlockEntity;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
+import dev.qwxon.bitsntracks.client.BntBrakeSmoke;
 import dev.qwxon.bitsntracks.client.BntOverspeedEffects;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntWideSide;
@@ -12,6 +14,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainStops;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
+import dev.qwxon.bitsntracks.physics.BntBrakes;
 import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
 import java.util.List;
 import java.util.Locale;
@@ -48,6 +51,8 @@ public final class BntFlangedCogwheelScenes {
     private static final int LABEL_DELAY = 10;
     private static final int SAVED_TICKS = 55;
     private static final float SPEED_LIMIT = 256.0F;
+    private static final int BRAKING_PLATE = 9;
+    private static final float BRAKING_RPM = 30.0F;
 
     private BntFlangedCogwheelScenes() {
     }
@@ -229,6 +234,93 @@ public final class BntFlangedCogwheelScenes {
         scene.idle(20);
         caption(scene, "... the fastest cogwheel breaks, and the track comes off");
         scene.markAsFinished();
+    }
+
+    public static void braking(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("flanged_cogwheel_braking", "Braking Tracks");
+        scene.configureBasePlate(0, 0, BRAKING_PLATE);
+
+        BlockPos left = util.grid().at(2, 1, 4);
+        BlockPos right = util.grid().at(6, 1, 4);
+        BlockPos lever = left.above(2);
+        Selection track = util.select().position(left).add(util.select().position(right));
+        Selection leftShafts = util.select().fromTo(2, 1, 2, 2, 1, 3);
+        Selection rightShafts = util.select().fromTo(6, 1, 5, 6, 1, 6);
+        Selection leftMotor = util.select().position(2, 1, 1);
+        Selection rightMotor = util.select().position(6, 1, 7);
+        Selection leftDrive = leftShafts.copy().add(leftMotor);
+        Selection rightDrive = rightShafts.copy().add(rightMotor);
+        Vec3 leftGauge = util.vector().topOf(2, 1, 2);
+        Vec3 rightGauge = util.vector().topOf(6, 1, 6);
+        Vec3 leverTop = util.vector().topOf(lever);
+        int step = LABEL_TICKS + 10;
+
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, BRAKING_PLATE - 1, 1, 6), Direction.DOWN);
+        scene.idle(20);
+        transmit(scene, leftDrive, track, rightShafts, 0);
+        note(scene, "A track passes the power it is given on to its other cogwheels", LABEL_TICKS);
+        rpmLabel(scene, BRAKING_RPM, leftGauge, LABEL_TICKS);
+        rpmLabel(scene, BRAKING_RPM, rightGauge, LABEL_TICKS);
+        scene.idle(step);
+        scene.addKeyframe();
+
+        scene.world().showSection(util.select().fromTo(left.above(), lever), Direction.DOWN);
+        scene.idle(15);
+        setSignal(scene, util, lever, leverTop, 5);
+        transmit(scene, leftDrive, track, rightShafts, 5);
+        scene.addInstruction(new BrakeSmoke(left, Direction.NORTH, 5, 2 * step));
+        note(scene, "A redstone signal from above any of its cogwheels brakes the track", LABEL_TICKS);
+        label(scene, LABEL_TICKS, PonderPalette.RED, leverTop, "Signal %s", 5);
+        scene.idle(step);
+        note(scene, "It then turns at (15 - signal) / 15 of its input speed, and the input slips against it", LABEL_TICKS);
+        rpmLabel(scene, BRAKING_RPM, leftGauge, LABEL_TICKS);
+        rpmLabel(scene, slowed(5), rightGauge, LABEL_TICKS);
+        scene.idle(step);
+        scene.addKeyframe();
+
+        setSignal(scene, util, lever, leverTop, 15);
+        transmit(scene, leftDrive, track, rightShafts, 15);
+        scene.addInstruction(new BrakeSmoke(left, Direction.NORTH, 15, step));
+        note(scene, "A full signal disconnects it", LABEL_TICKS);
+        label(scene, LABEL_TICKS, PonderPalette.RED, leverTop, "Signal %s", 15);
+        rpmLabel(scene, BRAKING_RPM, leftGauge, LABEL_TICKS);
+        rpmLabel(scene, slowed(15), rightGauge, LABEL_TICKS);
+        scene.idle(step);
+        scene.addKeyframe();
+
+        scene.world().setKineticSpeed(leftDrive.copy().add(track).add(rightDrive), 0.0F);
+        scene.world().hideSection(leftMotor, Direction.UP);
+        scene.idle(15);
+        scene.world().showSection(rightMotor, Direction.DOWN);
+        scene.idle(15);
+        setSignal(scene, util, lever, leverTop, 5);
+        transmit(scene, rightDrive, track, leftShafts, 5);
+        scene.addInstruction(new BrakeSmoke(right, Direction.SOUTH, 5, step));
+        note(scene, "Power can come in from either side, and the track is always the slow side", LABEL_TICKS);
+        rpmLabel(scene, BRAKING_RPM, rightGauge, LABEL_TICKS);
+        rpmLabel(scene, slowed(5), leftGauge, LABEL_TICKS);
+        scene.idle(step);
+        scene.markAsFinished();
+    }
+
+    private static float slowed(int signal) {
+        return BRAKING_RPM * (BntBrakes.MAX - signal) / BntBrakes.MAX;
+    }
+
+    private static void transmit(CreateSceneBuilder scene, Selection input, Selection track, Selection output, int signal) {
+        scene.world().setKineticSpeed(input, BRAKING_RPM);
+        scene.world().setKineticSpeed(track, slowed(signal));
+        scene.world().setKineticSpeed(output, slowed(signal));
+    }
+
+    private static void setSignal(CreateSceneBuilder scene, SceneBuildingUtil util, BlockPos lever, Vec3 top, int signal) {
+        scene.overlay().showControls(top, Pointing.DOWN, 20).rightClick();
+        scene.idle(10);
+        scene.world().modifyBlockEntityNBT(util.select().position(lever), AnalogLeverBlockEntity.class,
+            tag -> tag.putInt("State", signal));
     }
 
     private static void rpmLabels(CreateSceneBuilder scene, SceneBuildingUtil util, Wheel driven, float rpm, Vec3 gauge,
@@ -476,6 +568,25 @@ public final class BntFlangedCogwheelScenes {
 
         double impact() {
             return BntPhysicsTuning.defaultStressImpact(this.size);
+        }
+    }
+
+    private static final class BrakeSmoke extends TickingInstruction {
+        private final BlockPos pos;
+        private final Direction face;
+        private final int signal;
+
+        private BrakeSmoke(BlockPos pos, Direction face, int signal, int ticks) {
+            super(false, ticks);
+            this.pos = pos;
+            this.face = face;
+            this.signal = signal;
+        }
+
+        @Override
+        public void tick(PonderScene scene) {
+            super.tick(scene);
+            BntBrakeSmoke.puff(scene.getWorld(), null, this.pos, this.face, this.signal, BRAKING_RPM);
         }
     }
 

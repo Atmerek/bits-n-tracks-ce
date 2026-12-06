@@ -14,6 +14,7 @@
 - Braked tracks and flanged cogwheels work as analog transmissions: power entering through any axle drives the track and everything it powers at (15 - signal) / 15 of the input speed, and signal 15 disconnects them.
 - A braked track gives off light smoke where its input shaft slips.
 - Flanged cogwheels have a tooltip.
+- Ponder scenes for braking tracks, rolling freely and paddling, moving suspension pivots, and tuning wheel mounts.
 
 ### Changed
 
@@ -25,6 +26,8 @@
 - Updated the Russian translation.
 - Powering any cogwheel of a track from above brakes the whole track.
 - Item tooltips are shorter.
+- Long Ponder scenes are split into shorter parts, and they cover the Track and Fit rows and where suspension pieces hang.
+- The Collisions scene is also shown for flanged cogwheels, and the track scenes for Create's belt.
 
 ### Fixed
 

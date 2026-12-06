@@ -110,6 +110,12 @@ public final class BntSuspensionScenes {
         scene.addInstruction(BntPonderCamera.glide(EAST_TRACK, TRACK_ZOOM, ZOOM_TILT, ZOOM_TURN, 35));
         scene.idle(45);
 
+        scene.overlay().showText(150)
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "While you hold a Suspension Piece, the preview is green where it fits, and red where nothing can hold it"))
+            .placeNearTarget()
+            .pointAt(new Vec3(7.0, 2.5, 3.5));
+        scene.idle(20);
+
         for (int z = 3; z <= 6; z++) {
             BlockPos wheel = util.grid().at(6, 2, z);
             Vec3 face = new Vec3(7.0, 2.5, z + 0.5);
@@ -131,6 +137,13 @@ public final class BntSuspensionScenes {
             .placeNearTarget()
             .pointAt(new Vec3(6.5, 3.0, 3.0));
         scene.addKeyframe();
+        scene.idle(110);
+
+        scene.overlay().showText(100)
+            .text("An arm hangs from a block touching the cogwheel's " + ChatFormatting.YELLOW + "top corner" + ChatFormatting.RESET
+                + " along its axle")
+            .placeNearTarget()
+            .pointAt(new Vec3(6.0, 3.0, 3.5));
         scene.idle(110);
 
         for (int z = 3; z <= 6; z++) {
@@ -224,6 +237,7 @@ public final class BntSuspensionScenes {
         scene.addInstruction(BntPonderCamera.glide(EAST_TRACK, TRACK_ZOOM, ZOOM_TILT, ZOOM_TURN, 35));
         scene.idle(45);
 
+        scene.addKeyframe();
         BntBobScenes.caption(scene, "To remove a suspension piece, shift-right-click the cogwheel it is placed on with an empty hand.", 90);
 
         for (int z = 3; z <= 6; z++) {
@@ -269,6 +283,13 @@ public final class BntSuspensionScenes {
             .pointAt(new Vec3(7.2, 3.4, 4.0));
         scene.addKeyframe();
         scene.idle(100);
+
+        scene.overlay().showText(100)
+            .text("A bogie hangs from a block " + ChatFormatting.YELLOW + "right above" + ChatFormatting.RESET
+                + " either of its cogwheels, or from one beside that spot along the axle")
+            .placeNearTarget()
+            .pointAt(new Vec3(6.5, 3.0, 4.0));
+        scene.idle(110);
 
         scene.addInstruction(rig.sweep(BntBobRig.sweepTicks() + 130, BOGIE_FACE));
         scene.idle(BntBobRig.sweepTicks() / 2);
@@ -346,6 +367,7 @@ public final class BntSuspensionScenes {
 
         scene.addInstruction(BntPonderCamera.glide(WEST_TRACK.add(resting), TRACK_ZOOM, ZOOM_TILT, WEST_TURN, 35));
         scene.idle(45);
+        scene.addKeyframe();
         BntBobScenes.caption(scene, "The Suspension Tool has " + BntBobScenes.tint(ChatFormatting.YELLOW, "4 modes") + ChatFormatting.RESET
             + ", switched by holding Alt and scrolling, and Ctrl + left-click switches between "
             + BntBobScenes.tint(ChatFormatting.GOLD, "one cogwheel") + ChatFormatting.RESET + " and "
@@ -397,6 +419,102 @@ public final class BntSuspensionScenes {
 
         BntBobScenes.caption(scene, "Suspension values are saved on the cogwheel, even after a suspension piece has been removed", 100);
         scene.markAsFinished();
+    }
+
+    public static void pivot(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cog_alignment_lever_pivot", "Moving suspension pivots with the C.A.L.");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.9F);
+
+        ItemStack lever = BitsNTracksItems.COG_ALIGNMENT_LEVER.asStack();
+        double rest = BntBobScenes.restingDrop();
+        Vec3 resting = new Vec3(0.0, -rest, 0.0);
+        BlockPos assembler = util.grid().at(4, 5, 7);
+        BlockPos first = util.grid().at(2, 2, 3);
+        List<BlockPos> bogie = List.of(util.grid().at(6, 2, 3), util.grid().at(6, 2, 4));
+        Vec3 westTop = new Vec3(2.0, 3.0, 3.5).add(resting);
+        Vec3 eastTop = new Vec3(7.0, 3.0, 4.0).add(resting);
+
+        BntBobRig rig = new BntBobRig(util, BntBobScenes.SEAT, rest);
+        Selection whole = BntBobScenes.wholeOf(BntBobScenes.rowsOf(util, BntBobScenes.blocksOfBob(builder)));
+        ElementLink<WorldSectionElement> plate = scene.world().showIndependentSectionImmediately(util.select().fromTo(0, 0, 0, 8, 0, 8));
+        ElementLink<WorldSectionElement> bob = scene.world().showIndependentSectionImmediately(whole);
+        ElementLink<ParrotElement> parrot = scene.special().createBirb(BntBobScenes.SEAT, BntBobScenes.Perched::new);
+        rig.bind(bob, plate, parrot);
+        scene.world().modifyBlockEntity(assembler, BlockEntity.class, be -> BntBobScenes.flickLever(be, true));
+        scene.addInstruction(rig.driver());
+        for (int z = 3; z <= 6; z++) {
+            BlockPos wheel = util.grid().at(2, 2, z);
+            scene.world().modifyBlockEntity(wheel, KineticBlockEntity.class, be -> mount(be, 1, 1));
+            scene.addInstruction(rig.suspend(wheel));
+        }
+        for (int lead = 4; lead <= 6; lead += 2) {
+            pair(scene, rig, util.grid().at(6, 2, lead), util.grid().at(6, 2, lead - 1), -1);
+        }
+        scene.addInstruction(rig.settle());
+        scene.idle(20);
+
+        BntBobScenes.caption(scene, "Where an arm or a bogie is hinged changes how its cogwheel moves over bumps", 90);
+
+        scene.addInstruction(BntPonderCamera.glide(WEST_TRACK.add(resting), TRACK_ZOOM, ZOOM_TILT, WEST_TURN, 35));
+        scene.idle(45);
+        scene.overlay().showText(150)
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Pivot mode, right-click an arm or a bogie to select it, Shift + scroll to pick a direction, and scroll to move its pivot up to a block"))
+            .placeNearTarget()
+            .pointAt(westTop);
+        scene.addKeyframe();
+        scene.idle(20);
+        scene.overlay().showControls(westTop, Pointing.DOWN, 15).rightClick().withItem(lever);
+        scene.idle(10);
+        scene.addInstruction(rig.outline(new AABB(first)));
+        scene.idle(25);
+        scene.overlay().showControls(westTop, Pointing.DOWN, 15).scroll().whileSneaking().withItem(lever);
+        scene.idle(25);
+        for (int px = 1; px <= 4; px++) {
+            scene.overlay().showControls(westTop, Pointing.DOWN, 10).scroll().withItem(lever);
+            scene.idle(8);
+            float shift = -px / 16.0F;
+            scene.world().modifyBlockEntity(first, KineticBlockEntity.class, be -> setPivot(be, 0.0F, shift));
+            scene.idle(12);
+        }
+        scene.idle(30);
+        scene.addInstruction(rig.outline(null));
+
+        scene.addInstruction(BntPonderCamera.glide(EAST_TRACK.add(resting), TRACK_ZOOM, 0.0F, ACROSS_TURN, 50));
+        scene.idle(50);
+        scene.overlay().showText(110)
+            .text("A bogie has one pivot, shared by both of its cogwheels")
+            .placeNearTarget()
+            .pointAt(eastTop);
+        scene.addKeyframe();
+        scene.idle(20);
+        scene.overlay().showControls(eastTop, Pointing.DOWN, 15).rightClick().withItem(lever);
+        scene.idle(10);
+        scene.addInstruction(rig.outline(new AABB(bogie.get(0)).minmax(new AABB(bogie.get(1)))));
+        scene.idle(20);
+        for (int px = 1; px <= 4; px++) {
+            scene.overlay().showControls(eastTop, Pointing.DOWN, 10).scroll().withItem(lever);
+            scene.idle(8);
+            float shift = -px / 16.0F;
+            for (BlockPos cog : bogie) {
+                scene.world().modifyBlockEntity(cog, KineticBlockEntity.class, be -> setPivot(be, shift, 0.0F));
+            }
+            scene.idle(12);
+        }
+        scene.idle(40);
+        scene.addInstruction(rig.outline(null));
+        scene.addInstruction(BntPonderCamera.glideHome(-ZOOM_TILT, -(WEST_TURN + ACROSS_TURN), 40));
+        scene.idle(50);
+
+        BntBobScenes.caption(scene, "Reset mode puts the pivots back where they started", 80);
+        scene.markAsFinished();
+    }
+
+    private static void setPivot(KineticBlockEntity be, float y, float z) {
+        if (be instanceof KineticBlockEntityPhysicsAccess access) {
+            access.bnt$setPivotOffset(0.0F, y, z);
+        }
     }
 
     private static void tuneThrough(CreateSceneBuilder scene, BntToolDial dial, List<BlockPos> cogs, Vec3 at, ItemStack tool) {

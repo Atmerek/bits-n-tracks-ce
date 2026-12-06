@@ -60,6 +60,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -170,6 +171,7 @@ public final class BntBobScenes {
         scene.idle(40);
         scene.special().changeBirbPose(parrot, Perched::new);
         scene.idle(15);
+        scene.addKeyframe();
         caption(scene, "Meet Bob. He will be our candidate for the rest of the ponders regarding Bits 'n' Tracks", 90,
             util.vector().of(4.5, 5.0, 4.5));
 
@@ -184,6 +186,7 @@ public final class BntBobScenes {
         scene.world().restoreBlocks(controllers);
         scene.idle(30);
 
+        scene.addKeyframe();
         caption(scene, "There's one thing that Bob would want, and it's for his cogwheels to have collision", 90);
 
         ItemStack glue = honeyGlue();
@@ -204,7 +207,6 @@ public final class BntBobScenes {
             .text("In order for the belt to have contact with the ground, you need to enable the cogwheel it's wrapped on")
             .placeNearTarget()
             .pointAt(util.vector().of(2.0, FLOOR + 0.1, 4.5));
-        scene.addKeyframe();
         scene.idle(110);
 
         move(scene, bob, parrot, new Vec3(0.0, -SUNK, 0.0), 20);
@@ -243,6 +245,7 @@ public final class BntBobScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, "east_contact", new AABB(6.0, FLOOR, 3.0, 7.0, FLOOR + 0.1, 7.0), 60);
         scene.idle(70);
 
+        scene.addKeyframe();
         caption(scene, "Now when you power the track...", 60);
 
         flipLever(scene, util, new Vec3(0.0, -settle, 0.0));
@@ -257,16 +260,60 @@ public final class BntBobScenes {
         scene.markAsFinished();
     }
 
+    public static void rolling(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cog_alignment_lever_rolling", "Rolling freely and paddling");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.9F);
+
+        PonderLevel world = builder.getScene().getWorld();
+        ItemStack lever = BitsNTracksItems.COG_ALIGNMENT_LEVER.asStack();
+        Selection water = null;
+        for (BlockPos pos : BlockPos.betweenClosed(0, 1, 0, 8, 1, 8)) {
+            if (world.getBlockState(pos).isAir()) {
+                Selection cell = util.select().position(pos.immutable());
+                water = water == null ? cell : water.add(cell);
+            }
+        }
+        Arrived bob = arrive(builder, scene, util, false);
+        Vec3 rest = bob.rest();
+        Vec3 trackFace = util.vector().blockSurface(util.grid().at(2, 2, 4), Direction.WEST).add(rest);
+
+        caption(scene, "A track that is not powered holds its vehicle in place", 80);
+
+        scene.overlay().showText(120)
+            .text(tint(ChatFormatting.GRAY, "Shift + right-click a track in Physics mode to let it roll freely while it is not powered"))
+            .placeNearTarget()
+            .pointAt(trackFace);
+        scene.addKeyframe();
+        scene.idle(20);
+        scene.overlay().showControls(trackFace, Pointing.RIGHT, 15).rightClick().whileSneaking().withItem(lever);
+        scene.idle(110);
+
+        scene.addKeyframe();
+        caption(scene, "A physics cogwheel without a track rolls like a plain wheel, though it drives only weakly", 90);
+
+        if (water != null) {
+            scene.world().setBlocks(water, Blocks.WATER.defaultBlockState(), false);
+            scene.world().showSection(water, Direction.UP);
+            scene.idle(30);
+        }
+        scene.addKeyframe();
+        caption(scene, "Powered tracks also paddle in water, so a vehicle that floats can swim", 90);
+
+        int ticks = leave(scene, util, bob);
+        scene.idle(ticks + FADE_TICKS);
+        scene.markAsFinished();
+    }
+
     public static void customizing(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("cog_alignment_lever_customizing", "Customizing tracks with the C.A.L.");
         scene.configureBasePlate(0, 0, 9);
         scene.scaleSceneView(0.9F);
 
-        PonderLevel world = builder.getScene().getWorld();
         ItemStack lever = BitsNTracksItems.COG_ALIGNMENT_LEVER.asStack();
         BlockPos tiny = util.grid().at(2, 3, 3);
-        List<BlockPos> otherTinies = List.of(util.grid().at(2, 3, 6), util.grid().at(6, 3, 3), util.grid().at(6, 3, 6));
         Arrived bob = arrive(builder, scene, util, false);
         Vec3 rest = bob.rest();
 
@@ -275,6 +322,7 @@ public final class BntBobScenes {
 
         scene.addInstruction(BntPonderCamera.glide(Vec3.atCenterOf(tiny).add(rest), ZOOM, ZOOM_TILT, ZOOM_TURN, 30));
         scene.idle(40);
+        scene.addKeyframe();
         caption(scene, "The first thing you can do is " + tint(ChatFormatting.YELLOW, "move already-placed cogwheels however you want them")
             + ChatFormatting.RESET + ".", 80);
 
@@ -300,6 +348,44 @@ public final class BntBobScenes {
         }
         scene.idle(25);
 
+        scene.overlay().showText(120)
+            .text("Offset mode's " + ChatFormatting.GOLD + "Track" + ChatFormatting.RESET
+                + " row can make a track run straight, in one plane wide enough for all its cogwheels, instead of following each one")
+            .placeNearTarget()
+            .pointAt(face);
+        scene.addKeyframe();
+        scene.idle(20);
+        scene.overlay().showControls(face, Pointing.RIGHT, 15).scroll().withItem(lever);
+        scene.idle(110);
+
+        scene.overlay().showText(90)
+            .text("On a straight track, the " + ChatFormatting.GOLD + "Fit" + ChatFormatting.RESET + " row leaves a cogwheel out of that width")
+            .placeNearTarget()
+            .pointAt(face);
+        scene.idle(100);
+
+        scene.addInstruction(BntPonderCamera.glideHome(-ZOOM_TILT, -ZOOM_TURN, 30));
+        scene.idle(40);
+        scene.markAsFinished();
+    }
+
+    public static void shaping(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("cog_alignment_lever_shaping", "Routing, width and shafts with the C.A.L.");
+        scene.configureBasePlate(0, 0, 9);
+        scene.scaleSceneView(0.9F);
+
+        PonderLevel world = builder.getScene().getWorld();
+        ItemStack lever = BitsNTracksItems.COG_ALIGNMENT_LEVER.asStack();
+        BlockPos tiny = util.grid().at(2, 3, 3);
+        List<BlockPos> otherTinies = List.of(util.grid().at(2, 3, 6), util.grid().at(6, 3, 3), util.grid().at(6, 3, 6));
+        scene.world().modifyBlockEntity(tiny, KineticBlockEntity.class, be -> shift(be, SHIFT));
+        Arrived bob = arrive(builder, scene, util, false);
+        Vec3 rest = bob.rest();
+        Vec3 face = util.vector().blockSurface(tiny, Direction.WEST).add(rest);
+
+        scene.addInstruction(BntPonderCamera.glide(Vec3.atCenterOf(tiny).add(rest), ZOOM, ZOOM_TILT, ZOOM_TURN, 30));
+        scene.idle(40);
         caption(scene, "Secondly, you can decide " + tint(ChatFormatting.YELLOW, "which way the track wraps around a cogwheel")
             + ChatFormatting.RESET + ".", 80);
 
@@ -381,7 +467,6 @@ public final class BntBobScenes {
                 + ", so one right-click hides that side's shafts along the whole track")
             .placeNearTarget()
             .pointAt(lowerFace);
-        scene.addKeyframe();
         scene.idle(40);
         scene.overlay().showControls(lowerFace, Pointing.RIGHT, 15).rightClick().withItem(lever);
         scene.idle(10);
@@ -397,7 +482,6 @@ public final class BntBobScenes {
             .text("Just look at how happy Bob is to have all this freedom.")
             .placeNearTarget()
             .pointAt(SEAT.add(rest).add(0.0, 0.6, 0.0));
-        scene.addKeyframe();
         scene.idle(90);
         scene.special().changeBirbPose(bob.parrot(), Perched::new);
         scene.idle(15);
@@ -469,6 +553,7 @@ public final class BntBobScenes {
 
         scene.addInstruction(BntPonderCamera.glideHome(-ZOOM_TILT, -ZOOM_TURN, 30));
         scene.idle(40);
+        scene.addKeyframe();
         caption(scene, "Choosing the right tension for your vehicle influences other stuff, such as track rigidity, terrain adaptability, and suspension limitations.", 120);
 
         int ticks = leave(scene, util, bob);
@@ -582,13 +667,11 @@ public final class BntBobScenes {
 
     static void caption(CreateSceneBuilder scene, String text, int ticks) {
         scene.overlay().showText(ticks).text(text);
-        scene.addKeyframe();
         scene.idle(ticks + 10);
     }
 
     private static void caption(CreateSceneBuilder scene, String text, int ticks, Vec3 target) {
         scene.overlay().showText(ticks).text(text).placeNearTarget().pointAt(target);
-        scene.addKeyframe();
         scene.idle(ticks + 10);
     }
 
