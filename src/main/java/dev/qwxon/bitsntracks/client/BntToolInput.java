@@ -5,6 +5,7 @@ import com.simibubi.create.AllKeys;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
@@ -186,13 +187,14 @@ public final class BntToolInput {
     private static boolean useLever(ClientLevel level, ItemStack stack, boolean fresh) {
         BlockPos cog = aimedCog(level);
         BntLeverMode mode = CogAlignmentLeverItem.mode(stack);
+        BlockPos tunable = cog != null ? cog : aimedMount(level);
         switch (mode) {
             case OFFSET -> {
-                if (cog == null && BntToolState.leverCog == null) {
+                if (tunable == null && BntToolState.leverCog == null) {
                     return false;
                 }
                 if (fresh) {
-                    BntToolState.selectLeverCog(cog == null || cog.equals(BntToolState.leverCog) ? null : cog.immutable());
+                    BntToolState.selectLeverCog(tunable == null || tunable.equals(BntToolState.leverCog) ? null : tunable.immutable());
                     BntToolCues.select(BntToolState.leverCog != null);
                 }
                 return true;
@@ -229,7 +231,7 @@ public final class BntToolInput {
                 return true;
             }
             case VISIBILITY -> {
-                return sendLever(cog, BntLeverPayload.VISIBILITY, fresh);
+                return sendLever(tunable, BntLeverPayload.VISIBILITY, fresh);
             }
             case WIDTH -> {
                 if (cog == null) {
@@ -263,12 +265,12 @@ public final class BntToolInput {
                 return sendLever(target, BntLeverPayload.PHYSICS, fresh);
             }
             case RESET -> {
-                if (cog == null) {
+                if (tunable == null) {
                     return false;
                 }
                 if (fresh) {
-                    if (BntToolState.armReset(cog)) {
-                        PacketDistributor.sendToServer(new BntLeverPayload(cog, BntLeverPayload.RESET, 0, 0, CogAlignmentLeverItem.wholeTrack(stack)));
+                    if (BntToolState.armReset(tunable)) {
+                        PacketDistributor.sendToServer(new BntLeverPayload(tunable, BntLeverPayload.RESET, 0, 0, CogAlignmentLeverItem.wholeTrack(stack)));
                     } else {
                         BntToolMessages.clear();
                         BntToolCues.arm();
@@ -341,6 +343,18 @@ public final class BntToolInput {
     static BlockPos aimedCog(ClientLevel level) {
         BlockPos pos = aimedBlock(level);
         return pos != null && BntCogwheels.isOwnCogwheel(level, pos) ? pos : null;
+    }
+
+    @Nullable
+    static BlockPos aimedMount(ClientLevel level) {
+        BlockPos pos = aimedBlock(level);
+        return BntWheelMounts.is(level, pos) ? pos : null;
+    }
+
+    @Nullable
+    static BlockPos aimedTunable(ClientLevel level) {
+        BlockPos cog = aimedCog(level);
+        return cog != null ? cog : aimedMount(level);
     }
 
     @Nullable

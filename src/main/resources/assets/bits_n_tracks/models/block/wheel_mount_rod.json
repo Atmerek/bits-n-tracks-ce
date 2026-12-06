@@ -1,0 +1,20 @@
+{
+    "textures": {
+        "0": "bits_n_tracks:block/wheel_mount_rod",
+        "particle": "bits_n_tracks:block/wheel_mount_rod"
+    },
+    "elements": [
+        {
+            "from": [6.5, 6.5, -16],
+            "to": [9.5, 9.5, 0],
+            "faces": {
+                "north": {"uv": [0, 0, 3, 3], "texture": "#0"},
+                "south": {"uv": [0, 0, 3, 3], "texture": "#0"},
+                "east": {"uv": [4, 0, 16, 3], "texture": "#0"},
+                "west": {"uv": [4, 0, 16, 3], "texture": "#0"},
+                "up": {"uv": [0, 0, 3, 16], "texture": "#0"},
+                "down": {"uv": [0, 0, 3, 16], "texture": "#0"}
+            }
+        }
+    ]
+}

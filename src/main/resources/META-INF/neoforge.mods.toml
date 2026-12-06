@@ -56,3 +56,19 @@ description='''${mod_description}'''
     versionRange="[1.3.1,)"
     ordering="NONE"
     side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="tracks"
+    type="incompatible"
+    reason="Create: Tracks and Create: Tracks+ change the same wheel mounts that Bits 'n' Tracks tunes."
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="suspension_wrench"
+    type="incompatible"
+    reason="Suspension Wrench changes the same wheel mounts that Bits 'n' Tracks tunes."
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

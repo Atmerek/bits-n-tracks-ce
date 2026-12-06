@@ -1,0 +1,174 @@
+package dev.qwxon.bitsntracks.content;
+
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.interaction.BntToolMessages;
+import dev.qwxon.bitsntracks.interaction.BntToolSounds;
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+public final class BntWheelMounts {
+    public static final String OFFSET_OUT = "BntWheelOffsetOut";
+    public static final String OFFSET_UP = "BntWheelOffsetUp";
+    public static final String OFFSET_ACROSS = "BntWheelOffsetAcross";
+    public static final String SPRING_HIDDEN = "BntSpringHidden";
+
+    private BntWheelMounts() {
+    }
+
+    public static boolean is(@Nullable BlockEntity be) {
+        return be instanceof BntWheelMountAccess && be.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
+    public static boolean is(BlockGetter level, @Nullable BlockPos pos) {
+        return pos != null && is(level.getBlockEntity(pos));
+    }
+
+    public static Direction facing(BlockState state) {
+        return state.getValue(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
+    public static boolean tuned(BntWheelMountAccess access) {
+        return access.bnt$getWheelOut() != 0.0F || access.bnt$getWheelUp() != 0.0F || access.bnt$getWheelAcross() != 0.0F
+            || access.bnt$isSpringHidden();
+    }
+
+    public static Vec3 plotOffset(BlockState state, BntWheelMountAccess access) {
+        Direction facing = facing(state);
+        Vec3 out = Vec3.atLowerCornerOf(facing.getNormal()).scale(access.bnt$getWheelOut());
+        Vec3 across = Vec3.atLowerCornerOf(facing.getClockWise().getNormal()).scale(access.bnt$getWheelAcross());
+        return out.add(across).add(0.0, access.bnt$getWheelUp(), 0.0);
+    }
+
+    public static Vec3 shifted(BlockEntity be, Vec3 centre) {
+        return be instanceof BntWheelMountAccess access && be.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+            ? centre.add(plotOffset(be.getBlockState(), access))
+            : centre;
+    }
+
+    public static float offset(BlockEntity be, Axis axis) {
+        BntWheelMountAccess access = (BntWheelMountAccess)be;
+        Direction facing = facing(be.getBlockState());
+        if (axis == facing.getAxis()) {
+            return access.bnt$getWheelOut();
+        }
+        if (axis == Axis.Y) {
+            return access.bnt$getWheelUp();
+        }
+        return access.bnt$getWheelAcross() * facing.getClockWise().getAxisDirection().getStep();
+    }
+
+    public static List<BlockEntity> mounts(Level level, BlockPos pos, boolean whole) {
+        BlockEntity aimed = level.getBlockEntity(pos);
+        if (!is(aimed)) {
+            return List.of();
+        }
+        List<BlockEntity> result = new ArrayList<>();
+        result.add(aimed);
+        if (whole && Sable.HELPER.getContaining(aimed) instanceof SubLevel subLevel) {
+            for (BlockEntitySubLevelActor actor : subLevel.getPlot().getBlockEntityActors()) {
+                if (actor instanceof BlockEntity be && be != aimed && !be.isRemoved() && is(be)) {
+                    result.add(be);
+                }
+            }
+        }
+        return result;
+    }
+
+    public static void nudge(Level level, Player player, BlockPos pos, Axis axis, int steps, boolean whole) {
+        BlockEntity aimed = level.getBlockEntity(pos);
+        if (steps == 0 || !is(aimed)) {
+            return;
+        }
+        float delta = CogAlignmentLeverItem.STEP * steps;
+        Axis axle = facing(aimed.getBlockState()).getAxis();
+        int moved = 0;
+        for (BlockEntity be : mounts(level, pos, whole)) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            float out = access.bnt$getWheelOut();
+            float up = access.bnt$getWheelUp();
+            float across = access.bnt$getWheelAcross();
+            if (axis == axle) {
+                out = clamp(out + delta);
+            } else if (axis == Axis.Y) {
+                up = clamp(up + delta);
+            } else {
+                Direction clockWise = facing(be.getBlockState()).getClockWise();
+                if (clockWise.getAxis() == axis) {
+                    across = clamp(across + delta * clockWise.getAxisDirection().getStep());
+                }
+            }
+            if (out != access.bnt$getWheelOut() || up != access.bnt$getWheelUp() || across != access.bnt$getWheelAcross()) {
+                access.bnt$setWheelOffset(out, up, across);
+                sync(be);
+                moved++;
+            }
+        }
+        if (moved == 0) {
+            BntToolSounds.refuse(player);
+            return;
+        }
+        BntToolSounds.adjust(level, pos, (offset(aimed, axis) + CogAlignmentLeverItem.LIMIT) / (2.0F * CogAlignmentLeverItem.LIMIT));
+        if (whole) {
+            BntToolMessages.send(player, Component.translatable(moved == 1
+                ? "bits_n_tracks.tool_panel.message.wheels_moved.single"
+                : "bits_n_tracks.tool_panel.message.wheels_moved", moved));
+        }
+    }
+
+    public static void toggleSpring(Level level, BlockPos pos) {
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess access) || !is(level, pos)) {
+            return;
+        }
+        access.bnt$setSpringHidden(!access.bnt$isSpringHidden());
+        sync(level.getBlockEntity(pos));
+        BntToolSounds.toggle(level, pos, !access.bnt$isSpringHidden());
+    }
+
+    public static void reset(Level level, Player player, BlockPos pos, boolean whole) {
+        List<BlockEntity> mounts = mounts(level, pos, whole);
+        if (mounts.isEmpty()) {
+            return;
+        }
+        for (BlockEntity be : mounts) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            if (tuned(access)) {
+                access.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
+                access.bnt$setSpringHidden(false);
+                sync(be);
+            }
+        }
+        BntToolSounds.reset(level, pos);
+        BntToolMessages.send(player, Component.translatable(whole
+            ? "bits_n_tracks.tool_panel.message.reset.mounts"
+            : "bits_n_tracks.tool_panel.message.reset.mount"));
+    }
+
+    private static float clamp(float value) {
+        return Mth.clamp(Math.round(value / CogAlignmentLeverItem.STEP) * CogAlignmentLeverItem.STEP,
+            -CogAlignmentLeverItem.LIMIT, CogAlignmentLeverItem.LIMIT);
+    }
+
+    private static void sync(BlockEntity be) {
+        be.setChanged();
+        if (be instanceof KineticBlockEntity kinetic) {
+            kinetic.sendData();
+        }
+    }
+}

@@ -13,6 +13,7 @@ import dev.qwxon.bitsntracks.client.BntToolOutlines;
 import dev.qwxon.bitsntracks.client.BntToolSpin;
 import dev.qwxon.bitsntracks.client.BntTunerGauge;
 import dev.qwxon.bitsntracks.client.BntWheelEffects;
+import dev.qwxon.bitsntracks.client.BntWheelMountModels;
 import dev.qwxon.bitsntracks.client.CogAlignmentLeverItemRenderer;
 import dev.qwxon.bitsntracks.client.SuspensionToolItemRenderer;
 import dev.qwxon.bitsntracks.client.flywheel.BntFlywheel;
@@ -42,6 +43,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class BitsNTracksClient {
     public BitsNTracksClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        BntWheelMountModels.init();
         modEventBus.addListener(BitsNTracksClient::onClientSetup);
         modEventBus.addListener(BitsNTracksClient::registerClientExtensions);
         modEventBus.addListener(BntToolHud::registerLayers);

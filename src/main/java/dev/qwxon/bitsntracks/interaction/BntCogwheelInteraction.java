@@ -10,6 +10,7 @@ import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltRefit;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
@@ -51,7 +52,7 @@ public class BntCogwheelInteraction {
         Level level = event.getLevel();
         BlockPos pos = event.getPos();
         if (event.getEntity() != null && event.getItemStack().is(BitsNTracksItems.COG_ALIGNMENT_LEVER.get())
-            && BntCogwheels.isOwnCogwheel(level, pos)) {
+            && (BntCogwheels.isOwnCogwheel(level, pos) || BntWheelMounts.is(level, pos))) {
             event.setCanceled(true);
         }
     }
@@ -89,7 +90,7 @@ public class BntCogwheelInteraction {
     @SubscribeEvent
     public static void onBlockBreak(BreakEvent event) {
         if (event.getPlayer() != null && event.getPlayer().getMainHandItem().is(BitsNTracksItems.COG_ALIGNMENT_LEVER.get())
-            && BntCogwheels.isOwnCogwheel(event.getLevel(), event.getPos())) {
+            && (BntCogwheels.isOwnCogwheel(event.getLevel(), event.getPos()) || BntWheelMounts.is(event.getLevel(), event.getPos()))) {
             event.setCanceled(true);
         }
     }

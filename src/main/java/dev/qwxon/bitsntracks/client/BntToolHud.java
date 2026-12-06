@@ -2,11 +2,13 @@ package dev.qwxon.bitsntracks.client;
 
 import com.simibubi.create.AllKeys;
 import dev.qwxon.bitsntracks.BitsNTracks;
+import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
@@ -182,13 +184,28 @@ public final class BntToolHud {
         List<Row> rows = new ArrayList<>();
         List<Control> actions = new ArrayList<>();
         BlockPos aimed = BntToolInput.aimedCog(level);
+        BlockPos tunable = BntToolInput.aimedTunable(level);
         switch (mode) {
             case OFFSET -> {
                 BlockPos selected = BntToolState.leverCog;
-                BlockPos shown = selected != null ? selected : aimed;
+                BlockPos shown = selected != null ? selected : tunable;
                 Axis blockAxis = shown == null ? null : BntToolState.blockAxis(level, shown);
-                if (blockAxis == null || !(level.getBlockEntity(shown) instanceof KineticBlockEntityPhysicsAccess access)) {
-                    rows.add(none("cogwheel"));
+                if (blockAxis != null && BntWheelMounts.is(level, shown)) {
+                    Axis[] axes = BntToolState.axes(blockAxis);
+                    int current = selected == null ? -1 : BntToolState.axisRow(level, selected);
+                    for (int i = 0; i < axes.length; i++) {
+                        int colour = i == current ? ACCENT : selected == null ? LABEL : TEXT;
+                        String key = axes[i] == blockAxis ? "bits_n_tracks.tool_panel.axis.outward" : BntToolState.axisKey(blockAxis, axes[i]);
+                        rows.add(Row.value(Component.translatable(key), pixels(BntWheelMounts.offset(level.getBlockEntity(shown), axes[i])), colour, i == current));
+                    }
+                    if (selected != null) {
+                        actions.add(action("move", SCROLL));
+                        actions.add(action("axis", SHIFT, SCROLL));
+                    } else {
+                        actions.add(action("select", RMB));
+                    }
+                } else if (blockAxis == null || !(level.getBlockEntity(shown) instanceof KineticBlockEntityPhysicsAccess access)) {
+                    rows.add(none("tunable"));
                 } else {
                     Axis[] axes = BntToolState.axes(blockAxis);
                     int current = selected == null ? -1 : BntToolState.axisRow(level, selected);
@@ -276,13 +293,18 @@ public final class BntToolHud {
                 }
             }
             case VISIBILITY -> {
-                if (aimed != null && level.getBlockEntity(aimed) instanceof KineticBlockEntityPhysicsAccess access) {
+                if (tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount) {
+                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.spring"), Component.translatable(mount.bnt$isSpringHidden()
+                        ? "bits_n_tracks.tool_panel.model.hidden"
+                        : "bits_n_tracks.tool_panel.model.shown"), TEXT, false));
+                    actions.add(action("visibility", RMB));
+                } else if (aimed != null && level.getBlockEntity(aimed) instanceof KineticBlockEntityPhysicsAccess access) {
                     rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.model"), Component.translatable(access.bnt$isHiddenByLever()
                         ? "bits_n_tracks.tool_panel.model.hidden"
                         : "bits_n_tracks.tool_panel.model.shown"), TEXT, false));
                     actions.add(action("visibility", RMB));
                 } else {
-                    rows.add(none("cogwheel"));
+                    rows.add(none("tunable"));
                 }
             }
             case WIDTH -> {
@@ -347,12 +369,12 @@ public final class BntToolHud {
                 }
             }
             case RESET -> {
-                rows.add(Row.text(Component.translatable(CogAlignmentLeverItem.wholeTrack(stack)
-                    ? "bits_n_tracks.tool_panel.row.reset"
-                    : "bits_n_tracks.tool_panel.row.reset.single"), aimed == null ? DIM : TEXT));
-                if (aimed != null && BntToolState.resetArmedFor(aimed)) {
+                boolean mount = BntWheelMounts.is(level, tunable);
+                String scope = CogAlignmentLeverItem.wholeTrack(stack) ? "bits_n_tracks.tool_panel.row.reset" : "bits_n_tracks.tool_panel.row.reset.single";
+                rows.add(Row.text(Component.translatable(mount ? scope + ".mount" : scope), tunable == null ? DIM : TEXT));
+                if (tunable != null && BntToolState.resetArmedFor(tunable)) {
                     actions.add(new Control(List.of(RMB), Component.translatable("bits_n_tracks.tool_panel.action.confirm"), WARNING));
-                } else if (aimed != null) {
+                } else if (tunable != null) {
                     actions.add(action("reset", RMB, RMB));
                 }
             }

@@ -97,6 +97,33 @@ dependencies {
     implementation fileTree(dir: jarInJarDir, include: '*.jar').builtBy(unpackJarInJar)
 }
 
+configurations {
+    compileJarInJar
+}
+
+dependencies {
+    compileJarInJar "maven.modrinth:create-aeronautics:${aeronautics_version}"
+}
+
+def compileJarInJarDir = layout.buildDirectory.dir('unpacked-compile-jij')
+
+def unpackCompileJarInJar = tasks.register('unpackCompileJarInJar', Sync) {
+    group = 'build setup'
+    description = 'Unpacks the libraries bundled in compile-only mods onto the compile classpath.'
+    from({
+        configurations.compileJarInJar.collect { jar ->
+            zipTree(jar).matching { include 'META-INF/jarjar/*.jar' }
+        }
+    })
+    into compileJarInJarDir
+    eachFile { it.relativePath = new RelativePath(true, it.name) }
+    includeEmptyDirs = false
+}
+
+dependencies {
+    compileOnly fileTree(dir: compileJarInJarDir, include: '*.jar').builtBy(unpackCompileJarInJar)
+}
+
 tasks.named('jar', Jar) {
     manifest {
         attributes([
@@ -110,10 +137,12 @@ tasks.named('jar', Jar) {
         ])
     }
     from('LICENSE')
+    from('THIRD_PARTY_NOTICES.md')
 }
 
 tasks.named('sourcesJar', Jar) {
     from('LICENSE')
+    from('THIRD_PARTY_NOTICES.md')
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -209,6 +238,9 @@ modrinth {
         required.project 'create-bits-n-bobs'
         required.project 'create-aeronautics'
         incompatible.project 'create-bits-n-tracks'
+        incompatible.project 'create-tracks'
+        incompatible.project 'create-tracks-plus'
+        incompatible.project 'suspention-wrench'
     }
 }
 
@@ -234,7 +266,7 @@ tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge)
     mainFile.addJavaVersion('Java 21')
     mainFile.addEnvironment('Client', 'Server')
     mainFile.addRequirement('create', 'sable', 'create-bits-n-bobs', 'create-aeronautics')
-    mainFile.addIncompatibility('create-bits-n-tracks')
+    mainFile.addIncompatibility('create-bits-n-tracks', 'create-tracks', 'create-track', 'suspention-wrench')
     mainFile.withAdditionalFile(tasks.sourcesJar)
     doFirst {
         if (!changelogSection(mod_version)) {

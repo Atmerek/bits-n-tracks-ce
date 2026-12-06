@@ -8,6 +8,7 @@
 - Create Big Cannons armor values for flanged cogwheels: wooden ones are as tough as Create's cogwheels, industrial ones as tough as an iron block.
 - Unpowered tracks can roll freely: Shift + right-click a track in the Cog Alignment Lever's Physics mode. Off by default.
 - Tracks throw spray when they drive, slip or land in water, and churn up bubbles under the surface.
+- The Cog Alignment Lever works on Aeronautics wheel mounts: Offset moves the wheel, Visibility hides its spring, and Reset puts both back. On the whole track, Offset and Reset reach every wheel mount on the vehicle.
 
 ### Changed
 
@@ -15,6 +16,7 @@
 - Industrial flanged cogwheels are as hard and blast resistant as metal instead of wood.
 - Heavy vehicles drive again instead of slipping in place: a vehicle's weight adds stress impact to its tracks. The new Weight Stress Impact setting adjusts it.
 - Physics cogwheels without a track turn as they roll, and drive weakly when powered. The new Bare Cogwheel Drive Grip setting adjusts it.
+- Marked as incompatible with Create: Tracks, Create: Tracks+ and Suspension Wrench.
 
 ### Fixed
 

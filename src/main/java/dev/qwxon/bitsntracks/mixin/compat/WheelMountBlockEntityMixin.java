@@ -1,0 +1,167 @@
+package dev.qwxon.bitsntracks.mixin.compat;
+
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
+import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Pseudo
+@Mixin(targets = "dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity", remap = false)
+public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity implements BntWheelMountAccess {
+    @Unique
+    private static final double BNT_MAX_YAW = Math.PI / 4.0 * (2.0 / 3.0);
+
+    @Unique
+    private float bnt$out;
+    @Unique
+    private float bnt$up;
+    @Unique
+    private float bnt$across;
+    @Unique
+    private boolean bnt$springHidden;
+    @Unique
+    private int bnt$steering;
+    @Unique
+    private int bnt$steeringLeft;
+    @Unique
+    private int bnt$steeringRight;
+    @Unique
+    private double bnt$yaw;
+    @Unique
+    private double bnt$lastYaw;
+
+    private WheelMountBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+        super(type, pos, state);
+    }
+
+    @Override
+    public float bnt$getWheelOut() {
+        return bnt$out;
+    }
+
+    @Override
+    public float bnt$getWheelUp() {
+        return bnt$up;
+    }
+
+    @Override
+    public float bnt$getWheelAcross() {
+        return bnt$across;
+    }
+
+    @Override
+    public void bnt$setWheelOffset(float out, float up, float across) {
+        bnt$out = out;
+        bnt$up = up;
+        bnt$across = across;
+    }
+
+    @Override
+    public boolean bnt$isSpringHidden() {
+        return bnt$springHidden;
+    }
+
+    @Override
+    public void bnt$setSpringHidden(boolean hidden) {
+        bnt$springHidden = hidden;
+    }
+
+    @Override
+    public int bnt$getSteeringLeft() {
+        return bnt$steeringLeft;
+    }
+
+    @Override
+    public int bnt$getSteeringRight() {
+        return bnt$steeringRight;
+    }
+
+    @Override
+    public double bnt$getLerpedYaw(float partialTicks) {
+        return Mth.lerp(partialTicks, bnt$lastYaw, bnt$yaw);
+    }
+
+    @Override
+    public void writeSafe(CompoundTag tag, HolderLookup.Provider registries) {
+        super.writeSafe(tag, registries);
+        bnt$writeSettings(tag);
+    }
+
+    @Unique
+    private void bnt$writeSettings(CompoundTag tag) {
+        if (bnt$out != 0.0F) {
+            tag.putFloat(BntWheelMounts.OFFSET_OUT, bnt$out);
+        }
+        if (bnt$up != 0.0F) {
+            tag.putFloat(BntWheelMounts.OFFSET_UP, bnt$up);
+        }
+        if (bnt$across != 0.0F) {
+            tag.putFloat(BntWheelMounts.OFFSET_ACROSS, bnt$across);
+        }
+        if (bnt$springHidden) {
+            tag.putBoolean(BntWheelMounts.SPRING_HIDDEN, true);
+        }
+    }
+
+    @Inject(method = "write", at = @At("RETURN"), require = 0)
+    private void bnt$write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+        bnt$writeSettings(tag);
+    }
+
+    @Inject(method = "read", at = @At("RETURN"), require = 0)
+    private void bnt$read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
+        float limit = CogAlignmentLeverItem.LIMIT;
+        bnt$out = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_OUT), -limit, limit);
+        bnt$up = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_UP), -limit, limit);
+        bnt$across = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_ACROSS), -limit, limit);
+        bnt$springHidden = tag.getBoolean(BntWheelMounts.SPRING_HIDDEN);
+        if (clientPacket) {
+            if (tag.contains("SteeringSignalStrength")) {
+                bnt$steering = tag.getInt("SteeringSignalStrength");
+                bnt$steeringLeft = tag.getInt("SteeringSignalStrengthLeft");
+                bnt$steeringRight = tag.getInt("SteeringSignalStrengthRight");
+            }
+            invalidateRenderBoundingBox();
+        }
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"), require = 0)
+    private void bnt$chaseYaw(CallbackInfo ci) {
+        if (level != null && level.isClientSide) {
+            bnt$lastYaw = bnt$yaw;
+            bnt$yaw = Mth.lerp(0.4, bnt$yaw, -bnt$steering / 15.0 * BNT_MAX_YAW);
+        }
+    }
+
+    @ModifyExpressionValue(
+        method = {"sable$physicsTick", "computeMaxExtensionToTerrain"},
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;getCenter()Lnet/minecraft/world/phys/Vec3;"),
+        require = 0
+    )
+    private Vec3 bnt$shiftWheel(Vec3 centre) {
+        return BntWheelMounts.shifted(this, centre);
+    }
+
+    @Inject(method = "createRenderBoundingBox", at = @At("RETURN"), cancellable = true, require = 0)
+    private void bnt$widenRenderBox(CallbackInfoReturnable<AABB> cir) {
+        if (BntWheelMounts.tuned(this)) {
+            cir.setReturnValue(cir.getReturnValue().inflate(CogAlignmentLeverItem.LIMIT));
+        }
+    }
+}

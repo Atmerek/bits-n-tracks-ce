@@ -4,6 +4,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
@@ -84,6 +85,9 @@ public final class BntToolState {
     @Nullable
     static Axis blockAxis(ClientLevel level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
+        if (BntWheelMounts.is(level, pos)) {
+            return BntWheelMounts.facing(state).getAxis();
+        }
         return state.hasProperty(BlockStateProperties.AXIS) ? state.getValue(BlockStateProperties.AXIS) : null;
     }
 
@@ -120,7 +124,7 @@ public final class BntToolState {
     }
 
     static boolean hasTrackRow(ClientLevel level, BlockPos pos) {
-        return BntTrackPlane.onTrack(level, pos);
+        return !BntWheelMounts.is(level, pos) && BntTrackPlane.onTrack(level, pos);
     }
 
     static boolean hasFitRow(ClientLevel level, BlockPos pos) {
@@ -296,7 +300,7 @@ public final class BntToolState {
     }
 
     private static boolean validCog(ClientLevel level, LocalPlayer player, @Nullable BlockPos pos) {
-        return pos != null && BntCogwheels.isOwnCogwheel(level, pos) && BntReach.block(level, player, pos);
+        return pos != null && (BntCogwheels.isOwnCogwheel(level, pos) || BntWheelMounts.is(level, pos)) && BntReach.block(level, player, pos);
     }
 
     @Nullable

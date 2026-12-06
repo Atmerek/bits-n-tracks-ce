@@ -15,7 +15,9 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionPieceItem;
 import dev.qwxon.bitsntracks.interaction.BntCogwheelInteraction;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -25,6 +27,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -61,6 +64,13 @@ public final class BntToolOutlines {
             && BntCogwheels.isOwnCogwheel(level, event.getTarget().getBlockPos())) {
             event.setCanceled(true);
         }
+        ItemStack stack = player.getMainHandItem();
+        if (item instanceof CogAlignmentLeverItem && BntWheelMounts.is(level, event.getTarget().getBlockPos())) {
+            BntLeverMode mode = CogAlignmentLeverItem.mode(stack);
+            if (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY) {
+                event.setCanceled(true);
+            }
+        }
     }
 
     public static void tick() {
@@ -78,11 +88,40 @@ public final class BntToolOutlines {
         }
     }
 
+    private static void leverMounts(ClientLevel level, BntLeverMode mode, boolean wholeTrack) {
+        BlockPos aimed = BntToolInput.aimedMount(level);
+        BlockPos chosen = switch (mode) {
+            case OFFSET -> BntToolState.leverCog;
+            case RESET -> BntToolState.resetArmed != null && BntToolState.resetArmedFor(BntToolState.resetArmed) ? BntToolState.resetArmed : null;
+            default -> null;
+        };
+        if (BntWheelMounts.is(level, chosen)) {
+            mounts(level, BntWheelMounts.mounts(level, chosen, wholeTrack), "bnt_tool_selected_mount_",
+                mode == BntLeverMode.RESET ? BntToolVisuals.WARNING : BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
+        }
+        if (aimed != null && !aimed.equals(chosen) && (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY)) {
+            mounts(level, BntWheelMounts.mounts(level, aimed, wholeTrack && mode != BntLeverMode.VISIBILITY), "bnt_tool_hover_mount_",
+                BntToolVisuals.HOVER, BntToolVisuals.THIN);
+        }
+    }
+
+    private static void mounts(ClientLevel level, List<BlockEntity> mounts, String slot, int colour, float width) {
+        int index = 0;
+        for (BlockEntity be : mounts) {
+            if (index >= MAX_OUTLINES) {
+                return;
+            }
+            BntToolVisuals.cog(slot + index++, level, be.getBlockPos(), colour, width);
+            BntToolVisuals.box(slot + index++, BntWheelMountRenderer.wheelBox(be).inflate(width), colour, width);
+        }
+    }
+
     private static void lever(ClientLevel level, BntLeverMode mode, boolean wholeTrack) {
+        leverMounts(level, mode, wholeTrack);
         BlockPos aimed = BntToolInput.aimedCog(level);
         switch (mode) {
             case OFFSET -> {
-                BlockPos selected = BntToolState.leverCog;
+                BlockPos selected = BntWheelMounts.is(level, BntToolState.leverCog) ? null : BntToolState.leverCog;
                 Set<BlockPos> chosen = selected == null ? Set.of()
                     : BntToolState.onTrackRow(level, selected) ? trackWithPartners(level, selected)
                     : BntToolState.onFitRow(level, selected) ? withPartner(level, selected)
@@ -125,7 +164,7 @@ public final class BntToolOutlines {
             }
             case RESET -> {
                 BlockPos armed = BntToolState.resetArmed;
-                Set<BlockPos> warned = armed != null && BntToolState.resetArmedFor(armed)
+                Set<BlockPos> warned = armed != null && BntToolState.resetArmedFor(armed) && !BntWheelMounts.is(level, armed)
                     ? wholeTrack ? trackWithPartners(level, armed) : withFollowers(level, armed)
                     : Set.of();
                 selected(level, warned, BntToolVisuals.WARNING);

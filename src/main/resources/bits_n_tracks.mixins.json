@@ -30,6 +30,7 @@
         "SubLevelAssemblyHelperMixin",
         "WrenchCogwheelChainPacketMixin",
         "BlockHelperMixin",
+        "compat.WheelMountBlockEntityMixin",
         "accessor.RotationPropagatorAccessor"
     ],
     "client": [
@@ -49,6 +50,7 @@
         "PonderSceneTransformMixin",
         "compat.ColorwheelInstancePageMixin",
         "compat.IrisHandRendererMixin",
+        "compat.WheelMountRendererMixin",
         "accessor.CogwheelChainShapeAccessor",
         "accessor.CreativeModeInventoryScreenAccessor",
         "accessor.LevelRendererAccessor"
