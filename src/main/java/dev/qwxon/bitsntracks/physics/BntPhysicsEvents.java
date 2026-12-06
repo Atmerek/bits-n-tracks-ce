@@ -1,7 +1,6 @@
 package dev.qwxon.bitsntracks.physics;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
-import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
@@ -508,7 +507,7 @@ public final class BntPhysicsEvents {
         for (KineticBlockEntity wheel : wheels) {
             hash = 31 * hash + System.identityHashCode(wheel);
             hash = 31 * hash + Float.hashCode(wheel.getSpeed());
-            hash = 31 * hash + level.getSignal(wheel.getBlockPos().above(), Direction.DOWN);
+            hash = 31 * hash + Double.hashCode(BntBrakes.of(wheel));
         }
         return hash;
     }
@@ -603,7 +602,7 @@ public final class BntPhysicsEvents {
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(kbe);
         boolean driven = isInTrack(kbe) && track.getSpeed() != 0.0F;
         double speed = driven
-            ? surfaceSpeed(CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed()) * (1.0 - treadBrake(level, track))
+            ? surfaceSpeed(CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed()) * (1.0 - BntBrakes.track(level, track))
             : 0.0;
         return new Drive(
             new Vec3(travelWorld.x, travelWorld.y, travelWorld.z), new Vec3(sideWorld.x, sideWorld.y, sideWorld.z), speed, driven);
@@ -646,38 +645,6 @@ public final class BntPhysicsEvents {
             worldVelocity.dot(drive.side()),
             velocity.y
         );
-    }
-
-    private static double treadBrake(Level level, KineticBlockEntity track) {
-        BlockPos controllerPos = BntChains.controllerPos(track);
-        if (controllerPos == null) {
-            return level.getSignal(track.getBlockPos().above(), Direction.DOWN) / 15.0;
-        }
-        int signal = 0;
-        for (PathedCogwheelNode node : BntChains.beltOrder(level, controllerPos)) {
-            BlockPos nodePos = controllerPos.offset(node.localPos());
-            signal = Math.max(signal, brakeSignal(level, nodePos));
-            BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, nodePos);
-            if (partnerPos != null) {
-                signal = Math.max(signal, brakeSignal(level, partnerPos));
-            }
-        }
-        return signal / 15.0;
-    }
-
-    private static double bareBrake(Level level, BlockPos pos) {
-        int signal = level.getSignal(pos.above(), Direction.DOWN);
-        BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, pos);
-        if (partnerPos != null) {
-            signal = Math.max(signal, brakeSignal(level, partnerPos));
-        }
-        return signal / 15.0;
-    }
-
-    private static int brakeSignal(Level level, BlockPos pos) {
-        return level.getBlockEntity(pos) instanceof KineticBlockEntityPhysicsAccess access && access.bnt$isPhysicsEnabled()
-            ? level.getSignal(pos.above(), Direction.DOWN)
-            : 0;
     }
 
     public static double getHeldRenderExtension(KineticBlockEntity kbe, float partialTick) {
@@ -843,7 +810,7 @@ public final class BntPhysicsEvents {
             : BntChainEngagement.isEngaged(behaviour) ? BntChains.controllerPos(track) : null;
         contact.bare = !isConnected;
         if (contact.bare) {
-            contact.brakeStrength = bareBrake(kbe.getLevel(), kbe.getBlockPos());
+            contact.brakeStrength = BntBrakes.bare(kbe.getLevel(), kbe.getBlockPos());
             contact.touchingFriction = BntGround.grip(ground, null, false);
             contact.width = BntCogwheelWidth.trackPixels(BntCogwheelWidth.quarters(state)) / 16.0;
             if (kbe.getSpeed() != 0.0F && BntPhysicsTuning.getBareDriveGrip() > 0.0) {

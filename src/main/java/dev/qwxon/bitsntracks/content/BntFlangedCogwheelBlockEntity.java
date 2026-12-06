@@ -19,6 +19,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
+import dev.qwxon.bitsntracks.physics.BntBrakes;
 import dev.qwxon.bitsntracks.physics.BntCogwheelCollision;
 import dev.qwxon.bitsntracks.physics.BntExtraMass;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
@@ -97,6 +98,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean queuedForForceApplication;
     private boolean awaitingSupport;
     private boolean awaitingTrack;
+    private int brakeSignal;
     private float rollRpm;
     private float rollDegrees;
     private float lastRollDegrees;
@@ -159,6 +161,18 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         return this.getSpeed() != 0.0F ? this.getSpeed() : this.rollRpm;
     }
 
+    public int brakeSignal() {
+        return this.brakeSignal;
+    }
+
+    private void sampleBrake(Level level) {
+        int signal = BntBrakes.read(level, this.getBlockPos());
+        if (signal != this.brakeSignal) {
+            this.brakeSignal = signal;
+            this.sendData();
+        }
+    }
+
     @Override
     public int getRotationAngleOffset(Axis axis) {
         Level level = this.getLevel();
@@ -169,6 +183,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private void serverTick(Level level) {
         BntExtraMass.tick(this);
         this.settleWeightStress(level);
+        this.sampleBrake(level);
         if (!this.bnt$isPhysicsEnabled()) {
             return;
         }
@@ -277,6 +292,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.trackFitIgnored = tag.getBoolean("BntTrackFitIgnored");
         this.trackRolls = tag.getBoolean("BntTrackRolls");
         this.weightStress = tag.getDouble("BntWeightStress");
+        this.brakeSignal = tag.getInt("BntBrake");
         if (!clientPacket) {
             this.weightStressTarget = this.weightStress;
         }
@@ -320,6 +336,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         }
         if (this.weightStress != 0.0) {
             tag.putDouble("BntWeightStress", this.weightStress);
+        }
+        if (clientPacket && this.brakeSignal != 0) {
+            tag.putInt("BntBrake", this.brakeSignal);
         }
     }
 

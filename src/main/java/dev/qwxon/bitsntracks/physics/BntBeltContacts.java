@@ -38,7 +38,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleFunction;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -131,8 +130,7 @@ public final class BntBeltContacts {
             if (controllerPos == null) {
                 continue;
             }
-            double brake = level.getSignal(wheel.getBlockPos().above(), Direction.DOWN) / 15.0;
-            brakes.merge(controllerPos, brake, Math::max);
+            brakes.computeIfAbsent(controllerPos, ignored -> BntBrakes.track(level, track));
             speeds.putIfAbsent(controllerPos, track.getSpeed());
         }
 

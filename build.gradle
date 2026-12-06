@@ -122,6 +122,7 @@ def unpackCompileJarInJar = tasks.register('unpackCompileJarInJar', Sync) {
 
 dependencies {
     compileOnly fileTree(dir: compileJarInJarDir, include: '*.jar').builtBy(unpackCompileJarInJar)
+    compileOnly "maven.modrinth:drive-by-sable:${drive_by_sable_version}"
 }
 
 tasks.named('jar', Jar) {
@@ -180,6 +181,7 @@ configurations {
 dependencies {
     testMods "maven.modrinth:create-aeronautics:${aeronautics_version}"
     testMods "maven.modrinth:spark:1.10.124-neoforge"
+    testMods "maven.modrinth:drive-by-sable:${drive_by_sable_version}"
 }
 
 def installTestMods = tasks.register('installTestMods', Sync) {

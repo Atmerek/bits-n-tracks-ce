@@ -10,6 +10,7 @@
 - Tracks throw spray when they drive, slip or land in water, and churn up bubbles under the surface.
 - The Cog Alignment Lever works on Aeronautics wheel mounts: Offset moves the wheel, Visibility hides its spring, and Reset puts both back. On the whole track, Offset and Reset reach every wheel mount on the vehicle.
 - The Suspension Tool tunes Aeronautics wheel mounts: Stiffness, Damping, Travel and Grip.
+- Drive By Sable cables brake tracks through any face of a flanged cogwheel.
 
 ### Changed
 
@@ -19,6 +20,7 @@
 - Physics cogwheels without a track turn as they roll, and drive weakly when powered. The new Bare Cogwheel Drive Grip setting adjusts it.
 - Marked as incompatible with Create: Tracks, Create: Tracks+ and Suspension Wrench.
 - Updated the Russian translation.
+- Powering any cogwheel of a track from above brakes the whole track.
 
 ### Fixed
 
