@@ -18,6 +18,7 @@
 - Heavy vehicles drive again instead of slipping in place: a vehicle's weight adds stress impact to its tracks. The new Weight Stress Impact setting adjusts it.
 - Physics cogwheels without a track turn as they roll, and drive weakly when powered. The new Bare Cogwheel Drive Grip setting adjusts it.
 - Marked as incompatible with Create: Tracks, Create: Tracks+ and Suspension Wrench.
+- Updated the Russian translation.
 
 ### Fixed
 
