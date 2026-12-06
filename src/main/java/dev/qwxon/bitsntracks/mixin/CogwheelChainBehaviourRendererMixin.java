@@ -106,17 +106,14 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         if (!(be.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour chain)) {
             return 0.0;
         }
-        float rate = chain.getChainRotationFactor() * be.getSpeed() / 1200.0F;
-        double rolled = be instanceof BntFlangedCogwheelBlockEntity cogwheel
-            ? chain.getChainRotationFactor() * cogwheel.rollDegrees(AnimationTickHolder.getPartialTicks()) / 360.0
-            : 0.0;
-        if (rate == 0.0F) {
-            return 2.0 * Math.PI * rolled;
-        }
         float time = be.getLevel() == null
             ? AnimationTickHolder.getRenderTime()
             : AnimationTickHolder.getRenderTime(be.getLevel());
-        return 2.0 * Math.PI * (rate * time + rolled);
+        double turns = be.getSpeed() * (double)time / 1200.0;
+        if (be instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+            turns += cogwheel.spinDegrees(time) / 360.0;
+        }
+        return 2.0 * Math.PI * chain.getChainRotationFactor() * turns;
     }
 
     @Redirect(

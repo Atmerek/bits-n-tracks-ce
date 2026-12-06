@@ -49,7 +49,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity implements KineticBlockEntityPhysicsAccess, TransformableBlockEntity {
     private static final float RPM_PER_RADIAN_TICK = 190.9859F;
     private static final int DETACH_CHECK_TICKS = 20;
-    private static final float DEGREES_PER_RPM_TICK = 0.3F;
     private static final float AIR_SPIN_KEPT = 0.96F;
     private static final float AIR_SPIN_STOP = 0.5F;
     private static final double WEIGHT_STRESS_STEP = 0.05;
@@ -100,8 +99,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean awaitingTrack;
     private int brakeSignal;
     private float rollRpm;
-    private float rollDegrees;
-    private float lastRollDegrees;
+    private final BntSpin spin = new BntSpin();
     private double weightStress;
     private double weightStressTarget;
     private long weightStressAimed;
@@ -130,11 +128,14 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     private void clientTick() {
         BntOverspeedEffects.tick(this);
-        this.lastRollDegrees = this.rollDegrees;
         float target = 0.0F;
-        if (this.bnt$isPhysicsEnabled() && Sable.HELPER.getContainingClient(this) instanceof SubLevel subLevel) {
+        SubLevel subLevel = Sable.HELPER.getContainingClient(this) instanceof SubLevel containing ? containing : null;
+        if (this.bnt$isPhysicsEnabled() && subLevel != null) {
             BntPhysicsEvents.updateClientRollingSpeed(this, this, subLevel);
             target = BntRolling.freeRpm(this, subLevel, this.rollRpm, BntWheelEffects.tick(this, subLevel));
+        }
+        if (subLevel != null && this.getSpeed() != 0.0F) {
+            target = 0.0F;
         }
         if (Float.isNaN(target)) {
             target = this.rollRpm * AIR_SPIN_KEPT;
@@ -143,22 +144,18 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
             }
         }
         this.rollRpm = target;
-        if (this.rollRpm != 0.0F) {
-            this.rollDegrees += this.rollRpm * DEGREES_PER_RPM_TICK;
-            if (Math.abs(this.rollDegrees) > 360.0F) {
-                float turns = 360.0F * (int)(this.rollDegrees / 360.0F);
-                this.rollDegrees -= turns;
-                this.lastRollDegrees -= turns;
-            }
-        }
     }
 
-    public float rollDegrees(float partialTick) {
-        return Mth.lerp(partialTick, this.lastRollDegrees, this.rollDegrees);
+    public float rollRate() {
+        return this.rollRpm;
+    }
+
+    public double spinDegrees(float renderTime) {
+        return this.spin.degrees(this.getSpeed(), this.rollRpm, renderTime);
     }
 
     public float visualSpeed() {
-        return this.getSpeed() != 0.0F ? this.getSpeed() : this.rollRpm;
+        return this.getSpeed() + this.rollRpm;
     }
 
     public int brakeSignal() {
@@ -176,8 +173,11 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     @Override
     public int getRotationAngleOffset(Axis axis) {
         Level level = this.getLevel();
-        return super.getRotationAngleOffset(axis)
-            + Math.round(this.rollDegrees(level == null ? 1.0F : AnimationTickHolder.getPartialTicks(level)));
+        if (level == null || !level.isClientSide) {
+            return super.getRotationAngleOffset(axis);
+        }
+        double turned = this.spinDegrees(AnimationTickHolder.getRenderTime(level));
+        return super.getRotationAngleOffset(axis) + (int)Math.round(turned % 360.0);
     }
 
     private void serverTick(Level level) {

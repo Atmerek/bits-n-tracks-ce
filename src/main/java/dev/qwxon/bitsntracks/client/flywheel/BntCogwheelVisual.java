@@ -22,6 +22,7 @@ import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelRenderer;
 import dev.qwxon.bitsntracks.content.BntShaftEnds;
+import dev.qwxon.bitsntracks.content.BntSpin;
 import dev.qwxon.bitsntracks.content.BntVisualized;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
@@ -60,6 +61,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     private boolean resting;
     private double shiftX = Double.NaN;
     private float rollShown = Float.NaN;
+    private final BntSpin spin = new BntSpin();
     private double shiftY;
     private double shiftZ;
     private long stressTick = Long.MIN_VALUE;
@@ -221,9 +223,11 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
             packedLight = instance.light;
             changed = true;
         }
-        if (inView && blockEntity instanceof BntFlangedCogwheelBlockEntity cogwheel) {
-            float roll = cogwheel.rollDegrees(partialTick);
-            if (roll != rollShown) {
+        if (blockEntity instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+            float speed = instance.rotationalSpeed / RotatingInstance.SPEED_MULTIPLIER;
+            double turned = spin.degrees(speed, cogwheel.rollRate(), BntFlywheel.ticks() + (double)partialTick);
+            float roll = (float)(turned % 360.0);
+            if (roll != rollShown && (inView || !hidden && !resting || Float.isNaN(rollShown))) {
                 rollShown = roll;
                 BlockState state = blockEntity.getBlockState();
                 instance.setRotationOffset(rotationOffset(state, rotationAxis(state), blockEntity.getBlockPos()) + roll);
