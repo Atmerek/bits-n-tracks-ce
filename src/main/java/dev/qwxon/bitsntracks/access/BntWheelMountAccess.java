@@ -1,6 +1,12 @@
 package dev.qwxon.bitsntracks.access;
 
+import dev.qwxon.bitsntracks.physics.BntTuning;
+
 public interface BntWheelMountAccess {
+    int bnt$getMountTuning(BntTuning setting);
+
+    void bnt$setMountTuning(BntTuning setting, int level);
+
     float bnt$getWheelOut();
 
     float bnt$getWheelUp();

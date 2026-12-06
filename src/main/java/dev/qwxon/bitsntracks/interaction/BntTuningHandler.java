@@ -4,6 +4,7 @@ import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltRefit;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
@@ -42,8 +43,14 @@ public final class BntTuningHandler {
         if (level.isClientSide || !level.isLoaded(pos) || !(player.getMainHandItem().getItem() instanceof SuspensionToolItem)) {
             return;
         }
-        if (!BntReach.block(level, player, pos)
-            || !(level.getBlockEntity(pos) instanceof KineticBlockEntityPhysicsAccess target)
+        if (!BntReach.block(level, player, pos)) {
+            return;
+        }
+        if (BntWheelMounts.is(level, pos)) {
+            BntWheelMounts.tune(level, player, pos, BntTuning.byIndex(payload.setting()), payload.step(), payload.wholeTrack());
+            return;
+        }
+        if (!(level.getBlockEntity(pos) instanceof KineticBlockEntityPhysicsAccess target)
             || !BntSuspension.hasPiece(level.getBlockEntity(pos))) {
             return;
         }

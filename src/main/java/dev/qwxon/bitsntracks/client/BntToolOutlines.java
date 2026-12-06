@@ -71,6 +71,9 @@ public final class BntToolOutlines {
                 event.setCanceled(true);
             }
         }
+        if (item instanceof SuspensionToolItem && BntWheelMounts.is(level, event.getTarget().getBlockPos())) {
+            event.setCanceled(true);
+        }
     }
 
     public static void tick() {
@@ -215,8 +218,20 @@ public final class BntToolOutlines {
         return new AABB(from.subtract(across), to.add(across)).inflate(BntToolVisuals.THIN);
     }
 
+    private static void tunerMounts(ClientLevel level, boolean wholeTrack) {
+        BlockPos chosen = BntToolState.tunerCog;
+        if (BntWheelMounts.is(level, chosen)) {
+            mounts(level, BntWheelMounts.mounts(level, chosen, wholeTrack), "bnt_tool_selected_mount_", BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
+        }
+        BlockPos aimed = BntToolInput.aimedMount(level);
+        if (aimed != null && !aimed.equals(chosen)) {
+            mounts(level, BntWheelMounts.mounts(level, aimed, wholeTrack), "bnt_tool_hover_mount_", BntToolVisuals.HOVER, BntToolVisuals.THIN);
+        }
+    }
+
     private static void tuner(ClientLevel level, boolean wholeTrack) {
-        BlockPos selected = BntToolState.tunerCog;
+        tunerMounts(level, wholeTrack);
+        BlockPos selected = BntWheelMounts.is(level, BntToolState.tunerCog) ? null : BntToolState.tunerCog;
         Set<BlockPos> chosen = selected == null ? Set.of() : wholeTrack ? suspendedOnTrack(level, selected) : suspendedWith(level, selected);
         selected(level, chosen, BntToolVisuals.SELECTED);
         BlockPos aimed = BntToolInput.aimedBlock(level);

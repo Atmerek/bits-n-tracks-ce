@@ -1,6 +1,5 @@
 package dev.qwxon.bitsntracks.client;
 
-import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import net.minecraft.Util;
@@ -72,7 +71,7 @@ public final class BntTunerGauge {
             return null;
         }
         BlockPos pos = hit.getBlockPos();
-        return BntSuspension.hasPiece(minecraft.level.getBlockEntity(pos)) ? pos : null;
+        return BntTuning.tunable(minecraft.level.getBlockEntity(pos)) ? pos : null;
     }
 
     public static int readingAt(BlockPos pos, BntTuning setting) {

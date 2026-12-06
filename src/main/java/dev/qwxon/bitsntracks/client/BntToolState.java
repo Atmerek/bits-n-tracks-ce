@@ -14,6 +14,7 @@ import dev.qwxon.bitsntracks.interaction.BntLeverPayload;
 import dev.qwxon.bitsntracks.interaction.BntReach;
 import dev.qwxon.bitsntracks.interaction.BntTuningPayload;
 import dev.qwxon.bitsntracks.interaction.BntToolMessages;
+import dev.qwxon.bitsntracks.physics.BntTuning;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -252,7 +253,7 @@ public final class BntToolState {
         }
 
         if (stack.getItem() instanceof SuspensionToolItem) {
-            if (tunerCog != null && (!BntSuspension.hasPiece(level.getBlockEntity(tunerCog)) || !BntReach.block(level, player, tunerCog))) {
+            if (tunerCog != null && (!BntTuning.tunable(level.getBlockEntity(tunerCog)) || !BntReach.block(level, player, tunerCog))) {
                 selectTunerCog(null);
             }
             if (tunerCog != null && pendingTuning != 0) {

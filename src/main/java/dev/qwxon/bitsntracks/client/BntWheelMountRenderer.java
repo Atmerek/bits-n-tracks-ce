@@ -7,6 +7,7 @@ import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
+import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
 import dev.ryanhcode.offroad.content.components.TireLike;
 import dev.ryanhcode.offroad.index.OffroadDataComponents;
@@ -125,7 +126,7 @@ public final class BntWheelMountRenderer {
             double springRise = wheelY - SPRING_DROP;
             double springFlat = Math.sqrt(across * across + springRun * springRun);
             float span = springSpan(springRise, springFlat);
-            float airSpan = springSpan(access.bnt$getWheelUp() - AIR_EXTENSION - SPRING_DROP, springFlat);
+            float airSpan = springSpan(access.bnt$getWheelUp() - AIR_EXTENSION * BntTuning.TRAVEL.scale(access) - SPRING_DROP, springFlat);
             float originalAirSpan = springSpan(-AIR_EXTENSION - SPRING_DROP, SPRING_REACH);
             ms.pushPose();
             ms.translate(SPRING_PIVOT_X, SPRING_PIVOT_Y, SPRING_PIVOT_Z);

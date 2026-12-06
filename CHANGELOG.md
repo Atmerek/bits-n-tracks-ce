@@ -9,6 +9,7 @@
 - Unpowered tracks can roll freely: Shift + right-click a track in the Cog Alignment Lever's Physics mode. Off by default.
 - Tracks throw spray when they drive, slip or land in water, and churn up bubbles under the surface.
 - The Cog Alignment Lever works on Aeronautics wheel mounts: Offset moves the wheel, Visibility hides its spring, and Reset puts both back. On the whole track, Offset and Reset reach every wheel mount on the vehicle.
+- The Suspension Tool tunes Aeronautics wheel mounts: Stiffness, Damping, Travel and Grip.
 
 ### Changed
 

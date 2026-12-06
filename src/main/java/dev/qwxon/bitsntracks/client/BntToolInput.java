@@ -8,7 +8,6 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
-import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.interaction.BntAlignmentModePayload;
 import dev.qwxon.bitsntracks.interaction.BntLeverPayload;
 import dev.qwxon.bitsntracks.interaction.BntToolMessages;
@@ -294,7 +293,7 @@ public final class BntToolInput {
 
     private static boolean useTuner(ClientLevel level, boolean fresh) {
         BlockPos pos = aimedBlock(level);
-        boolean piece = pos != null && BntSuspension.hasPiece(level.getBlockEntity(pos));
+        boolean piece = pos != null && BntTuning.tunable(level.getBlockEntity(pos));
         if (!piece && BntToolState.tunerCog == null) {
             return false;
         }

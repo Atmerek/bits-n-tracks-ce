@@ -39,6 +39,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -390,7 +391,7 @@ public final class BntToolHud {
         BlockPos shown = selected;
         BlockPos aimed = shown == null ? BntToolInput.aimedBlock(level) : null;
         if (shown == null) {
-            shown = aimed != null && BntSuspension.hasPiece(level.getBlockEntity(aimed)) ? aimed : null;
+            shown = aimed != null && BntTuning.tunable(level.getBlockEntity(aimed)) ? aimed : null;
         }
         if (shown == null) {
             BlockState state = aimed == null ? null : level.getBlockState(aimed);
@@ -405,13 +406,15 @@ public final class BntToolHud {
                 rows.add(none("piece"));
             }
         } else {
+            BlockEntity target = level.getBlockEntity(shown);
             for (BntTuning each : BntTuning.values()) {
                 boolean current = each == setting;
                 int colour = current ? selected != null ? ACCENT : TEXT : LABEL;
-                rows.add(Row.value(Component.translatable(each.translationKey()),
-                    Component.literal(String.valueOf(each.levelOf(level.getBlockEntity(shown)))), colour, current && selected != null));
+                rows.add(Row.value(Component.translatable(each.translationKey(target)),
+                    Component.literal(String.valueOf(each.levelOf(target))), colour, current && selected != null));
             }
             actions.add(selected != null ? action("tune", SCROLL) : action("select", RMB));
+            return panel(Component.translatable(setting.translationKey(target)), setting.ordinal(), BntTuning.values().length, rows, actions, focused);
         }
         return panel(Component.translatable(setting.translationKey()), setting.ordinal(), BntTuning.values().length, rows, actions, focused);
     }

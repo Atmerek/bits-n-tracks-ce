@@ -5,6 +5,8 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
+import dev.qwxon.bitsntracks.physics.BntTuning;
+import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -17,7 +19,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -45,9 +50,21 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     private double bnt$yaw;
     @Unique
     private double bnt$lastYaw;
+    @Unique
+    private final int[] bnt$tuning = BntTuning.defaults();
 
     private WheelMountBlockEntityMixin(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    @Override
+    public int bnt$getMountTuning(BntTuning setting) {
+        return bnt$tuning[setting.ordinal()];
+    }
+
+    @Override
+    public void bnt$setMountTuning(BntTuning setting, int level) {
+        bnt$tuning[setting.ordinal()] = BntTuning.clamp(level);
     }
 
     @Override
@@ -117,6 +134,9 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         if (bnt$springHidden) {
             tag.putBoolean(BntWheelMounts.SPRING_HIDDEN, true);
         }
+        if (!Arrays.equals(bnt$tuning, BntTuning.defaults())) {
+            tag.putIntArray(BntWheelMounts.TUNING, Arrays.copyOf(bnt$tuning, bnt$tuning.length));
+        }
     }
 
     @Inject(method = "write", at = @At("RETURN"), require = 0)
@@ -131,6 +151,10 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         bnt$up = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_UP), -limit, limit);
         bnt$across = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_ACROSS), -limit, limit);
         bnt$springHidden = tag.getBoolean(BntWheelMounts.SPRING_HIDDEN);
+        int[] levels = tag.getIntArray(BntWheelMounts.TUNING);
+        for (BntTuning setting : BntTuning.values()) {
+            bnt$tuning[setting.ordinal()] = setting.ordinal() < levels.length ? BntTuning.clamp(levels[setting.ordinal()]) : BntTuning.DEFAULT;
+        }
         if (clientPacket) {
             if (tag.contains("SteeringSignalStrength")) {
                 bnt$steering = tag.getInt("SteeringSignalStrength");
@@ -149,6 +173,26 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         }
     }
 
+    @ModifyConstant(method = "sable$physicsTick", constant = @Constant(doubleValue = 40.0), require = 0)
+    private double bnt$stiffness(double original) {
+        return original * BntTuning.STIFFNESS.mountScale(bnt$tuning[BntTuning.STIFFNESS.ordinal()]);
+    }
+
+    @ModifyVariable(method = "sable$physicsTick", at = @At("STORE"), name = "dampingStrength", require = 0)
+    private double bnt$damping(double original) {
+        return original * BntTuning.DAMPING.mountScale(bnt$tuning[BntTuning.DAMPING.ordinal()]);
+    }
+
+    @ModifyConstant(method = {"sable$physicsTick", "computeMaxExtension"}, constant = @Constant(doubleValue = 0.65), require = 0)
+    private double bnt$travel(double original) {
+        return original * BntTuning.TRAVEL.mountScale(bnt$tuning[BntTuning.TRAVEL.ordinal()]);
+    }
+
+    @ModifyConstant(method = "sable$physicsTick", constant = @Constant(doubleValue = -0.6), require = 0)
+    private double bnt$grip(double original) {
+        return original * BntTuning.SUPPORT.mountScale(bnt$tuning[BntTuning.SUPPORT.ordinal()]);
+    }
+
     @ModifyExpressionValue(
         method = {"sable$physicsTick", "computeMaxExtensionToTerrain"},
         at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;getCenter()Lnet/minecraft/world/phys/Vec3;"),
@@ -161,7 +205,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     @Inject(method = "createRenderBoundingBox", at = @At("RETURN"), cancellable = true, require = 0)
     private void bnt$widenRenderBox(CallbackInfoReturnable<AABB> cir) {
         if (BntWheelMounts.tuned(this)) {
-            cir.setReturnValue(cir.getReturnValue().inflate(CogAlignmentLeverItem.LIMIT));
+            cir.setReturnValue(cir.getReturnValue().inflate(CogAlignmentLeverItem.LIMIT + BntWheelMounts.extraTravel(this)));
         }
     }
 }

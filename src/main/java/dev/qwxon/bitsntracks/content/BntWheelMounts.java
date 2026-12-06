@@ -3,7 +3,9 @@ package dev.qwxon.bitsntracks.content;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.interaction.BntToolMessages;
+import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.interaction.BntToolSounds;
+import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -28,6 +30,8 @@ public final class BntWheelMounts {
     public static final String OFFSET_UP = "BntWheelOffsetUp";
     public static final String OFFSET_ACROSS = "BntWheelOffsetAcross";
     public static final String SPRING_HIDDEN = "BntSpringHidden";
+    public static final String TUNING = "BntMountTuning";
+    private static final double AIR_EXTENSION = 0.65;
 
     private BntWheelMounts() {
     }
@@ -46,7 +50,11 @@ public final class BntWheelMounts {
 
     public static boolean tuned(BntWheelMountAccess access) {
         return access.bnt$getWheelOut() != 0.0F || access.bnt$getWheelUp() != 0.0F || access.bnt$getWheelAcross() != 0.0F
-            || access.bnt$isSpringHidden();
+            || access.bnt$isSpringHidden() || access.bnt$getMountTuning(BntTuning.TRAVEL) != BntTuning.DEFAULT;
+    }
+
+    public static double extraTravel(BntWheelMountAccess access) {
+        return Math.max(0.0, AIR_EXTENSION * (BntTuning.TRAVEL.mountScale(access.bnt$getMountTuning(BntTuning.TRAVEL)) - 1.0));
     }
 
     public static Vec3 plotOffset(BlockState state, BntWheelMountAccess access) {
@@ -129,6 +137,32 @@ public final class BntWheelMounts {
             BntToolMessages.send(player, Component.translatable(moved == 1
                 ? "bits_n_tracks.tool_panel.message.wheels_moved.single"
                 : "bits_n_tracks.tool_panel.message.wheels_moved", moved));
+        }
+    }
+
+    public static void tune(Level level, Player player, BlockPos pos, BntTuning setting, int step, boolean whole) {
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)) {
+            return;
+        }
+        int value = BntTuning.clamp(target.bnt$getMountTuning(setting) + step);
+        if (value == target.bnt$getMountTuning(setting) && !whole) {
+            BntToolSounds.refuse(player);
+            return;
+        }
+        List<BlockEntity> mounts = mounts(level, pos, whole);
+        for (BlockEntity be : mounts) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            if (access.bnt$getMountTuning(setting) != value) {
+                access.bnt$setMountTuning(setting, value);
+                sync(be);
+            }
+        }
+        BntToolSounds.adjust(level, pos, (float)(value - BntTuning.MIN) / (BntTuning.MAX - BntTuning.MIN));
+        BitsNTracksAdvancements.TUNING.award(player);
+        if (whole) {
+            BntToolMessages.send(player, Component.translatable(mounts.size() == 1
+                ? "bits_n_tracks.tool_panel.message.wheels_tuned.single"
+                : "bits_n_tracks.tool_panel.message.wheels_tuned", mounts.size()));
         }
     }
 
