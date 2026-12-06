@@ -13,6 +13,8 @@ public final class BitsNTracksParticles {
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPARK =
         REGISTER.register("spark", () -> new SimpleParticleType(false));
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BRAKE_SMOKE =
+        REGISTER.register("brake_smoke", () -> new SimpleParticleType(false));
 
     private BitsNTracksParticles() {
     }

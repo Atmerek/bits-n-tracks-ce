@@ -9,6 +9,7 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUs
 import com.simibubi.create.foundation.sound.SoundScapes;
 import com.simibubi.create.foundation.sound.SoundScapes.AmbienceGroup;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
+import dev.qwxon.bitsntracks.client.BntBrakeSmoke;
 import dev.qwxon.bitsntracks.client.BntOverspeedEffects;
 import dev.qwxon.bitsntracks.client.BntRolling;
 import dev.qwxon.bitsntracks.client.BntWheelEffects;
@@ -139,6 +140,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
             BntPhysicsEvents.updateClientRollingSpeed(this, this, subLevel);
             target = BntRolling.freeRpm(this, subLevel, this.rollRpm, BntWheelEffects.tick(this, subLevel));
         }
+        BntBrakeSmoke.tick(this);
         if (subLevel != null && this.getSpeed() != 0.0F) {
             target = 0.0F;
         }

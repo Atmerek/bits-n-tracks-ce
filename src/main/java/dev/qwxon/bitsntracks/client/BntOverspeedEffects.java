@@ -86,7 +86,7 @@ public final class BntOverspeedEffects {
         }
     }
 
-    private static void emit(Level level, SubLevel subLevel, ParticleOptions particle, Vec3 at, Vec3 velocity, double lift) {
+    static void emit(Level level, SubLevel subLevel, ParticleOptions particle, Vec3 at, Vec3 velocity, double lift) {
         Vec3 pos = subLevel == null ? at : subLevel.logicalPose().transformPosition(at);
         Vec3 moving = subLevel == null ? velocity : subLevel.logicalPose().transformNormal(velocity);
         level.addParticle(particle, pos.x, pos.y, pos.z, moving.x, moving.y + lift, moving.z);
