@@ -64,7 +64,10 @@ Create charges that stress like any other, so a heavy vehicle needs a stronger e
 Paid for, the weight lets even a very heavy vehicle speed up steadily and climb, while more or bigger cogwheels on a track push harder still.
 The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Drive Force per Stress setting sets how much push each point of stress impact gives, where 0 removes that limit.
 Braking and holding still on a slope only depend on grip.
-A redstone brake on any of a track's cogwheels brakes the whole track.
+Redstone brakes a track: a signal from the block above any of its cogwheels, or from a [Drive By Sable](https://modrinth.com/mod/drive-by-sable) cable on any face, brakes the whole track.
+A braked track is also an analog transmission.
+Power coming in through a cogwheel's axle drives the track, and everything it powers, at (15 - signal) / 15 of the input speed, and a full signal of 15 disconnects it.
+The shaft feeding it keeps its speed and gives off light smoke where it slips.
 An unpowered track holds the vehicle where it stands, like a parked one.
 Shift + right-click a track in the lever's Physics mode to let it roll freely while unpowered instead, so the vehicle can coast or be towed.
 Physics cogwheels without a track roll along as plain wheels and turn as they go.
