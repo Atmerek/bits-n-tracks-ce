@@ -18,6 +18,7 @@
 ### Fixed
 
 - Physics cogwheels without a track no longer float above the ground. The Model Offset, Collision Radius and Vertical Offset settings are removed.
+- Physics cogwheels float in water like other blocks, so turning physics on no longer makes a vehicle sit lower or drift further.
 
 ## 3.0.4
 

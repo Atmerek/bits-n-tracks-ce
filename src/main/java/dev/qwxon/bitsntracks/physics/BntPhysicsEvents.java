@@ -186,6 +186,7 @@ public final class BntPhysicsEvents {
                 if (wheels == null) {
                     continue;
                 }
+                BntBuoyancy.apply(level, subLevel, wheels, timeStep);
 
                 List<BntPhysicsEvents.WheelContact> nearGround = new ArrayList<>();
                 for (KineticBlockEntity wheel : wheels) {
