@@ -1,8 +1,8 @@
 {
   "render_type": "minecraft:cutout",
   "textures": {
-    "skin": "bits_n_tracks:item/heads/hanahaki",
-    "particle": "bits_n_tracks:item/heads/hanahaki"
+    "skin": "bits_n_tracks:item/heads/translators",
+    "particle": "bits_n_tracks:item/heads/translators"
   },
   "elements": [
     {

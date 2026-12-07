@@ -55,12 +55,12 @@
         ]
       }
     },
-    "hanahaki": {
+    "translators": {
       "trigger": "minecraft:inventory_changed",
       "conditions": {
         "items": [
           {
-            "items": "bits_n_tracks:hanahaki_head"
+            "items": "bits_n_tracks:translators_head"
           }
         ]
       }

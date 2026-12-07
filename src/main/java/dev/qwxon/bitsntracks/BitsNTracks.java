@@ -55,6 +55,7 @@ public class BitsNTracks {
         BntCogwheelChainTypes.init(modEventBus);
         modEventBus.addListener(BntNetwork::register);
         modEventBus.addListener(BntGround::register);
+        modEventBus.addListener(BitsNTracksBlocks::addAliases);
         REGISTRATE.registerEventListeners(modEventBus);
         BntPhysicsEvents.register();
     }

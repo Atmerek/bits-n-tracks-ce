@@ -3,13 +3,13 @@
   "parent":"bits_n_tracks:atmerek_head",
   "display": {
     "icon": {
-      "id": "bits_n_tracks:hanahaki_head"
+      "id": "bits_n_tracks:translators_head"
     },
     "title": {
-      "translate": "advancement.bits_n_tracks.hanahaki_head"
+      "translate": "advancement.bits_n_tracks.translators_head"
     },
     "description": {
-      "translate": "advancement.bits_n_tracks.hanahaki_head.desc",
+      "translate": "advancement.bits_n_tracks.translators_head.desc",
       "color": "#DBA213"
     },
     "announce_to_chat": false
@@ -20,7 +20,7 @@
       "conditions": {
         "items": [
           {
-            "items": "bits_n_tracks:hanahaki_head"
+            "items": "bits_n_tracks:translators_head"
           }
         ]
       }

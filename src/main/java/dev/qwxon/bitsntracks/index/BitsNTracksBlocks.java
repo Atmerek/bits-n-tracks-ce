@@ -12,11 +12,13 @@ import dev.qwxon.bitsntracks.content.BntHeadBlockItem;
 import dev.qwxon.bitsntracks.content.CogwheelMaterial;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.HiddenCogwheelBlock;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 public class BitsNTracksBlocks {
     public static final BlockEntry<HiddenCogwheelBlock> TINY_HIDDEN_FLANGED_COGWHEEL = hidden("tiny_hidden_flanged_cogwheel", CogwheelSize.TINY);
@@ -51,7 +53,7 @@ public class BitsNTracksBlocks {
     public static final BlockEntry<BntHeadBlock> ATMEREK_HEAD = head("atmerek_head");
     public static final BlockEntry<BntHeadBlock> CUBESTER_HEAD = head("cubester_head");
     public static final BlockEntry<BntHeadBlock> ALESRR_HEAD = head("alesrr_head");
-    public static final BlockEntry<BntHeadBlock> HANAHAKI_HEAD = head("hanahaki_head");
+    public static final BlockEntry<BntHeadBlock> TRANSLATORS_HEAD = head("translators_head");
     public static final BlockEntry<BntHeadBlock> SPECIAL_THANKS_HEAD = head("special_thanks_head");
 
     private static BlockEntry<BntFlangedCogwheelBlock> flanged(String name, CogwheelSize size, CogwheelMaterial material) {
@@ -91,6 +93,12 @@ public class BitsNTracksBlocks {
             .build()
             .blockstate((c, p) -> {})
             .register();
+    }
+
+    public static void addAliases(RegisterEvent event) {
+        if (event.getRegistryKey().equals(Registries.BLOCK) || event.getRegistryKey().equals(Registries.ITEM)) {
+            event.getRegistry().addAlias(BitsNTracks.asResource("hanahaki_head"), TRANSLATORS_HEAD.getId());
+        }
     }
 
     public static void init() {
