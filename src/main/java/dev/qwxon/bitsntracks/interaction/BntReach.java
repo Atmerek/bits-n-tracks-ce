@@ -19,7 +19,11 @@ public final class BntReach {
         SubLevel subLevel = Sable.HELPER.getContaining(level, centre);
         Vec3 world = subLevel == null ? centre : subLevel.logicalPose().transformPosition(centre);
         double reach = player.blockInteractionRange() + MARGIN;
-        return player.getEyePosition().distanceToSqr(world) <= reach * reach;
+        return player.getEyePosition().distanceToSqr(world) <= reach * reach && mayEdit(level, player, world);
+    }
+
+    private static boolean mayEdit(Level level, Player player, Vec3 world) {
+        return player.mayBuild() && level.mayInteract(player, BlockPos.containing(world));
     }
 
     public static boolean track(Level level, Player player, BlockPos controller) {
