@@ -27,6 +27,7 @@
 - Marked as incompatible with Create: Tracks, Create: Tracks+ and Suspension Wrench.
 - Updated the Russian translation.
 - Hanahaki's Head is now the Translators' Head, shared by every translator, with a new look.
+- Team heads show their roles when Shift is held.
 - Powering any cogwheel of a track from above brakes the whole track.
 - Item tooltips are shorter.
 - Long Ponder scenes are split into shorter parts, and they cover the Track and Fit rows and where suspension pieces hang.
