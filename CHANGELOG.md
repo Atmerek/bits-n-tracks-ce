@@ -17,6 +17,7 @@
 - Ponder scenes for braking tracks, rolling freely and paddling, moving suspension pivots, and tuning wheel mounts.
 - The Aeronautics Creative Tab common setting lists Bits 'n' Tracks as a section of the Create Aeronautics creative tab instead of a tab of its own.
 - The Team Heads common setting leaves out the team heads, their recipes and their advancements.
+- Simplified Chinese translation, by Shift5times.
 
 ### Changed
 
