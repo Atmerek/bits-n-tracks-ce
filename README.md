@@ -22,6 +22,11 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 * [Create: Bits 'n' Bobs](https://modrinth.com/mod/create-bits-n-bobs) 2.3.5 or newer, with its own dependencies
 * [Create Aeronautics](https://modrinth.com/mod/create-aeronautics) 1.3.1 or newer, for assembling vehicles and for the spring in the Suspension Piece recipe
 
+Optional:
+
+* [Drive By Sable](https://modrinth.com/mod/drive-by-sable), whose cables can brake a track
+* [Colorwheel](https://modrinth.com/mod/colorwheel), to keep Flywheel rendering on with Iris shaders
+
 ## What's inside
 
 ![Everything the mod adds](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/02_lineup.png)
@@ -29,7 +34,7 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 * **Flanged cogwheels** in six sizes, plain and industrial, that carry a track
 * **Three tracks**: Create's own belt, the Industrial Belt and the Tank Tread, plus grousers for the belts
 * **Suspension Pieces** that mount swinging arms and bogies
-* **Two tools**, the Cog Alignment Lever to shape a track and the Suspension Tool to tune its ride
+* **Two tools**, the Cog Alignment Lever to shape a track and the Suspension Tool to tune its ride, both of which also work on Create Aeronautics wheel mounts
 
 ## Flanged cogwheels
 
@@ -58,29 +63,53 @@ The run of track between cogwheels drapes over terrain and carries the vehicle o
 
 ## Driving
 
+![A tank turning on the spot](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/12_steering.gif)
+
 A track runs at the speed of its links, set by the size and rotational speed of its cogwheels, and pushes the vehicle to match it.
-How hard it can push is limited by its grip on the ground and by the stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight.
+Steer by running the tracks at different speeds, for example by slowing, stopping or reversing one side.
+
+<details>
+<summary>Stress, grip and turning limits</summary>
+
+How hard a track can push is limited by its grip on the ground and by the stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight.
 Create charges that stress like any other, so a heavy vehicle needs a stronger engine, and if the engine cannot keep up the network overstresses and the tracks stop.
 Paid for, the weight lets even a very heavy vehicle speed up steadily and climb, while more or bigger cogwheels on a track push harder still.
 The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Drive Force per Stress setting sets how much push each point of stress impact gives, where 0 removes that limit.
-Braking and holding still on a slope only depend on grip.
-Redstone brakes a track: a signal from the block above any of its cogwheels, or from a [Drive By Sable](https://modrinth.com/mod/drive-by-sable) cable on any face, brakes the whole track.
-A braked track is also an analog transmission.
-Power coming in through a cogwheel's axle drives the track, and everything it powers, at (15 - signal) / 15 of the input speed, and a full signal of 15 disconnects it.
-The shaft feeding it keeps its speed and gives off light smoke where it slips.
-An unpowered track holds the vehicle where it stands, like a parked one.
-Shift + right-click a track in the lever's Physics mode to let it roll freely while unpowered instead, so the vehicle can coast or be towed.
-Physics cogwheels without a track roll along as plain wheels and turn as they go.
-Powered, they push only weakly, at 0.15 of their grip by default, so the tracks do the real work; the Bare Cogwheel Drive Grip setting adjusts it.
 
-Steer by running the tracks at different speeds, for example by slowing, stopping or reversing one side.
-The vehicle turns at the rate that speed difference asks for, within two limits:
+The vehicle turns at the rate the tracks' speed difference asks for, within two limits:
 
 * While moving, it turns no tighter than its tracks' sideways grip can hold, so a fast vehicle runs wide instead of spinning out.
 * In place, it spins no faster than the Max Turn Rate setting, 120 degrees per second by default.
 
 Past those limits the tracks slip on the ground instead of turning the vehicle harder.
 When the tracks run straight again, they first stop the vehicle sliding sideways, then speed it back up.
+
+</details>
+
+## Braking and rolling
+
+![A braked track slowing the shaft it passes power to](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/13_braking.png)
+
+Redstone brakes a track: a signal from the block above any of its cogwheels, or from a [Drive By Sable](https://modrinth.com/mod/drive-by-sable) cable on any face, brakes the whole track.
+
+A braked track is also an analog transmission.
+Power coming in through a cogwheel's axle drives the track, and everything it powers, at (15 - signal) / 15 of the input speed, and a full signal of 15 disconnects it.
+The shaft feeding it keeps its speed and gives off light smoke where it slips.
+
+<details>
+<summary>Holding still and rolling freely</summary>
+
+Braking and holding still on a slope only depend on grip.
+An unpowered track holds the vehicle where it stands, like a parked one.
+Shift + right-click a track in the lever's Physics mode to let it roll freely while unpowered instead, so the vehicle can coast or be towed.
+Physics cogwheels without a track roll along as plain wheels and turn as they go.
+Powered, they push only weakly, at 0.15 of their grip by default, so the tracks do the real work; the Bare Cogwheel Drive Grip setting adjusts it.
+
+</details>
+
+## Swimming
+
+![A tank paddling across water](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/14_swimming.gif)
 
 A vehicle that floats can swim on its tracks: the underside of a track in the water paddles it along at a share of the track's speed, 0.15 by default.
 Steering works the same way as on land, only slower, and a track that reaches the bottom or the shore drives out as on land.
@@ -123,7 +152,7 @@ A mount whose supporting block is removed drops its pieces.
 ## Getting started
 
 Every part of the mod has a Ponder scene.
-Hold the Ponder key (W by default) over a flanged cogwheel, a track, the Cog Alignment Lever, a Suspension Piece or the Suspension Tool.
+Hold the Ponder key (W by default) over a flanged cogwheel, a track, the Cog Alignment Lever, a Suspension Piece, the Suspension Tool or a wheel mount.
 The scenes walk through building a tracked vehicle, from placing and powering the cogwheels to tuning its suspension.
 
 ## The Cog Alignment Lever
@@ -133,11 +162,17 @@ The scenes walk through building a tracked vehicle, from placing and powering th
 The main tool of the mod.
 It adjusts cogwheels after they are placed, narrows or hides them, routes and tensions the track, and switches physics on or off.
 It only acts on Bits 'n' Tracks cogwheels and the tracks running on them, and breaks other blocks as normal.
+
+<details>
+<summary>Modes and controls</summary>
+
 While you hold it, a panel beside the hotbar shows the current mode, the values of what you are working on, and what to click or scroll.
 Hold Alt (Create's tool menu key) and scroll to switch modes.
 Without a scroll wheel, bind Next and Previous Tool Mode and Scroll Up and Down with a Tool under Bits 'n' Tracks in Controls; they work with both tools.
 
-* **Offset**: right-click a cogwheel to select it, then scroll to move it one pixel at a time. Shift + scroll picks the axis: along the axle, across, or up and down. The last row, Track, switches the whole track between following its cogwheels and staying straight: a straight track runs down the middle of its cogwheels and widens to cover all of them, so they can slide along their axles beneath it, as interleaved road wheels need. On a straight track, one more row, Fit, leaves the selected cogwheel out of that width and centre, so thinner interleaved wheels can sit inside a track sized by the wheels at its ends.
+* **Offset**: right-click a cogwheel to select it, then scroll to move it one pixel at a time. Shift + scroll picks the axis: along the axle, across, or up and down.
+* **Offset, Track row**: the last Offset row switches the whole track between following its cogwheels and staying straight. A straight track runs down the middle of its cogwheels and widens to cover all of them, so they can slide along their axles beneath it, as interleaved road wheels need.
+* **Offset, Fit row**: on a straight track, one more row leaves the selected cogwheel out of that width and centre, so thinner interleaved wheels can sit inside a track sized by the wheels at its ends.
 * **Pivot**: right-click the hinge of a suspension arm or bogie to select it, then scroll to move it one pixel at a time, up to a block each way. Shift + scroll picks the axis. Moving an arm's hinge up, down or across changes the arm's length and angle, and so the path its wheel travels. Moving a bogie's hinge up or down changes the angle of its arms, and moving it across shifts the whole bogie with its wheels. Moving either along the axle only shifts where it meets its mount.
 * **Route**: right-click a face to bring the far run of track around the cogwheel, so clicking the top wraps the bottom track over it, and reverses its spin. The centre puts its routing back to automatic.
 * **Tension**: right-click a track to select it, then scroll to tighten it, so it holds its line, or slacken it, so it sags and follows the ground.
@@ -149,6 +184,8 @@ Without a scroll wheel, bind Next and Previous Tool Mode and Scroll Up and Down 
 
 Ctrl + left-click switches Offset, Pivot, Width, Shaft and Reset between one cogwheel and the whole track. On the whole track, Offset only moves the cogwheels that share the clicked one's physics setting.
 
+</details>
+
 ## The Suspension Tool
 
 ![The Suspension Tool beside a cogwheel on an arm](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/10_tool.png)
@@ -157,11 +194,30 @@ The Suspension Tool reads and tunes cogwheels that carry a Suspension Piece.
 It has four settings, stiffness, damping, travel and spring strength, each on levels 1 to 15 like a redstone signal, with 8 as the default.
 It uses the same panel as the lever, with one mode per setting.
 
+<details>
+<summary>Controls</summary>
+
 * **Look at a suspended cogwheel**: the panel and the dial show its levels.
 * **Hold Alt and scroll**: switches setting.
 * **Right-click a suspended cogwheel**: selects it.
 * **Scroll**: raises or lowers the selected setting on the selected cogwheel by one level.
 * **Ctrl + left-click**: switches between tuning one cogwheel and every suspended cogwheel on the track.
+
+</details>
+
+## Wheel mounts
+
+![The Cog Alignment Lever and the Suspension Tool on a wheel mount](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/11_wheel_mounts.png)
+
+Not everything worth tuning runs on tracks, and the tools don't play favourites.
+Both of them also work on the wheel mounts from Create Aeronautics, so a wheeled buggy gets the same fussing as a tank.
+
+* **Lever, Offset**: moves the wheel out along its axle, up and down, or across, a pixel at a time and up to a block each way. Per-track moves every wheel mount on the vehicle at once, so a wider stance is one scroll away.
+* **Lever, Visibility**: hides the spring, for builds that keep their suspension under wraps.
+* **Lever, Reset**: puts the wheel and the spring back where they came from.
+* **Suspension Tool**: tunes stiffness, damping, travel and grip on levels 1 to 15, with ranges sized for wheel mounts rather than cogwheels.
+
+Offsets and tuning are saved on the mount, and schematics keep them.
 
 ## Configuration
 
@@ -170,7 +226,7 @@ Open a world and use the Config button in the mod list to edit them, and drop a 
 Client settings cover Flywheel rendering, how often tracks recompute their shape, and the distance past which they stop animating.
 
 Shader packs just work.
-[Colorwheel](https://modrinth.com/mod/colorwheel) is recommended alongside Iris, since it keeps Flywheel rendering on with shaders.
+With Iris, add [Colorwheel](https://modrinth.com/mod/colorwheel) to keep Flywheel rendering on.
 
 ## Help and feedback
 
@@ -193,4 +249,4 @@ Gradle needs JDK 21.
 Original mod and all original code by **qwxon**.
 Community Edition by **Atmerek** and **Alesrr**, with contributions from **Cubester** and **ShioUmiusi**, the Russian translation by **Hanahaki** and art by **CloverKeep**.
 
-Made with love.
+Made with love ❤️
