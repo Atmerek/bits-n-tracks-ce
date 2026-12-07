@@ -2,6 +2,9 @@
   "render_type": "minecraft:cutout",
   "textures": {
     "skin": "bits_n_tracks:item/heads/alesrr",
+    "face_east": "bits_n_tracks:item/heads/alesrr_east",
+    "face_north": "bits_n_tracks:item/heads/alesrr_north",
+    "face_west": "bits_n_tracks:item/heads/alesrr_west",
     "particle": "bits_n_tracks:item/heads/alesrr"
   },
   "elements": [
@@ -38,29 +41,29 @@
         "east": {
           "uv": [
             0,
-            4,
-            2,
-            8
+            0,
+            16,
+            16
           ],
-          "texture": "#skin"
+          "texture": "#face_east"
         },
         "north": {
           "uv": [
-            2,
-            4,
-            4,
-            8
+            0,
+            0,
+            16,
+            16
           ],
-          "texture": "#skin"
+          "texture": "#face_north"
         },
         "west": {
           "uv": [
-            4,
-            4,
-            6,
-            8
+            0,
+            0,
+            16,
+            16
           ],
-          "texture": "#skin"
+          "texture": "#face_west"
         },
         "south": {
           "uv": [
