@@ -58,6 +58,13 @@ description='''${mod_description}'''
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="drivebysable"
+    type="optional"
+    versionRange="[2.1.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="tracks"
     type="incompatible"
     reason="Create: Tracks and Create: Tracks+ change the same wheel mounts that Bits 'n' Tracks tunes."
