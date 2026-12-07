@@ -74,7 +74,7 @@ public final class BntRolling {
         if (Math.abs(belt.speed) < STILL && current == 0.0F) {
             return 0.0F;
         }
-        if (!belt.touching(subLevel)) {
+        if (!belt.touching(level, subLevel)) {
             return COASTING;
         }
         if (Math.abs(belt.speed) < STILL) {
@@ -102,14 +102,14 @@ public final class BntRolling {
             return cached;
         }
         PathedCogwheelNode lowest = null;
-        List<KineticBlockEntity> engaged = new ArrayList<>();
+        List<BlockPos> engaged = new ArrayList<>();
         for (PathedCogwheelNode node : chain.getChainPathCogwheelNodes()) {
             BlockPos nodePos = controllerPos.offset(node.localPos());
             if (!(level.getBlockEntity(nodePos) instanceof KineticBlockEntity kinetic)
                 || !BntChainEngagement.isEngaged(kinetic.getBehaviour(CogwheelChainBehaviour.TYPE))) {
                 continue;
             }
-            engaged.add(kinetic);
+            engaged.add(nodePos);
             if (lowest == null || node.localPos().getY() < lowest.localPos().getY()) {
                 lowest = node;
             }
@@ -146,19 +146,22 @@ public final class BntRolling {
     private static final class Belt {
         private final long tick;
         private final double speed;
-        private final List<KineticBlockEntity> engaged;
+        private final List<BlockPos> engaged;
         private Boolean touching;
 
-        private Belt(long tick, double speed, List<KineticBlockEntity> engaged) {
+        private Belt(long tick, double speed, List<BlockPos> engaged) {
             this.tick = tick;
             this.speed = speed;
             this.engaged = engaged;
         }
 
-        private boolean touching(SubLevel subLevel) {
+        private boolean touching(Level level, SubLevel subLevel) {
             if (this.touching == null) {
                 this.touching = false;
-                for (KineticBlockEntity kinetic : this.engaged) {
+                for (BlockPos pos : this.engaged) {
+                    if (!(level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic)) {
+                        continue;
+                    }
                     BntPhysicsEvents.GroundContact contact = BntPhysicsEvents.groundContact(kinetic, subLevel);
                     if (contact != null && contact.grounded()) {
                         this.touching = true;
