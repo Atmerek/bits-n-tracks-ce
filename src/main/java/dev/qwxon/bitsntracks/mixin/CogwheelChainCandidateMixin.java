@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 )
 public abstract class CogwheelChainCandidateMixin {
     @Inject(
-        method = {"getForBlock"},
+        method = {"getForBlock(Lnet/minecraft/world/level/block/state/BlockState;)Lcom/kipti/bnb/content/kinetics/cogwheel_chain/graph/CogwheelChainCandidate;"},
         at = {@At("RETURN")},
         cancellable = true
     )

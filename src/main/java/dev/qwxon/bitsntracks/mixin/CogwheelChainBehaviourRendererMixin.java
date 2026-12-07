@@ -68,7 +68,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 )
 public abstract class CogwheelChainBehaviourRendererMixin {
     @WrapMethod(
-        method = "renderSafe"
+        method = "renderSafe(Lcom/cake/azimuth/behaviour/SuperBlockEntityBehaviour;Lcom/simibubi/create/content/kinetics/base/KineticBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"
     )
     private void bnt$aroundRenderSafe(
         SuperBlockEntityBehaviour behaviour,
@@ -117,7 +117,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
     }
 
     @Redirect(
-        method = {"renderSafe"},
+        method = {"renderSafe(Lcom/cake/azimuth/behaviour/SuperBlockEntityBehaviour;Lcom/simibubi/create/content/kinetics/base/KineticBlockEntity;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;II)V"},
         at = @At(
             value = "INVOKE",
             target = "Lcom/kipti/bnb/content/kinetics/cogwheel_chain/render/CogwheelChainRenderGeometryBuilder;buildSegments(Lcom/kipti/bnb/content/kinetics/cogwheel_chain/graph/CogwheelChain;Lnet/minecraft/world/phys/Vec3;)Ljava/util/List;"

@@ -45,7 +45,7 @@ public abstract class PartialEditCogwheelChainPacketMixin {
     private void bnt$withPlacementLevel(ServerPlayer player, Operation<Void> original) {
         Level level = player.level();
         BlockPos controllerPos = ((PartialEditCogwheelChainPacket)(Object)this).controllerPos();
-        boolean own = level.getBlockEntity(controllerPos) instanceof SmartBlockEntity smart
+        boolean own = level.isLoaded(controllerPos) && level.getBlockEntity(controllerPos) instanceof SmartBlockEntity smart
             && smart.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour behaviour
             && behaviour.getControlledChain() instanceof BntChainGeometryRefresh chain
             && (chain.bnt$isOwn() || BntCogwheels.isOwnChain(level, controllerPos));

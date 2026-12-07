@@ -156,6 +156,7 @@ public final class BntChainStops {
                 return true;
             }
             if (now - this.start < OVERSPEED_GRACE || this.fastest == null) {
+                this.fastest = null;
                 return false;
             }
             BlockPos broken = this.fastest.getBlockPos().immutable();

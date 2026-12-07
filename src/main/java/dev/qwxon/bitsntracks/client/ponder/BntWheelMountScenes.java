@@ -49,7 +49,7 @@ public final class BntWheelMountScenes {
         scene.idle(100);
 
         scene.overlay().showText(140)
-            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Offset mode, right-click a wheel mount to select it, Shift + scroll to pick a direction, and scroll to move its wheel up to a block"))
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Offset mode, right-click a wheel mount to select it, Shift + scroll to pick a direction, and scroll to move its wheel up to two blocks"))
             .placeNearTarget()
             .pointAt(top);
         scene.addKeyframe();

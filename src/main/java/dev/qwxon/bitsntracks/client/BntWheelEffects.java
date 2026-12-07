@@ -16,6 +16,7 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -92,8 +93,8 @@ public final class BntWheelEffects {
     private static final int SURFACE_SEARCH = 4;
     private static final Map<BlockPos, Group> PENDING = new HashMap<>();
     private static final Map<BlockPos, Air> AIR = new HashMap<>();
-    private static Level pendingLevel;
-    private static Level airLevel;
+    private static WeakReference<Level> pendingLevel = new WeakReference<>(null);
+    private static WeakReference<Level> airLevel = new WeakReference<>(null);
 
     private BntWheelEffects() {
     }
@@ -110,9 +111,9 @@ public final class BntWheelEffects {
             return null;
         }
 
-        if (pendingLevel != level) {
+        if (pendingLevel.get() != level) {
             PENDING.clear();
-            pendingLevel = level;
+            pendingLevel = new WeakReference<>(level);
         }
         BlockPos controller = BntChains.controllerPos(BntCogwheelPairing.beltTwin(kbe));
         if (controller != null) {
@@ -136,16 +137,17 @@ public final class BntWheelEffects {
         if (Minecraft.getInstance().level == null) {
             PENDING.clear();
             AIR.clear();
-            pendingLevel = null;
-            airLevel = null;
+            pendingLevel = new WeakReference<>(null);
+            airLevel = new WeakReference<>(null);
             return;
         }
-        Level level = pendingLevel;
-        if (airLevel != level) {
+        Level level = pendingLevel.get();
+        if (airLevel.get() != level) {
             AIR.clear();
-            airLevel = level;
+            airLevel = new WeakReference<>(level);
         }
         if (level == null || PENDING.isEmpty()) {
+            PENDING.clear();
             forget(level);
             return;
         }

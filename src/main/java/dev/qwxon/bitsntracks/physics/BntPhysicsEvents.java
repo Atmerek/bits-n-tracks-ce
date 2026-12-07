@@ -160,7 +160,8 @@ public final class BntPhysicsEvents {
         }
 
         for (List<ServerSubLevel> assembly : BntSubLevelLinks.assemblies(level, physicsSystem.getPipeline(), wheelsByBody.keySet())) {
-            if (parked(level, assembly, wheelsByBody, timeStep)) {
+            Map<ServerSubLevel, Integer> signatures = new HashMap<>();
+            if (parked(level, assembly, wheelsByBody, timeStep, signatures)) {
                 for (ServerSubLevel body : assembly) {
                     for (KineticBlockEntity wheel : wheelsByBody.getOrDefault(body, List.of())) {
                         reapply(wheel);
@@ -181,7 +182,7 @@ public final class BntPhysicsEvents {
 
             for (ServerSubLevel subLevel : assembly) {
                 List<KineticBlockEntity> wheels = wheelsByBody.get(subLevel);
-                park(level, subLevel, wheels == null ? 0 : signature(level, wheels), timeStep);
+                park(level, subLevel, signature(level, subLevel, wheelsByBody, signatures), timeStep);
                 if (wheels == null) {
                     continue;
                 }
@@ -222,6 +223,10 @@ public final class BntPhysicsEvents {
                 if (massData != null && subLevel != frame) {
                     for (BntPhysicsEvents.WheelContact contact : bodyContacts) {
                         toFrame(contact, frame.logicalPose(), massData);
+                    }
+                } else if (massData != null && assembly.size() > 1) {
+                    for (BntPhysicsEvents.WheelContact contact : bodyContacts) {
+                        assemblyMass(contact, OrientedBoundingBox3d.UP, massData);
                     }
                 }
                 contacts.addAll(bodyContacts);
@@ -478,8 +483,11 @@ public final class BntPhysicsEvents {
         contact.normalD = frame.transformNormalInverse(own.transformNormal(contact.normalD, new Vector3d()));
         contact.sideD = frame.transformNormalInverse(own.transformNormal(contact.sideD, new Vector3d()));
         contact.localVelocity = frame.transformNormalInverse(own.transformNormal(contact.localVelocity, new Vector3d()));
+        assemblyMass(contact, frame.transformNormalInverse(own.transformNormal(OrientedBoundingBox3d.UP, new Vector3d())), massData);
+    }
+
+    private static void assemblyMass(BntPhysicsEvents.WheelContact contact, Vector3dc up, MassData massData) {
         if (contact.belt) {
-            Vector3d up = frame.transformNormalInverse(own.transformNormal(OrientedBoundingBox3d.UP, new Vector3d()));
             double inverseNormalMass = massData.getInverseNormalMass(contact.forcePoint, up);
             if (Double.isFinite(inverseNormalMass) && inverseNormalMass > 0.0) {
                 contact.normalMass = 1.0 / inverseNormalMass;
@@ -487,12 +495,20 @@ public final class BntPhysicsEvents {
         }
     }
 
+    private static int signature(ServerLevel level, ServerSubLevel subLevel, Map<ServerSubLevel, List<KineticBlockEntity>> wheelsByBody,
+                                 Map<ServerSubLevel, Integer> signatures) {
+        return signatures.computeIfAbsent(subLevel, body -> {
+            List<KineticBlockEntity> wheels = wheelsByBody.get(body);
+            return wheels == null ? 0 : signature(level, wheels);
+        });
+    }
+
     private static boolean parked(
-        ServerLevel level, List<ServerSubLevel> assembly, Map<ServerSubLevel, List<KineticBlockEntity>> wheelsByBody, double timeStep
+        ServerLevel level, List<ServerSubLevel> assembly, Map<ServerSubLevel, List<KineticBlockEntity>> wheelsByBody, double timeStep,
+        Map<ServerSubLevel, Integer> signatures
     ) {
         for (ServerSubLevel subLevel : assembly) {
-            List<KineticBlockEntity> wheels = wheelsByBody.get(subLevel);
-            if (!parked(level, subLevel, wheels == null ? 0 : signature(level, wheels), timeStep)) {
+            if (!parked(level, subLevel, signature(level, subLevel, wheelsByBody, signatures), timeStep)) {
                 return false;
             }
         }
@@ -504,10 +520,16 @@ public final class BntPhysicsEvents {
 
     private static int signature(ServerLevel level, List<KineticBlockEntity> wheels) {
         int hash = wheels.size();
+        Map<BlockPos, Double> brakes = new HashMap<>();
         for (KineticBlockEntity wheel : wheels) {
+            KineticBlockEntity track = BntCogwheelPairing.beltTwin(wheel);
+            BlockPos controller = BntChains.controllerPos(track);
+            double brake = controller == null
+                ? BntBrakes.bare(level, wheel.getBlockPos())
+                : brakes.computeIfAbsent(controller, ignored -> BntBrakes.track(level, track));
             hash = 31 * hash + System.identityHashCode(wheel);
             hash = 31 * hash + Float.hashCode(wheel.getSpeed());
-            hash = 31 * hash + Double.hashCode(BntBrakes.of(wheel));
+            hash = 31 * hash + Double.hashCode(brake);
         }
         return hash;
     }

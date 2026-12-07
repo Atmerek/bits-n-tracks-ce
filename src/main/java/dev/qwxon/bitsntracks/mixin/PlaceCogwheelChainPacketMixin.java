@@ -41,7 +41,7 @@ public abstract class PlaceCogwheelChainPacketMixin {
     @Unique
     private void bnt$award(ServerPlayer player, Level level) {
         List<PlacingCogwheelNode> nodes = this.worldSpacePartialChain().getVisitedNodes();
-        BlockPos controllerPos = nodes.isEmpty() ? null : BntChains.controllerPos(level, nodes.get(0).pos());
+        BlockPos controllerPos = nodes.isEmpty() || !level.isLoaded(nodes.get(0).pos()) ? null : BntChains.controllerPos(level, nodes.get(0).pos());
         if (controllerPos == null || !BntCogwheels.isOwnChain(level, controllerPos)) {
             return;
         }

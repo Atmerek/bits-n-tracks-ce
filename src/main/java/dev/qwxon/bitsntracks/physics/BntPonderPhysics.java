@@ -1,6 +1,7 @@
 package dev.qwxon.bitsntracks.physics;
 
 import java.lang.ref.WeakReference;
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
@@ -9,7 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 public final class BntPonderPhysics {
-    private static final Map<Level, WeakReference<Stage>> STAGES = new WeakHashMap<>();
+    private static final Map<Level, WeakReference<Stage>> STAGES = Collections.synchronizedMap(new WeakHashMap<>());
 
     private BntPonderPhysics() {
     }

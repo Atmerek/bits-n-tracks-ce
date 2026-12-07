@@ -111,7 +111,8 @@ public class BntCogwheelInteraction {
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
         BlockPos controllerPos = BntChains.controllerPos(chain);
-        if (!level.isClientSide && (controllerPos == null || !BntGrousers.strip(level, controllerPos, player))) {
+        if (!level.isClientSide && BntReach.block(level, player, pos)
+            && (controllerPos == null || !BntGrousers.strip(level, controllerPos, player))) {
             chain.destroyChain(!player.isCreative(), true);
         }
     }

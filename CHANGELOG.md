@@ -29,7 +29,7 @@
 - Updated the Russian translation.
 - Hanahaki's Head is now the Translators' Head, shared by every translator, with a new look.
 - Team heads show their roles when Shift is held.
-- Powering any cogwheel of a track from above brakes the whole track.
+- A redstone signal above any cogwheel of a track brakes the whole track.
 - Item tooltips are shorter.
 - Long Ponder scenes are split into shorter parts, and they cover the Track and Fit rows and where suspension pieces hang.
 - The Collisions scene is also shown for flanged cogwheels, and the track scenes for Create's belt.
@@ -40,6 +40,9 @@
 - Physics cogwheels float in water like other blocks, so turning physics on no longer makes a vehicle sit lower or drift further.
 - Cogwheels and tracks no longer jump to a different angle when their speed changes.
 - The Cog Alignment Lever, Suspension Tool, Grousers and Suspension Pieces respect adventure mode, spectator mode, spawn protection and the world border.
+- Splitting a wide cogwheel pair no longer duplicates its Suspension Piece.
+- The Schematicannon charges one Suspension Piece for a wide arm and two for a wide bogie, instead of one per cogwheel.
+- Leaving a world no longer keeps it in memory.
 
 ## 3.0.4
 

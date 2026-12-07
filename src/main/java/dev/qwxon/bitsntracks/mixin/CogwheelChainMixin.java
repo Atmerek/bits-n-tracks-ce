@@ -339,6 +339,11 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
         if (level == null || controllerPos == null || nodes == null || nodes.size() < 2) {
             return;
         }
+        for (PathedCogwheelNode node : nodes) {
+            if (!level.isLoaded(controllerPos.offset(node.localPos()))) {
+                return;
+            }
+        }
         boolean claimed = this.bnt$own;
         if (!this.bnt$claim(level, controllerPos)) {
             return;

@@ -292,6 +292,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     public void stateChanging(BlockState state) {
         this.forgetArm();
+        this.leaveSharedPiece(state);
         boolean enabled = BntFlangedCogwheelBlock.physics(state);
         if (BntFlangedCogwheelBlock.physics(this.getBlockState()) == enabled) {
             return;
@@ -303,6 +304,23 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
             this.extension = this.restExtension(state);
             this.lastExtension = this.extension;
             this.liftedUp = false;
+        }
+    }
+
+    private void leaveSharedPiece(BlockState state) {
+        BlockState old = this.getBlockState();
+        Direction toward = BntCogwheelPairing.partnerDirection(old);
+        if (this.level == null || this.level.isClientSide || this.suspensionSide == 0 || Math.abs(this.suspensionSide) == BntSuspension.BOGIE
+            || BntCogwheelPairing.sideOf(old) != BntWideSide.NEGATIVE || toward == BntCogwheelPairing.partnerDirection(state)) {
+            return;
+        }
+        BlockPos twinPos = this.worldPosition.relative(toward);
+        if (this.level.isLoaded(twinPos) && this.level.getBlockEntity(twinPos) instanceof KineticBlockEntityPhysicsAccess twin
+            && twin.bnt$getSuspensionSide() == this.suspensionSide) {
+            this.bnt$setSuspension(0, 0);
+            this.bnt$setPivotOffset(0.0F, 0.0F, 0.0F);
+            this.setChanged();
+            this.sendData();
         }
     }
 
@@ -456,7 +474,8 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         if (this.grousers > 0 && this.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour chain && chain.isController()) {
             requirement = requirement.union(new ItemRequirement(ItemUseType.CONSUME, new ItemStack(BitsNTracksItems.GROUSER.get(), this.grousers)));
         }
-        return BntFlangedCogwheelBlock.physics(state) && this.suspensionSide != 0 && !BntSuspension.heldByWidePartner(this)
+        return BntFlangedCogwheelBlock.physics(state) && this.suspensionSide != 0
+            && (Math.abs(this.suspensionSide) == BntSuspension.BOGIE || BntCogwheelPairing.sideOf(state) != BntWideSide.NEGATIVE)
             ? requirement.union(new ItemRequirement(ItemUseType.CONSUME, BitsNTracksItems.SUSPENSION_PIECE.get()))
             : requirement;
     }

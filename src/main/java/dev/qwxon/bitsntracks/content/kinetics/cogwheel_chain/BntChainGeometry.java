@@ -55,7 +55,7 @@ public final class BntChainGeometry {
         }
         boolean any = false;
         for (BlockPos pos : positions) {
-            if (!BntCogwheels.isOwnCogwheel(level, pos)) {
+            if (!level.isLoaded(pos) || !BntCogwheels.isOwnCogwheel(level, pos)) {
                 return false;
             }
             any = true;

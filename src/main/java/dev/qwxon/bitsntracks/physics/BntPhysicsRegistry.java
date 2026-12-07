@@ -13,7 +13,7 @@ public final class BntPhysicsRegistry {
     }
 
     public static void add(KineticBlockEntity be) {
-        if (be.getLevel() != null) {
+        if (be.getLevel() instanceof ServerLevel) {
             ENABLED_WHEELS.get(be.getLevel()).add(be);
         }
     }

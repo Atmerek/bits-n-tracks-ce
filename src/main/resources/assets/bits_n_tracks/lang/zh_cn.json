@@ -562,7 +562,7 @@
 
     "bits_n_tracks.ponder.wheel_mount_tuning.header": "调节车轮挂架",
     "bits_n_tracks.ponder.wheel_mount_tuning.text_1": "齿轮校准拉杆和悬挂调节工具也适用于车轮挂架",
-    "bits_n_tracks.ponder.wheel_mount_tuning.text_2": "§7在 §7偏移 §7模式下，§7右键点击 §7车轮挂架 §7将其选中，§7按 §7Shift §7+ §7滚动 §7选择 §7方向，§7再 §7滚动 §7即可 §7移动 §7其车轮 §7最多 §7一 §7格",
+    "bits_n_tracks.ponder.wheel_mount_tuning.text_2": "§7在 §7偏移 §7模式下，§7右键点击 §7车轮挂架 §7将其选中，§7按 §7Shift §7+ §7滚动 §7选择 §7方向，§7再 §7滚动 §7即可 §7移动 §7其车轮 §7最多 §7两 §7格",
     "bits_n_tracks.ponder.wheel_mount_tuning.text_3": "Ctrl + 左键可将拉杆切换到§6按履带§r模式，对车轮挂架而言即载具上的所有挂架",
     "bits_n_tracks.ponder.wheel_mount_tuning.text_4": "§7在 §7显示状态 §7模式下，§7按 §7Shift §7+ §7滚动 §7选择 §7外壳、§7摆臂 §7或 §7弹簧，§7右键点击 §7即可 §7隐藏 §7或 §7显示 §7所选部件",
     "bits_n_tracks.ponder.wheel_mount_tuning.text_5": "§7重置 §7模式 §7右键点击 §7两次，§7即可 §7恢复 §7车轮、§7隐藏的部件 §7与 §7调节",

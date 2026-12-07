@@ -103,7 +103,7 @@ public final class BntSuspensionHandler {
 
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.SUCCESS);
-        if (level.isClientSide) {
+        if (level.isClientSide || !BntReach.block(level, player, pos)) {
             return;
         }
         Map<BlockPos, Integer> engagementBefore = BntChainEngagement.snapshot(level, pos);

@@ -24,7 +24,7 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 
 Optional:
 
-* [Drive By Sable](https://modrinth.com/mod/drive-by-sable), whose cables can brake a track
+* [Drive By Sable](https://modrinth.com/mod/drive-by-sable) 2.1.0 or newer, whose cables can brake a track
 * [Colorwheel](https://modrinth.com/mod/colorwheel), to keep Flywheel rendering on with Iris shaders
 
 ## What's inside
@@ -212,9 +212,9 @@ It uses the same panel as the lever, with one mode per setting.
 Not everything worth tuning runs on tracks, and the tools don't play favourites.
 Both of them also work on the wheel mounts from Create Aeronautics, so a wheeled buggy gets the same fussing as a tank.
 
-* **Lever, Offset**: moves the wheel out along its axle, up and down, or across, a pixel at a time and up to a block each way. Per-track moves every wheel mount on the vehicle at once, so a wider stance is one scroll away.
+* **Lever, Offset**: moves the wheel out along its axle, up and down, or across, a pixel at a time and up to two blocks each way. Per-track moves every wheel mount on the vehicle at once, so a wider stance is one scroll away.
 * **Lever, Visibility**: hides the housing (with its shaft), the arm or the spring, so only the tyre is left if you like. Per-track does it on every wheel mount of the vehicle.
-* **Lever, Reset**: puts the wheel and its hidden parts back where they came from.
+* **Lever, Reset**: puts the wheel and its hidden parts back where they came from, and clears its Suspension Tool settings.
 * **Suspension Tool**: tunes stiffness, damping, travel and grip on levels 1 to 15, with ranges sized for wheel mounts rather than cogwheels.
 
 Offsets and tuning are saved on the mount, and schematics keep them.

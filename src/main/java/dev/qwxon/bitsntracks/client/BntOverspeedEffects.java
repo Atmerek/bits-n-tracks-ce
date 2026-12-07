@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.index.BitsNTracksParticles;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
+import java.lang.ref.WeakReference;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.Minecraft;
@@ -35,7 +36,7 @@ public final class BntOverspeedEffects {
     private static final double SMOKE_LIFT = 0.03;
     private static final int MAX_TRACKED = 256;
     private static final Map<BlockPos, Heat> HEAT = new HashMap<>();
-    private static Level heatLevel;
+    private static WeakReference<Level> heatLevel = new WeakReference<>(null);
 
     private BntOverspeedEffects() {
     }
@@ -93,9 +94,9 @@ public final class BntOverspeedEffects {
     }
 
     private static double heat(Level level, BlockPos pos) {
-        if (heatLevel != level || HEAT.size() > MAX_TRACKED) {
+        if (heatLevel.get() != level || HEAT.size() > MAX_TRACKED) {
             HEAT.clear();
-            heatLevel = level;
+            heatLevel = new WeakReference<>(level);
         }
         long now = level.getGameTime();
         Heat heat = HEAT.computeIfAbsent(pos.immutable(), ignored -> new Heat(now));

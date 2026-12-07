@@ -50,7 +50,7 @@ public final class BntToolInput {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
-        if (player == null || level == null || event.getHand() != InteractionHand.MAIN_HAND) {
+        if (player == null || level == null || player.isSpectator() || event.getHand() != InteractionHand.MAIN_HAND) {
             return;
         }
         ItemStack stack = player.getMainHandItem();
@@ -91,7 +91,7 @@ public final class BntToolInput {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
-        if (player == null || level == null || minecraft.screen != null) {
+        if (player == null || level == null || player.isSpectator() || minecraft.screen != null) {
             return;
         }
         ItemStack stack = player.getMainHandItem();
@@ -120,7 +120,7 @@ public final class BntToolInput {
         int steps = BntToolKeys.presses(BntToolKeys.STEP_UP) - BntToolKeys.presses(BntToolKeys.STEP_DOWN);
         LocalPlayer player = minecraft.player;
         ClientLevel level = minecraft.level;
-        if (player == null || level == null || minecraft.screen != null) {
+        if (player == null || level == null || player.isSpectator() || minecraft.screen != null) {
             return;
         }
         ItemStack stack = player.getMainHandItem();
