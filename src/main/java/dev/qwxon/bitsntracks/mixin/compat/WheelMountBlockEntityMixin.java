@@ -1,6 +1,8 @@
 package dev.qwxon.bitsntracks.mixin.compat;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
@@ -11,6 +13,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -28,7 +32,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity", remap = false)
-public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity implements BntWheelMountAccess {
+public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity implements BntWheelMountAccess, TransformableBlockEntity {
     @Unique
     private static final double BNT_MAX_YAW = Math.PI / 4.0 * (2.0 / 3.0);
 
@@ -112,6 +116,13 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     @Override
     public double bnt$getLerpedYaw(float partialTicks) {
         return Mth.lerp(partialTicks, bnt$lastYaw, bnt$yaw);
+    }
+
+    @Override
+    public void transform(BlockEntity be, StructureTransform transform) {
+        if (transform.mirror != null && transform.mirror != Mirror.NONE) {
+            bnt$across = -bnt$across;
+        }
     }
 
     @Override

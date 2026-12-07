@@ -99,13 +99,27 @@ public final class BntToolOutlines {
             default -> null;
         };
         if (BntWheelMounts.is(level, chosen)) {
-            mounts(level, BntWheelMounts.mounts(level, chosen, wholeTrack), "bnt_tool_selected_mount_",
+            mounts(level, moved(level, chosen, mode, BntWheelMounts.mounts(level, chosen, wholeTrack)), "bnt_tool_selected_mount_",
                 mode == BntLeverMode.RESET ? BntToolVisuals.WARNING : BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
         }
         if (aimed != null && !aimed.equals(chosen) && (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY)) {
-            mounts(level, BntWheelMounts.mounts(level, aimed, wholeTrack && mode != BntLeverMode.VISIBILITY), "bnt_tool_hover_mount_",
-                BntToolVisuals.HOVER, BntToolVisuals.THIN);
+            mounts(level, moved(level, aimed, mode, BntWheelMounts.mounts(level, aimed, wholeTrack && mode != BntLeverMode.VISIBILITY)),
+                "bnt_tool_hover_mount_", BntToolVisuals.HOVER, BntToolVisuals.THIN);
         }
+    }
+
+    private static List<BlockEntity> moved(ClientLevel level, BlockPos pos, BntLeverMode mode, List<BlockEntity> mounts) {
+        Axis axle = BntToolState.blockAxis(level, pos);
+        if (mode != BntLeverMode.OFFSET || axle == null) {
+            return mounts;
+        }
+        Axis[] axes = BntToolState.axes(axle);
+        int row = BntToolState.axisRow(level, pos);
+        if (row >= axes.length) {
+            return mounts;
+        }
+        Axis axis = axes[row];
+        return mounts.stream().filter(be -> BntWheelMounts.moves(be, axle, axis)).toList();
     }
 
     private static void mounts(ClientLevel level, List<BlockEntity> mounts, String slot, int colour, float width) {

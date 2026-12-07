@@ -99,6 +99,10 @@ public final class BntWheelMounts {
         return result;
     }
 
+    public static boolean moves(BlockEntity mount, Axis axle, Axis axis) {
+        return axis == axle || axis == Axis.Y || facing(mount.getBlockState()).getClockWise().getAxis() == axis;
+    }
+
     public static void nudge(Level level, Player player, BlockPos pos, Axis axis, int steps, boolean whole) {
         BlockEntity aimed = level.getBlockEntity(pos);
         if (steps == 0 || !is(aimed)) {
@@ -108,6 +112,9 @@ public final class BntWheelMounts {
         Axis axle = facing(aimed.getBlockState()).getAxis();
         int moved = 0;
         for (BlockEntity be : mounts(level, pos, whole)) {
+            if (!moves(be, axle, axis)) {
+                continue;
+            }
             BntWheelMountAccess access = (BntWheelMountAccess)be;
             float out = access.bnt$getWheelOut();
             float up = access.bnt$getWheelUp();
@@ -117,10 +124,7 @@ public final class BntWheelMounts {
             } else if (axis == Axis.Y) {
                 up = clamp(up + delta);
             } else {
-                Direction clockWise = facing(be.getBlockState()).getClockWise();
-                if (clockWise.getAxis() == axis) {
-                    across = clamp(across + delta * clockWise.getAxisDirection().getStep());
-                }
+                across = clamp(across + delta * facing(be.getBlockState()).getClockWise().getAxisDirection().getStep());
             }
             if (out != access.bnt$getWheelOut() || up != access.bnt$getWheelUp() || across != access.bnt$getWheelAcross()) {
                 access.bnt$setWheelOffset(out, up, across);
@@ -182,9 +186,16 @@ public final class BntWheelMounts {
         }
         for (BlockEntity be : mounts) {
             BntWheelMountAccess access = (BntWheelMountAccess)be;
-            if (tuned(access)) {
+            boolean changed = tuned(access);
+            for (BntTuning setting : BntTuning.values()) {
+                changed |= access.bnt$getMountTuning(setting) != BntTuning.DEFAULT;
+            }
+            if (changed) {
                 access.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
                 access.bnt$setSpringHidden(false);
+                for (BntTuning setting : BntTuning.values()) {
+                    access.bnt$setMountTuning(setting, BntTuning.DEFAULT);
+                }
                 sync(be);
             }
         }
