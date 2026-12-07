@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.SuspensionToolItem;
@@ -294,11 +295,15 @@ public final class BntToolHud {
                 }
             }
             case VISIBILITY -> {
-                if (tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount) {
-                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.spring"), Component.translatable(mount.bnt$isSpringHidden()
-                        ? "bits_n_tracks.tool_panel.model.hidden"
-                        : "bits_n_tracks.tool_panel.model.shown"), TEXT, false));
+                if (aimed == null && tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount) {
+                    BntMountPart current = BntToolState.mountPart();
+                    for (BntMountPart part : BntMountPart.values()) {
+                        rows.add(Row.value(Component.translatable(part.rowKey()), Component.translatable(BntWheelMounts.hidden(mount, part)
+                            ? "bits_n_tracks.tool_panel.model.hidden"
+                            : "bits_n_tracks.tool_panel.model.shown"), part == current ? ACCENT : TEXT, part == current));
+                    }
                     actions.add(action("visibility", RMB));
+                    actions.add(action("part", SHIFT, SCROLL));
                 } else if (aimed != null && level.getBlockEntity(aimed) instanceof KineticBlockEntityPhysicsAccess access) {
                     rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.model"), Component.translatable(access.bnt$isHiddenByLever()
                         ? "bits_n_tracks.tool_panel.model.hidden"

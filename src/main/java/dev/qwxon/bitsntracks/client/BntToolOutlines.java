@@ -103,7 +103,7 @@ public final class BntToolOutlines {
                 mode == BntLeverMode.RESET ? BntToolVisuals.WARNING : BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
         }
         if (aimed != null && !aimed.equals(chosen) && (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY)) {
-            mounts(level, moved(level, aimed, mode, BntWheelMounts.mounts(level, aimed, wholeTrack && mode != BntLeverMode.VISIBILITY)),
+            mounts(level, moved(level, aimed, mode, BntWheelMounts.mounts(level, aimed, wholeTrack)),
                 "bnt_tool_hover_mount_", BntToolVisuals.HOVER, BntToolVisuals.THIN);
         }
     }

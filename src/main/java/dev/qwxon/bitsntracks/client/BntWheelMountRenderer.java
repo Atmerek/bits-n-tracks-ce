@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
@@ -66,6 +67,7 @@ public final class BntWheelMountRenderer {
     private static final double ROD_OVERHANG = 0.1;
     private static final double OUTLINE_NO_TIRE = 0.25;
     private static final double OUTLINE_HALF_WIDTH = 0.3125;
+    private static final double OUTLINE_MARGIN = 1.0 / 32.0;
 
     private BntWheelMountRenderer() {
     }
@@ -85,33 +87,38 @@ public final class BntWheelMountRenderer {
             .rotateXDegrees(AngleHelper.verticalAngle(direction))
             .uncenter();
 
-        double teleRun = TELE_REACH + out;
-        double teleRise = wheelY - TELE_PIVOT_Y;
-        double teleFlat = Math.sqrt(across * across + teleRun * teleRun);
-        double teleLength = Math.sqrt(teleRise * teleRise + teleFlat * teleFlat);
-        ms.pushPose();
-        ms.translate(0.0, TELE_PIVOT_Y, 0.0);
-        ms.translate(0.5, 0.5, 0.5);
-        ms.mulPose(Axis.YP.rotation((float)Math.atan2(-across, teleRun)));
-        ms.mulPose(Axis.XP.rotation((float)Math.atan2(teleRise, teleFlat)));
-        ms.translate(-0.5, -0.5, -0.5);
-        CachedBuffers.partial(OffroadPartialModels.TELE_OUTER, state).light(light).renderInto(ms, vb);
-        ms.pushPose();
-        ms.translate(0.0, 0.0, 0.5);
-        ms.scale(1.0F, 1.0F, (float)(teleLength + ROD_OVERHANG));
-        CachedBuffers.partial(BntWheelMountModels.ROD, state).light(light).renderInto(ms, vb);
-        ms.popPose();
-        ms.translate(0.0, 0.0, -(teleLength - 1.0));
-        CachedBuffers.partial(OffroadPartialModels.TELE_INNER, state).light(light).renderInto(ms, vb);
-        CachedBuffers.partial(BntWheelMountModels.TUBE_CAPS, state).light(light).renderInto(ms, vb);
-        ms.popPose();
+        boolean arm = !BntWheelMounts.hidden(access, BntMountPart.ARM);
+        if (arm) {
+            double teleRun = TELE_REACH + out;
+            double teleRise = wheelY - TELE_PIVOT_Y;
+            double teleFlat = Math.sqrt(across * across + teleRun * teleRun);
+            double teleLength = Math.sqrt(teleRise * teleRise + teleFlat * teleFlat);
+            ms.pushPose();
+            ms.translate(0.0, TELE_PIVOT_Y, 0.0);
+            ms.translate(0.5, 0.5, 0.5);
+            ms.mulPose(Axis.YP.rotation((float)Math.atan2(-across, teleRun)));
+            ms.mulPose(Axis.XP.rotation((float)Math.atan2(teleRise, teleFlat)));
+            ms.translate(-0.5, -0.5, -0.5);
+            CachedBuffers.partial(OffroadPartialModels.TELE_OUTER, state).light(light).renderInto(ms, vb);
+            ms.pushPose();
+            ms.translate(0.0, 0.0, 0.5);
+            ms.scale(1.0F, 1.0F, (float)(teleLength + ROD_OVERHANG));
+            CachedBuffers.partial(BntWheelMountModels.ROD, state).light(light).renderInto(ms, vb);
+            ms.popPose();
+            ms.translate(0.0, 0.0, -(teleLength - 1.0));
+            CachedBuffers.partial(OffroadPartialModels.TELE_INNER, state).light(light).renderInto(ms, vb);
+            CachedBuffers.partial(BntWheelMountModels.TUBE_CAPS, state).light(light).renderInto(ms, vb);
+            ms.popPose();
+        }
 
         ms.pushPose();
         ms.translate(across, wheelY, MOUNT_Z - out);
         ms.translate(0.5, 0.5, 0.5);
         ms.rotateAround(Axis.YP.rotation((float)access.bnt$getLerpedYaw(partialTicks)), 0.0F, 0.0F, -1.0F);
         ms.translate(-0.5, -0.5, -0.5);
-        CachedBuffers.partial(OffroadPartialModels.TELE_MOUNT, state).light(light).renderInto(ms, vb);
+        if (arm) {
+            CachedBuffers.partial(OffroadPartialModels.TELE_MOUNT, state).light(light).renderInto(ms, vb);
+        }
         ms.translate(0.5, 0.5, 0.5);
         ms.translate(0.0, 0.0, WHEEL_Z);
         double spin = -be.getLerpedAngle(partialTicks)
@@ -121,7 +128,7 @@ public final class BntWheelMountRenderer {
         renderTire(be, state, ms, buffer, vb, light, overlay);
         ms.popPose();
 
-        if (!access.bnt$isSpringHidden()) {
+        if (!BntWheelMounts.hidden(access, BntMountPart.SPRING)) {
             double springRun = SPRING_REACH + out;
             double springRise = wheelY - SPRING_DROP;
             double springFlat = Math.sqrt(across * across + springRun * springRun);
@@ -143,10 +150,12 @@ public final class BntWheelMountRenderer {
             ms.popPose();
         }
 
-        CachedBuffers.partial(OffroadPartialModels.DIODE_LEFT, state).light(light)
-            .color(SimColors.redstone(access.bnt$getSteeringLeft() / 15.0F)).renderInto(ms, vb);
-        CachedBuffers.partial(OffroadPartialModels.DIODE_RIGHT, state).light(light)
-            .color(SimColors.redstone(access.bnt$getSteeringRight() / 15.0F)).renderInto(ms, vb);
+        if (!BntWheelMounts.hidden(access, BntMountPart.HOUSING)) {
+            CachedBuffers.partial(OffroadPartialModels.DIODE_LEFT, state).light(light)
+                .color(SimColors.redstone(access.bnt$getSteeringLeft() / 15.0F)).renderInto(ms, vb);
+            CachedBuffers.partial(OffroadPartialModels.DIODE_RIGHT, state).light(light)
+                .color(SimColors.redstone(access.bnt$getSteeringRight() / 15.0F)).renderInto(ms, vb);
+        }
         ms.popPose();
     }
 
@@ -198,13 +207,13 @@ public final class BntWheelMountRenderer {
         }
         Direction facing = be.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         TireLike tire = mount.getHeldItem().get(OffroadDataComponents.TIRE);
-        double radius = tire == null ? OUTLINE_NO_TIRE : tire.radius();
+        double radius = (tire == null ? OUTLINE_NO_TIRE : tire.radius()) + OUTLINE_MARGIN;
         Vec3 centre = Vec3.atCenterOf(be.getBlockPos())
             .add(Vec3.atLowerCornerOf(facing.getNormal()).scale(-(MOUNT_Z + WHEEL_Z)))
             .add(0.0, -mount.getLerpedExtension(1.0F), 0.0)
             .add(BntWheelMounts.plotOffset(be.getBlockState(), access));
-        double x = facing.getAxis() == Direction.Axis.X ? OUTLINE_HALF_WIDTH : radius;
-        double z = facing.getAxis() == Direction.Axis.Z ? OUTLINE_HALF_WIDTH : radius;
+        double x = facing.getAxis() == Direction.Axis.X ? OUTLINE_HALF_WIDTH + OUTLINE_MARGIN : radius;
+        double z = facing.getAxis() == Direction.Axis.Z ? OUTLINE_HALF_WIDTH + OUTLINE_MARGIN : radius;
         return new AABB(centre.x - x, centre.y - radius, centre.z - z, centre.x + x, centre.y + radius, centre.z + z);
     }
 

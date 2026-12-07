@@ -15,9 +15,9 @@ public interface BntWheelMountAccess {
 
     void bnt$setWheelOffset(float out, float up, float across);
 
-    boolean bnt$isSpringHidden();
+    int bnt$getHiddenParts();
 
-    void bnt$setSpringHidden(boolean hidden);
+    void bnt$setHiddenParts(int parts);
 
     int bnt$getSteeringLeft();
 

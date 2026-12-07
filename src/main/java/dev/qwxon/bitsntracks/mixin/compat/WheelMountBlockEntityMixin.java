@@ -5,20 +5,22 @@ import com.simibubi.create.api.contraption.transformable.TransformableBlockEntit
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
-import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -43,7 +45,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     @Unique
     private float bnt$across;
     @Unique
-    private boolean bnt$springHidden;
+    private int bnt$hidden;
     @Unique
     private int bnt$steering;
     @Unique
@@ -94,13 +96,18 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     }
 
     @Override
-    public boolean bnt$isSpringHidden() {
-        return bnt$springHidden;
+    public int bnt$getHiddenParts() {
+        return bnt$hidden;
     }
 
     @Override
-    public void bnt$setSpringHidden(boolean hidden) {
-        bnt$springHidden = hidden;
+    public void bnt$setHiddenParts(int parts) {
+        bnt$hidden = parts & BntMountPart.ALL;
+    }
+
+    @Override
+    public ModelData getModelData() {
+        return BntMountPart.HOUSING.in(bnt$hidden) ? ModelData.builder().with(BntWheelMounts.HOUSING_HIDDEN, true).build() : ModelData.EMPTY;
     }
 
     @Override
@@ -142,8 +149,8 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         if (bnt$across != 0.0F) {
             tag.putFloat(BntWheelMounts.OFFSET_ACROSS, bnt$across);
         }
-        if (bnt$springHidden) {
-            tag.putBoolean(BntWheelMounts.SPRING_HIDDEN, true);
+        if (bnt$hidden != 0) {
+            tag.putInt(BntWheelMounts.HIDDEN_PARTS, bnt$hidden);
         }
         if (!Arrays.equals(bnt$tuning, BntTuning.defaults())) {
             tag.putIntArray(BntWheelMounts.TUNING, Arrays.copyOf(bnt$tuning, bnt$tuning.length));
@@ -157,11 +164,13 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
 
     @Inject(method = "read", at = @At("RETURN"), require = 0)
     private void bnt$read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket, CallbackInfo ci) {
-        float limit = CogAlignmentLeverItem.LIMIT;
+        float limit = BntWheelMounts.LIMIT;
         bnt$out = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_OUT), -limit, limit);
         bnt$up = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_UP), -limit, limit);
         bnt$across = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_ACROSS), -limit, limit);
-        bnt$springHidden = tag.getBoolean(BntWheelMounts.SPRING_HIDDEN);
+        int hidden = tag.getInt(BntWheelMounts.HIDDEN_PARTS) | (tag.getBoolean(BntWheelMounts.SPRING_HIDDEN) ? BntMountPart.SPRING.bit() : 0);
+        boolean housingChanged = BntMountPart.HOUSING.in(hidden) != BntMountPart.HOUSING.in(bnt$hidden);
+        bnt$setHiddenParts(hidden);
         int[] levels = tag.getIntArray(BntWheelMounts.TUNING);
         for (BntTuning setting : BntTuning.values()) {
             bnt$tuning[setting.ordinal()] = setting.ordinal() < levels.length ? BntTuning.clamp(levels[setting.ordinal()]) : BntTuning.DEFAULT;
@@ -173,6 +182,10 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
                 bnt$steeringRight = tag.getInt("SteeringSignalStrengthRight");
             }
             invalidateRenderBoundingBox();
+            if (housingChanged && level != null && level.isClientSide) {
+                requestModelDataUpdate();
+                level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_IMMEDIATE);
+            }
         }
     }
 
@@ -216,7 +229,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     @Inject(method = "createRenderBoundingBox", at = @At("RETURN"), cancellable = true, require = 0)
     private void bnt$widenRenderBox(CallbackInfoReturnable<AABB> cir) {
         if (BntWheelMounts.tuned(this)) {
-            cir.setReturnValue(cir.getReturnValue().inflate(CogAlignmentLeverItem.LIMIT + BntWheelMounts.extraTravel(this)));
+            cir.setReturnValue(cir.getReturnValue().inflate(BntWheelMounts.LIMIT + BntWheelMounts.extraTravel(this)));
         }
     }
 }

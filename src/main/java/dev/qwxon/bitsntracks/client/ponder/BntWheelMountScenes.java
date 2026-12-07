@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.client.ponder;
 
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import java.util.List;
@@ -87,18 +88,18 @@ public final class BntWheelMountScenes {
         scene.idle(50);
 
         scene.overlay().showText(90)
-            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Visibility mode, right-click a wheel mount to hide its spring"))
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Visibility mode, Shift + scroll picks the housing, arm or spring, and right-click hides or shows it"))
             .placeNearTarget()
             .pointAt(top);
         scene.addKeyframe();
         scene.idle(30);
         scene.overlay().showControls(top, Pointing.DOWN, 15).rightClick().withItem(lever);
         scene.idle(10);
-        apply(scene, mounts, mount -> mount.bnt$setSpringHidden(true));
+        apply(scene, mounts, mount -> mount.bnt$setHiddenParts(BntMountPart.SPRING.bit()));
         scene.idle(70);
 
         scene.overlay().showText(90)
-            .text(BntBobScenes.tint(ChatFormatting.GRAY, "Reset mode, right-clicked twice, puts the wheels and springs back"))
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "Reset mode, right-clicked twice, puts the wheels, hidden parts and tuning back"))
             .placeNearTarget()
             .pointAt(top);
         scene.addKeyframe();
@@ -109,7 +110,7 @@ public final class BntWheelMountScenes {
         scene.idle(10);
         apply(scene, mounts, mount -> {
             mount.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
-            mount.bnt$setSpringHidden(false);
+            mount.bnt$setHiddenParts(0);
         });
         scene.idle(60);
 

@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.client;
 
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
@@ -49,6 +50,7 @@ public final class BntToolState {
     static BlockPos resetArmed;
     private static long resetArmedAt;
     private static int axisRow;
+    private static int mountPart;
     private static int pendingOffset;
     private static int pendingTension;
     private static int pendingTuning;
@@ -177,6 +179,14 @@ public final class BntToolState {
                 return;
             }
         }
+    }
+
+    static BntMountPart mountPart() {
+        return BntMountPart.byIndex(mountPart);
+    }
+
+    static void cycleMountPart(int direction) {
+        mountPart = Math.floorMod(mountPart + direction, BntMountPart.count());
     }
 
     static void selectLeverCog(@Nullable BlockPos pos) {

@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.interaction;
 
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackRoll;
@@ -51,7 +52,11 @@ public final class BntLeverHandler {
                         BntWheelMounts.nudge(level, player, pos, Axis.values()[payload.axis()], steps, payload.wholeTrack());
                     }
                 }
-                case BntLeverPayload.VISIBILITY -> BntWheelMounts.toggleSpring(level, pos);
+                case BntLeverPayload.VISIBILITY -> {
+                    if (payload.axis() >= 0 && payload.axis() < BntMountPart.count()) {
+                        BntWheelMounts.togglePart(level, player, pos, BntMountPart.byIndex(payload.axis()), payload.wholeTrack());
+                    }
+                }
                 case BntLeverPayload.RESET -> BntWheelMounts.reset(level, player, pos, payload.wholeTrack());
                 default -> {
                 }

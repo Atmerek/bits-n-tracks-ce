@@ -144,7 +144,14 @@ public final class BntToolInput {
             || lever && CogAlignmentLeverItem.mode(stack) == BntLeverMode.OFFSET && BntToolState.leverCog != null
             || lever && CogAlignmentLeverItem.mode(stack) == BntLeverMode.PIVOT && BntToolState.leverCog != null
             || lever && CogAlignmentLeverItem.mode(stack) == BntLeverMode.TENSION && BntToolState.leverChain != null
-            || tuner && BntToolState.tunerCog != null;
+            || tuner && BntToolState.tunerCog != null
+            || pickingMountPart(stack, lever);
+    }
+
+    private static boolean pickingMountPart(ItemStack stack, boolean lever) {
+        ClientLevel level = Minecraft.getInstance().level;
+        return lever && CogAlignmentLeverItem.mode(stack) == BntLeverMode.VISIBILITY && Screen.hasShiftDown()
+            && level != null && aimedCog(level) == null && aimedMount(level) != null;
     }
 
     private static void step(ClientLevel level, ItemStack stack, boolean lever, boolean focused, int steps) {
@@ -165,6 +172,9 @@ public final class BntToolInput {
             } else {
                 BntToolState.addOffsetSteps(steps);
             }
+        } else if (pickingMountPart(stack, lever)) {
+            BntToolState.cycleMountPart(steps < 0 ? 1 : -1);
+            BntToolCues.navigate(BntToolCues.AXIS);
         } else if (lever) {
             BntToolState.addTensionSteps(steps);
         } else {
@@ -230,6 +240,13 @@ public final class BntToolInput {
                 return true;
             }
             case VISIBILITY -> {
+                if (cog == null && BntWheelMounts.is(level, tunable)) {
+                    if (fresh) {
+                        PacketDistributor.sendToServer(new BntLeverPayload(
+                            tunable, BntLeverPayload.VISIBILITY, BntToolState.mountPart().ordinal(), 0, CogAlignmentLeverItem.wholeTrack(stack)));
+                    }
+                    return true;
+                }
                 return sendLever(tunable, BntLeverPayload.VISIBILITY, fresh);
             }
             case WIDTH -> {

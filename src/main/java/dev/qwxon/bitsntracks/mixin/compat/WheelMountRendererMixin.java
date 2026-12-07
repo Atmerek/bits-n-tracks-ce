@@ -5,6 +5,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringRenderer;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.client.BntWheelMountRenderer;
+import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -35,8 +36,10 @@ public abstract class WheelMountRendererMixin extends KineticBlockEntityRenderer
             return;
         }
         ci.cancel();
-        BlockState state = getRenderedBlockState(be);
-        renderRotatingBuffer(be, getRotatedModel(be, state), ms, buffer.getBuffer(getRenderType(be, state)), light);
+        if (!BntWheelMounts.hidden(access, BntMountPart.HOUSING)) {
+            BlockState state = getRenderedBlockState(be);
+            renderRotatingBuffer(be, getRotatedModel(be, state), ms, buffer.getBuffer(getRenderType(be, state)), light);
+        }
         FilteringRenderer.renderOnBlockEntity(be, partialTicks, ms, buffer, light, overlay);
         BntWheelMountRenderer.render(be, access, partialTicks, ms, buffer, light, overlay);
     }

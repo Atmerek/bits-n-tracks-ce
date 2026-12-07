@@ -23,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
 
 public final class BntWheelMounts {
@@ -30,7 +31,10 @@ public final class BntWheelMounts {
     public static final String OFFSET_UP = "BntWheelOffsetUp";
     public static final String OFFSET_ACROSS = "BntWheelOffsetAcross";
     public static final String SPRING_HIDDEN = "BntSpringHidden";
+    public static final String HIDDEN_PARTS = "BntMountHidden";
+    public static final ModelProperty<Boolean> HOUSING_HIDDEN = new ModelProperty<>();
     public static final String TUNING = "BntMountTuning";
+    public static final float LIMIT = 2.0F;
     private static final double AIR_EXTENSION = 0.65;
 
     private BntWheelMounts() {
@@ -50,7 +54,7 @@ public final class BntWheelMounts {
 
     public static boolean tuned(BntWheelMountAccess access) {
         return access.bnt$getWheelOut() != 0.0F || access.bnt$getWheelUp() != 0.0F || access.bnt$getWheelAcross() != 0.0F
-            || access.bnt$isSpringHidden() || access.bnt$getMountTuning(BntTuning.TRAVEL) != BntTuning.DEFAULT;
+            || access.bnt$getHiddenParts() != 0 || access.bnt$getMountTuning(BntTuning.TRAVEL) != BntTuning.DEFAULT;
     }
 
     public static double extraTravel(BntWheelMountAccess access) {
@@ -136,7 +140,7 @@ public final class BntWheelMounts {
             BntToolSounds.refuse(player);
             return;
         }
-        BntToolSounds.adjust(level, pos, (offset(aimed, axis) + CogAlignmentLeverItem.LIMIT) / (2.0F * CogAlignmentLeverItem.LIMIT));
+        BntToolSounds.adjust(level, pos, (offset(aimed, axis) + LIMIT) / (2.0F * LIMIT));
         if (whole) {
             BntToolMessages.send(player, Component.translatable(moved == 1
                 ? "bits_n_tracks.tool_panel.message.wheels_moved.single"
@@ -170,13 +174,30 @@ public final class BntWheelMounts {
         }
     }
 
-    public static void toggleSpring(Level level, BlockPos pos) {
-        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess access) || !is(level, pos)) {
+    public static boolean hidden(BntWheelMountAccess access, BntMountPart part) {
+        return part.in(access.bnt$getHiddenParts());
+    }
+
+    public static void togglePart(Level level, Player player, BlockPos pos, BntMountPart part, boolean whole) {
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)) {
             return;
         }
-        access.bnt$setSpringHidden(!access.bnt$isSpringHidden());
-        sync(level.getBlockEntity(pos));
-        BntToolSounds.toggle(level, pos, !access.bnt$isSpringHidden());
+        boolean hide = !hidden(target, part);
+        List<BlockEntity> mounts = mounts(level, pos, whole);
+        for (BlockEntity be : mounts) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            if (hidden(access, part) != hide) {
+                access.bnt$setHiddenParts(access.bnt$getHiddenParts() ^ part.bit());
+                sync(be);
+            }
+        }
+        BntToolSounds.toggle(level, pos, !hide);
+        if (whole) {
+            String key = "bits_n_tracks.tool_panel.message.mount_part." + (hide ? "hidden" : "shown");
+            BntToolMessages.send(player, mounts.size() == 1
+                ? Component.translatable(key + ".single", Component.translatable(part.rowKey()))
+                : Component.translatable(key, Component.translatable(part.rowKey()), mounts.size()));
+        }
     }
 
     public static void reset(Level level, Player player, BlockPos pos, boolean whole) {
@@ -192,7 +213,7 @@ public final class BntWheelMounts {
             }
             if (changed) {
                 access.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
-                access.bnt$setSpringHidden(false);
+                access.bnt$setHiddenParts(0);
                 for (BntTuning setting : BntTuning.values()) {
                     access.bnt$setMountTuning(setting, BntTuning.DEFAULT);
                 }
@@ -206,8 +227,7 @@ public final class BntWheelMounts {
     }
 
     private static float clamp(float value) {
-        return Mth.clamp(Math.round(value / CogAlignmentLeverItem.STEP) * CogAlignmentLeverItem.STEP,
-            -CogAlignmentLeverItem.LIMIT, CogAlignmentLeverItem.LIMIT);
+        return Mth.clamp(Math.round(value / CogAlignmentLeverItem.STEP) * CogAlignmentLeverItem.STEP, -LIMIT, LIMIT);
     }
 
     private static void sync(BlockEntity be) {
