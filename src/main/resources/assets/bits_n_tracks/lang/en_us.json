@@ -231,6 +231,10 @@
 
     "bits_n_tracks.configuration.title": "%s",
 
+    "bits_n_tracks.configuration.modpack": "Modpack",
+    "bits_n_tracks.configuration.aeronauticsCreativeTab": "In the Aeronautics Creative Tab",
+    "bits_n_tracks.configuration.teamHeads": "Team Heads",
+
     "bits_n_tracks.configuration.client": "Client",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Disable Flywheel Rendering",
     "bits_n_tracks.configuration.flywheelRendering": "Flywheel Tracks and Cogs",

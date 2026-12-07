@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks;
 import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
+import dev.qwxon.bitsntracks.client.BntSimulatedTab;
 import dev.qwxon.bitsntracks.client.BntBrakeSmokeParticle;
 import dev.qwxon.bitsntracks.client.BntSparkParticle;
 import dev.qwxon.bitsntracks.client.BntSqueezedModel;
@@ -51,6 +52,7 @@ public class BitsNTracksClient {
         modEventBus.addListener(BntToolKeys::register);
         modEventBus.addListener(BntSparkParticle::register);
         modEventBus.addListener(BntBrakeSmokeParticle::register);
+        modEventBus.addListener(BntSimulatedTab::onConfigReloading);
         modEventBus.addListener((RegisterClientReloadListenersEvent event) -> {
             event.registerReloadListener(BntSuspensionMeshes.INSTANCE);
             event.registerReloadListener(BntGrouserModel.INSTANCE);
@@ -74,6 +76,7 @@ public class BitsNTracksClient {
         event.enqueueWork(() -> {
             PonderIndex.addPlugin(new BntPonderPlugin());
             BntSqueezedModel.register();
+            BntSimulatedTab.refresh();
         });
     }
 

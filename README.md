@@ -224,6 +224,7 @@ Offsets and tuning are saved on the mount, and schematics keep them.
 Physics settings are per world: suspension, cogwheel geometry, drive, friction, the belt, stress and sounds.
 Open a world and use the Config button in the mod list to edit them, and drop a `bits_n_tracks-server.toml` into `defaultconfigs/` to give every new world the same values.
 Client settings cover Flywheel rendering, how often tracks recompute their shape, and the distance past which they stop animating.
+For modpacks, `bits_n_tracks-common.toml` can move the mod into the Create Aeronautics creative tab and leave out the team heads.
 
 Shader packs just work.
 With Iris, add [Colorwheel](https://modrinth.com/mod/colorwheel) to keep Flywheel rendering on.

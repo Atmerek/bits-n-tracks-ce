@@ -53,6 +53,7 @@
         "compat.WheelMountRendererMixin",
         "accessor.CogwheelChainShapeAccessor",
         "accessor.CreativeModeInventoryScreenAccessor",
+        "accessor.CreativeModeTabsAccessor",
         "accessor.LevelRendererAccessor"
     ],
     "server": [],

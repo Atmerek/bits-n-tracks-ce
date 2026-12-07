@@ -1,0 +1,11 @@
+{
+  "priority": 2500,
+  "title": {
+    "text": { "translate": "tab.bits_n_tracks.base" },
+    "background": "#aa181414",
+    "color": "#ff828181",
+    "secondary_color": "#ffe2e2e2"
+  },
+  "sprite": "bits_n_tracks:bitsntracks_banner_section",
+  "only_animate_on_hover": true
+}

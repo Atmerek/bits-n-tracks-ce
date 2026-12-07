@@ -1,4 +1,5 @@
 {
+  "neoforge:conditions": [{ "type": "bits_n_tracks:team_heads" }],
   "type": "create:compacting",
   "ingredients": [
     {

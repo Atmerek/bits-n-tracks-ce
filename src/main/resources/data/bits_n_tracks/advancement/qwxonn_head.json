@@ -1,5 +1,6 @@
 {
-  "parent": "bits_n_tracks:root",
+  "neoforge:conditions": [{ "type": "bits_n_tracks:team_heads" }],
+  "parent":"bits_n_tracks:root",
   "display": {
     "icon": {
       "id": "bits_n_tracks:qwxonn_head"

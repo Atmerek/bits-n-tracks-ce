@@ -231,6 +231,10 @@
 
     "bits_n_tracks.configuration.title": "%s",
 
+    "bits_n_tracks.configuration.modpack": "Paczka modów",
+    "bits_n_tracks.configuration.aeronauticsCreativeTab": "W zakładce Aeronautics",
+    "bits_n_tracks.configuration.teamHeads": "Głowy zespołu",
+
     "bits_n_tracks.configuration.client": "Klient",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Wyłącz renderowanie Flywheel",
     "bits_n_tracks.configuration.flywheelRendering": "Gąsienice i koła przez Flywheel",

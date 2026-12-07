@@ -1,5 +1,6 @@
 {
-  "parent": "bits_n_tracks:qwxonn_head",
+  "neoforge:conditions": [{ "type": "bits_n_tracks:team_heads" }],
+  "parent":"bits_n_tracks:qwxonn_head",
   "display": {
     "icon": {
       "id": "bits_n_tracks:special_thanks_head"

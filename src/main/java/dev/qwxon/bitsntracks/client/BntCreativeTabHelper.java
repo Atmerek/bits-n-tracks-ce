@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.client;
 
+import dev.qwxon.bitsntracks.BntCommonConfig;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import java.util.ArrayList;
@@ -41,6 +42,8 @@ public final class BntCreativeTabHelper {
         BitsNTracksBlocks.SPECIAL_THANKS_HEAD
     );
 
+    private static final int HIDDEN_ROW = -1000;
+
     public static int currentRow;
     public static int tracksRow;
     public static int teamRow;
@@ -48,11 +51,22 @@ public final class BntCreativeTabHelper {
     private BntCreativeTabHelper() {
     }
 
+    public static List<Supplier<? extends ItemLike>> tracks() {
+        return TRACKS;
+    }
+
+    public static List<Supplier<? extends ItemLike>> team() {
+        return BntCommonConfig.teamHeads() ? TEAM : List.of();
+    }
+
     public static void accept(CreativeModeTab.Output output) {
+        if (BntCommonConfig.aeronauticsCreativeTab()) {
+            return;
+        }
         for (Supplier<? extends ItemLike> entry : TRACKS) {
             output.accept(entry.get());
         }
-        for (Supplier<? extends ItemLike> entry : TEAM) {
+        for (Supplier<? extends ItemLike> entry : team()) {
             output.accept(entry.get());
         }
     }
@@ -68,13 +82,19 @@ public final class BntCreativeTabHelper {
         }
 
         List<ItemStack> slots = new ArrayList<>();
-        tracksRow = 0;
-        bannerRow(slots);
-        slots.addAll(tracks);
-        endRow(slots);
-        teamRow = slots.size() / ROW;
-        bannerRow(slots);
-        slots.addAll(team);
+        tracksRow = HIDDEN_ROW;
+        teamRow = HIDDEN_ROW;
+        if (!tracks.isEmpty()) {
+            tracksRow = 0;
+            bannerRow(slots);
+            slots.addAll(tracks);
+        }
+        if (!team.isEmpty()) {
+            endRow(slots);
+            teamRow = slots.size() / ROW;
+            bannerRow(slots);
+            slots.addAll(team);
+        }
         return slots;
     }
 

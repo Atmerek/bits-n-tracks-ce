@@ -1,5 +1,6 @@
 {
-  "parent": "bits_n_tracks:atmerek_head",
+  "neoforge:conditions": [{ "type": "bits_n_tracks:team_heads" }],
+  "parent":"bits_n_tracks:atmerek_head",
   "display": {
     "icon": {
       "id": "bits_n_tracks:hanahaki_head"

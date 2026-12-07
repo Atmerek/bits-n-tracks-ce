@@ -231,6 +231,10 @@
 
     "bits_n_tracks.configuration.title": "%s",
 
+    "bits_n_tracks.configuration.modpack": "Сборка",
+    "bits_n_tracks.configuration.aeronauticsCreativeTab": "Во вкладке Aeronautics",
+    "bits_n_tracks.configuration.teamHeads": "Головы команды",
+
     "bits_n_tracks.configuration.client": "Клиент",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Рендеринг Flywheel отключен",
     "bits_n_tracks.configuration.flywheelRendering": "Катки и траки Flywheel",
