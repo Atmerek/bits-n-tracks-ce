@@ -31,7 +31,7 @@ public final class BntBrakes {
             return bare(level, track.getBlockPos());
         }
         int signal = 0;
-        for (PathedCogwheelNode node : BntChains.beltOrder(level, controllerPos)) {
+        for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
             BlockPos nodePos = controllerPos.offset(node.localPos());
             signal = Math.max(signal, stored(level, nodePos));
             BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, nodePos);

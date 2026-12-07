@@ -134,7 +134,7 @@ public final class BntTransmission {
             if (!controllerPos.equals(pos)) {
                 return null;
             }
-            for (PathedCogwheelNode node : BntChains.beltOrder(level, controllerPos)) {
+            for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
                 add(level, group, controllerPos.offset(node.localPos()));
             }
             add(level, group, pos);
@@ -159,34 +159,49 @@ public final class BntTransmission {
 
     private static boolean classified(Level level, Set<BlockPos> group) {
         for (BlockPos pos : group) {
-            if (level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity member
-                && member.transmissionInputs() != inputs(level, group, member, false)) {
-                return false;
+            if (!(level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity member)) {
+                continue;
+            }
+            for (Direction face : axleFaces(member)) {
+                BlockPos next = pos.relative(face);
+                KineticBlockEntity neighbour = turningNeighbour(level, group, member, next);
+                boolean input = (member.transmissionInputs() & 1 << face.ordinal()) != 0;
+                if (input ? neighbour == null : neighbour != null && reaches(level, neighbour, group)) {
+                    return false;
+                }
             }
         }
         return true;
     }
 
-    private static int inputs(Level level, Set<BlockPos> group, BntFlangedCogwheelBlockEntity member, boolean settled) {
-        BlockState state = member.getBlockState();
-        if (!state.hasProperty(BlockStateProperties.AXIS)) {
-            return 0;
-        }
-        Axis axis = state.getValue(BlockStateProperties.AXIS);
-        BlockPos pos = member.getBlockPos();
+    private static int inputs(Level level, Set<BlockPos> group, BntFlangedCogwheelBlockEntity member) {
         int inputs = 0;
-        for (Direction.AxisDirection end : Direction.AxisDirection.values()) {
-            Direction face = Direction.fromAxisAndDirection(axis, end);
-            BlockPos next = pos.relative(face);
-            if (!group.contains(next)
-                && level.getBlockEntity(next) instanceof KineticBlockEntity neighbour
-                && neighbour.getTheoreticalSpeed() != 0.0F
-                && connected(member, neighbour)
-                && (settled || reaches(level, neighbour, group))) {
+        for (Direction face : axleFaces(member)) {
+            if (turningNeighbour(level, group, member, member.getBlockPos().relative(face)) != null) {
                 inputs |= 1 << face.ordinal();
             }
         }
         return inputs;
+    }
+
+    private static List<Direction> axleFaces(BntFlangedCogwheelBlockEntity member) {
+        BlockState state = member.getBlockState();
+        if (!state.hasProperty(BlockStateProperties.AXIS)) {
+            return List.of();
+        }
+        Axis axis = state.getValue(BlockStateProperties.AXIS);
+        return List.of(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE),
+            Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE));
+    }
+
+    @Nullable
+    private static KineticBlockEntity turningNeighbour(Level level, Set<BlockPos> group, BntFlangedCogwheelBlockEntity member, BlockPos next) {
+        return !group.contains(next)
+            && level.getBlockEntity(next) instanceof KineticBlockEntity neighbour
+            && neighbour.getTheoreticalSpeed() != 0.0F
+            && connected(member, neighbour)
+            ? neighbour
+            : null;
     }
 
     private static boolean reaches(Level level, KineticBlockEntity start, Set<BlockPos> group) {
@@ -194,10 +209,14 @@ public final class BntTransmission {
         ArrayDeque<KineticBlockEntity> frontier = new ArrayDeque<>();
         seen.add(start.getBlockPos());
         frontier.add(start);
+        int visited = 0;
         while (!frontier.isEmpty()) {
             KineticBlockEntity at = frontier.poll();
-            if (at.isSource() || seen.size() > REACH_LIMIT) {
+            if (at.isSource()) {
                 return true;
+            }
+            if (++visited > REACH_LIMIT) {
+                return false;
             }
             for (BlockPos nextPos : RotationPropagatorAccessor.bnt$potentialNeighbours(at)) {
                 if (group.contains(nextPos) || !level.isLoaded(nextPos) || !seen.add(nextPos)) {
@@ -228,7 +247,7 @@ public final class BntTransmission {
             int[] classes = new int[members.size()];
             for (int i = 0; i < members.size(); i++) {
                 classes[i] = signal != 0 && members.get(i) instanceof BntFlangedCogwheelBlockEntity member
-                    ? inputs(level, group, member, true)
+                    ? inputs(level, group, member)
                     : 0;
             }
             for (int i = 0; i < members.size(); i++) {

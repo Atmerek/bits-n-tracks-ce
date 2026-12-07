@@ -63,6 +63,11 @@ public final class BntChains {
         return direct != null || level == null ? direct : chainAt(level, controllerPos(behaviour));
     }
 
+    public static List<PathedCogwheelNode> nodes(Level level, BlockPos controllerPos) {
+        CogwheelChain chain = chainAt(level, controllerPos);
+        return chain == null ? List.of() : chain.getChainPathCogwheelNodes();
+    }
+
     public static List<PathedCogwheelNode> beltOrder(Level level, BlockPos controllerPos) {
         CogwheelChain chain = chainAt(level, controllerPos);
         if (chain == null) {

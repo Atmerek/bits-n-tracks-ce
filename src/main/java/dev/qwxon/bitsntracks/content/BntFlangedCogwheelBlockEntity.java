@@ -34,6 +34,7 @@ import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Map;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -381,7 +382,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         if (this.weightStress != 0.0) {
             tag.putDouble("BntWeightStress", this.weightStress);
         }
-        if (clientPacket && this.brakeSignal != 0) {
+        if (this.brakeSignal != 0) {
             tag.putInt("BntBrake", this.brakeSignal);
         }
         if (this.transmissionSignal != 0) {
@@ -440,6 +441,13 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     @Override
     public void transform(BlockEntity be, StructureTransform transform) {
         BntCogwheelTransform.apply(this, transform);
+        int inputs = 0;
+        for (Direction face : Direction.values()) {
+            if ((this.transmissionInputs & 1 << face.ordinal()) != 0) {
+                inputs |= 1 << transform.rotateFacing(transform.mirrorFacing(face)).ordinal();
+            }
+        }
+        this.transmissionInputs = inputs;
     }
 
     @Override
