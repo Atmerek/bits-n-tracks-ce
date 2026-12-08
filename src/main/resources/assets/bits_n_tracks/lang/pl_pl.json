@@ -235,6 +235,7 @@
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.belt_on_bnb_flanged_cogwheel": "Pasy przemysłowe i gąsienice czołgowe wymagają koła zębatego z kołnierzem z Bits 'n' Tracks",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_wide_partner": "Druga połowa tego szerokiego koła zębatego ma już gąsienicę",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_physical_cogwheel": "Łańcuchów i lin nie można umieszczać na kołach zębatych z kołnierzem z Bits 'n' Tracks",
+    "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.across_structures": "Łączone koła zębate muszą być wszystkie na tym samym pojeździe albo wszystkie poza pojazdami",
 
     "bits_n_tracks.configuration.title": "%s",
 

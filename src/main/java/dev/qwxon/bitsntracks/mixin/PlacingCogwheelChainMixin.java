@@ -11,14 +11,11 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
-import dev.ryanhcode.sable.Sable;
-import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -29,9 +26,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(value = PlacingCogwheelChain.class, remap = false)
 public abstract class PlacingCogwheelChainMixin {
-    @Unique
-    private static final double CROSS_STRUCTURE_REACH = 32.0;
-
     @Shadow
     public abstract List<PlacingCogwheelNode> getVisitedNodes();
 
@@ -85,9 +79,8 @@ public abstract class PlacingCogwheelChainMixin {
             PlacingCogwheelNode previousNode = this.getLastNode();
             Axis axis = candidate.axis();
             PlacingCogwheelNode nextNode = new PlacingCogwheelNode(pos, axis, candidate.isLarge(), candidate.hasSmallCogwheelOffset());
-            if (level != null && bnt$acrossStructures(level, previousNode.pos(), pos)) {
-                visited.add(nextNode);
-                return true;
+            if (level != null && BntCogwheels.onSeparateStructures(level, previousNode.pos(), pos)) {
+                throw new ChainInteractionFailedException("across_structures");
             }
             if (this.exceedsMaxBounds(nextNode)) {
                 throw new ChainInteractionFailedException("out_of_bounds");
@@ -109,21 +102,6 @@ public abstract class PlacingCogwheelChainMixin {
             visited.add(nextNode);
             return true;
         }
-    }
-
-    @Unique
-    private static boolean bnt$acrossStructures(Level level, BlockPos from, BlockPos to) throws ChainInteractionFailedException {
-        SubLevel fromSubLevel = Sable.HELPER.getContaining(level, from);
-        SubLevel toSubLevel = Sable.HELPER.getContaining(level, to);
-        if (fromSubLevel == toSubLevel) {
-            return false;
-        }
-        Vec3 fromWorld = fromSubLevel == null ? from.getCenter() : fromSubLevel.logicalPose().transformPosition(from.getCenter());
-        Vec3 toWorld = toSubLevel == null ? to.getCenter() : toSubLevel.logicalPose().transformPosition(to.getCenter());
-        if (fromWorld.distanceTo(toWorld) > CROSS_STRUCTURE_REACH) {
-            throw new ChainInteractionFailedException("out_of_bounds");
-        }
-        return true;
     }
 
     @Unique

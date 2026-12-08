@@ -40,6 +40,10 @@ public final class BntCogwheels {
         }
     }
 
+    public static boolean onSeparateStructures(Level level, BlockPos a, BlockPos b) {
+        return Sable.HELPER.getContaining(level, a) != Sable.HELPER.getContaining(level, b);
+    }
+
     public static boolean isOwnCogwheel(BlockState state) {
         return state.getBlock() instanceof BntFlangedCogwheelBlock;
     }

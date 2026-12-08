@@ -235,6 +235,7 @@
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.belt_on_bnb_flanged_cogwheel": "Для промышленных и танковых траков необходимы катки из Bits 'n' Tracks",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_wide_partner": "На второй половине этого широкого катка уже установлен трак",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_physical_cogwheel": "Цепи и веревки не могут быть натянуты на катки из Bits 'n' Tracks",
+    "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.across_structures": "Соединяемые катки должны быть все на одном транспорте или все вне транспорта",
 
     "bits_n_tracks.configuration.title": "%s",
 

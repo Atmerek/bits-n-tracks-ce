@@ -235,6 +235,7 @@
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.belt_on_bnb_flanged_cogwheel": "工业传送带和坦克履带需要 Bits 'n' Tracks 的法兰齿轮",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_wide_partner": "这个宽齿轮的另一半已经装有履带",
     "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.chain_on_physical_cogwheel": "链条和绳索不能安装在 Bits 'n' Tracks 的法兰齿轮上",
+    "message.bits_n_bobs.cogwheel_chain.chain_addition_aborted.across_structures": "相连的齿轮必须全部位于同一载具上，或全部不在载具上",
 
     "bits_n_tracks.configuration.title": "%s",
 

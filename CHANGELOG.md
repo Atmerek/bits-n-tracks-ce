@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.1.1
+
+### Fixed
+
+- Linking cogwheels on different vehicles, or on a vehicle and the ground, no longer fills the screen with item stacks and drops the frame rate; the link is refused with a message.
+
 ## 3.1.0
 
 ### Added

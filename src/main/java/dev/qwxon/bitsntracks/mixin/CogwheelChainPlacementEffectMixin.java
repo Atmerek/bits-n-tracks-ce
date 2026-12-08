@@ -9,6 +9,7 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.placement.CogwheelChainPlac
 import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -50,6 +51,10 @@ public abstract class CogwheelChainPlacementEffectMixin {
         ClientLevel level, PlacingCogwheelNode lastNode, BlockPos targetedPos, BlockState targetedState,
         CogwheelChainCandidate candidate, CallbackInfoReturnable<BlockPos> cir
     ) {
+        if (BntCogwheels.onSeparateStructures(level, lastNode.pos(), targetedPos)) {
+            cir.setReturnValue(null);
+            return;
+        }
         CogwheelChainType type = CogwheelChainPlacementInteraction.getCurrentChainType();
         if (type != null && BntCogwheelChainTypes.refusal(type, level, targetedPos, targetedState) != null) {
             ChainDriveDisplayRenderer.renderParticlesBetween(level, lastNode.center(), targetedPos.getCenter(), 16735581);
