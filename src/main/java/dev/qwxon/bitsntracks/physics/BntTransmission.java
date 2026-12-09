@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,6 +30,10 @@ public final class BntTransmission {
     private static final int VERIFY_TICKS = 10;
     private static final long REPAIR_COOLDOWN = 10L;
     private static final int REACH_LIMIT = 256;
+    private static final Direction[] NO_FACES = new Direction[0];
+    private static final Direction[] X_FACES = {Direction.EAST, Direction.WEST};
+    private static final Direction[] Y_FACES = {Direction.UP, Direction.DOWN};
+    private static final Direction[] Z_FACES = {Direction.SOUTH, Direction.NORTH};
     private static final Set<KineticBlockEntity> ISOLATED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static boolean raw;
 
@@ -38,16 +41,23 @@ public final class BntTransmission {
     }
 
     public static void tick(Level level, BntFlangedCogwheelBlockEntity cogwheel) {
-        Set<BlockPos> group = leaderGroup(level, cogwheel);
-        if (group == null) {
+        BlockPos pos = cogwheel.getBlockPos();
+        KineticBlockEntity track = BntCogwheelPairing.beltTwin(cogwheel);
+        BlockPos controllerPos = BntChains.controllerPos(track);
+        if (controllerPos == null) {
+            tickBare(level, cogwheel, pos);
             return;
         }
+        if (!controllerPos.equals(pos)) {
+            return;
+        }
+        Set<BlockPos> group = chainGroup(level, controllerPos, pos);
         int signal = 0;
         boolean uniform = true;
         boolean moved = false;
         int applied = cogwheel.transmissionSignal();
-        for (BlockPos pos : group) {
-            if (level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity member) {
+        for (BlockPos memberPos : group) {
+            if (level.getBlockEntity(memberPos) instanceof BntFlangedCogwheelBlockEntity member) {
                 signal = Math.max(signal, member.brakeSignal());
                 uniform &= member.transmissionSignal() == applied;
                 moved |= member.takeSpeedChange();
@@ -56,12 +66,60 @@ public final class BntTransmission {
         long now = level.getGameTime();
         if (signal == applied && uniform) {
             if (signal == 0
-                || !moved && Math.floorMod(now + cogwheel.getBlockPos().hashCode(), VERIFY_TICKS) != 0
+                || !moved && Math.floorMod(now + pos.hashCode(), VERIFY_TICKS) != 0
                 || cogwheel.transmissionRepaired() > now - REPAIR_COOLDOWN
                 || classified(level, group)) {
                 return;
             }
         }
+        repairAndClear(level, cogwheel, group, signal, now);
+    }
+
+    private static void tickBare(Level level, BntFlangedCogwheelBlockEntity cogwheel, BlockPos pos) {
+        BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, pos);
+        BntFlangedCogwheelBlockEntity partner = partnerPos != null
+            && level.getBlockEntity(partnerPos) instanceof BntFlangedCogwheelBlockEntity found ? found : null;
+        if (partner != null && partnerPos.compareTo(pos) < 0) {
+            return;
+        }
+        int applied = cogwheel.transmissionSignal();
+        int signal = Math.max(0, cogwheel.brakeSignal());
+        boolean uniform = true;
+        boolean moved = cogwheel.takeSpeedChange();
+        if (partner != null) {
+            signal = Math.max(signal, partner.brakeSignal());
+            uniform = partner.transmissionSignal() == applied;
+            moved |= partner.takeSpeedChange();
+        }
+        long now = level.getGameTime();
+        if (signal == applied && uniform) {
+            if (signal == 0
+                || !moved && Math.floorMod(now + pos.hashCode(), VERIFY_TICKS) != 0
+                || cogwheel.transmissionRepaired() > now - REPAIR_COOLDOWN) {
+                return;
+            }
+            Set<BlockPos> group = bareGroup(pos, partner != null ? partnerPos : null);
+            if (classified(level, group)) {
+                return;
+            }
+            repairAndClear(level, cogwheel, group, signal, now);
+            return;
+        }
+        Set<BlockPos> group = bareGroup(pos, partner != null ? partnerPos : null);
+        repairAndClear(level, cogwheel, group, signal, now);
+    }
+
+    private static Set<BlockPos> bareGroup(BlockPos pos, @Nullable BlockPos partnerPos) {
+        if (partnerPos == null) {
+            return Set.of(pos);
+        }
+        Set<BlockPos> group = new LinkedHashSet<>(4);
+        group.add(pos);
+        group.add(partnerPos);
+        return group;
+    }
+
+    private static void repairAndClear(Level level, BntFlangedCogwheelBlockEntity cogwheel, Set<BlockPos> group, int signal, long now) {
         repair(level, group, signal);
         cogwheel.transmissionRepaired(now);
         for (BlockPos pos : group) {
@@ -124,26 +182,10 @@ public final class BntTransmission {
         }
     }
 
-    @Nullable
-    private static Set<BlockPos> leaderGroup(Level level, BntFlangedCogwheelBlockEntity cogwheel) {
-        BlockPos pos = cogwheel.getBlockPos();
-        KineticBlockEntity track = BntCogwheelPairing.beltTwin(cogwheel);
-        BlockPos controllerPos = BntChains.controllerPos(track);
+    private static Set<BlockPos> chainGroup(Level level, BlockPos controllerPos, BlockPos pos) {
         Set<BlockPos> group = new LinkedHashSet<>();
-        if (controllerPos != null) {
-            if (!controllerPos.equals(pos)) {
-                return null;
-            }
-            for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
-                add(level, group, controllerPos.offset(node.localPos()));
-            }
-            add(level, group, pos);
-            return group;
-        }
-        BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, pos);
-        if (partnerPos != null && partnerPos.compareTo(pos) < 0
-            && level.getBlockEntity(partnerPos) instanceof BntFlangedCogwheelBlockEntity) {
-            return null;
+        for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
+            add(level, group, controllerPos.offset(node.localPos()));
         }
         add(level, group, pos);
         return group;
@@ -184,14 +226,16 @@ public final class BntTransmission {
         return inputs;
     }
 
-    private static List<Direction> axleFaces(BntFlangedCogwheelBlockEntity member) {
+    private static Direction[] axleFaces(BntFlangedCogwheelBlockEntity member) {
         BlockState state = member.getBlockState();
         if (!state.hasProperty(BlockStateProperties.AXIS)) {
-            return List.of();
+            return NO_FACES;
         }
-        Axis axis = state.getValue(BlockStateProperties.AXIS);
-        return List.of(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE),
-            Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE));
+        return switch (state.getValue(BlockStateProperties.AXIS)) {
+            case X -> X_FACES;
+            case Y -> Y_FACES;
+            case Z -> Z_FACES;
+        };
     }
 
     @Nullable
