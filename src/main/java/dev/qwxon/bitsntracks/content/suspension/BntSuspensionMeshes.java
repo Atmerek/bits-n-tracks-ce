@@ -1,7 +1,6 @@
 package dev.qwxon.bitsntracks.content.suspension;
 
 import dev.qwxon.bitsntracks.BitsNTracks;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -51,7 +50,7 @@ public final class BntSuspensionMeshes implements ResourceManagerReloadListener 
             try (BufferedReader reader = manager.openAsReader(location)) {
                 loaded[model] = parse(reader, PARTS[model], location);
             } catch (IOException | RuntimeException exception) {
-                BntDebugLog.LOG.error("Could not load {}", location, exception);
+                BitsNTracks.LOGGER.error("Could not load {}", location, exception);
                 loaded[model] = EMPTY;
             }
         }
@@ -80,7 +79,7 @@ public final class BntSuspensionMeshes implements ResourceManagerReloadListener 
                 case "o", "g" -> {
                     part = tokens.length > 1 ? partIndex(names, tokens[1]) : -1;
                     if (part < 0) {
-                        BntDebugLog.LOG.warn("{} has an unknown part {}, expected one of {}", location, tokens.length > 1 ? tokens[1] : "", Arrays.toString(names));
+                        BitsNTracks.LOGGER.warn("{} has an unknown part {}, expected one of {}", location, tokens.length > 1 ? tokens[1] : "", Arrays.toString(names));
                     }
                 }
                 case "f" -> {

@@ -2,8 +2,9 @@ package dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.infrastructure.config.AllConfigs;
+import dev.qwxon.bitsntracks.BitsNTracks;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -60,10 +61,8 @@ public final class BntChainStops {
         if (overspeed == null) {
             overspeed = new Overspeed(now);
             pending.overspeeds.add(overspeed);
-            if (BntDebugLog.enabled()) {
-                BntDebugLog.LOG.info("{} spins its track too fast, breaking it in {} ticks unless it slows, network {}",
-                    pos.toShortString(), OVERSPEED_GRACE, network.size());
-            }
+            BntDebug.KINETICS.log("{} spins its track too fast, breaking it in {} ticks unless it slows, network {}",
+                pos.toShortString(), OVERSPEED_GRACE, network.size());
         }
         overspeed.members.addAll(network);
         if (kinetic.network != null) {
@@ -78,7 +77,7 @@ public final class BntChainStops {
         if (level == null || level.isClientSide) {
             return;
         }
-        BntDebugLog.LOG.warn("Breaking {}: its rotation source kept flipping without settling", kinetic.getBlockPos().toShortString());
+        BitsNTracks.LOGGER.warn("Breaking {}: its rotation source kept flipping without settling", kinetic.getBlockPos().toShortString());
         PENDING.computeIfAbsent(level, ignored -> new Pending()).breaks.add(kinetic.getBlockPos().immutable());
     }
 
@@ -160,7 +159,7 @@ public final class BntChainStops {
                 return false;
             }
             BlockPos broken = this.fastest.getBlockPos().immutable();
-            BntDebugLog.LOG.warn("Breaking {}: its track ran too fast for {} ticks", broken.toShortString(), OVERSPEED_GRACE);
+            BitsNTracks.LOGGER.warn("Breaking {}: its track ran too fast for {} ticks", broken.toShortString(), OVERSPEED_GRACE);
             pending.breaks.add(broken);
             pending.stops.addAll(this.members);
             BitsNTracksAdvancements.SPUN_OUT.awardNearby(level, broken);

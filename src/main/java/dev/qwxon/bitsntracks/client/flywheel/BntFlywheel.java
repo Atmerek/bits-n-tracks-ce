@@ -1,8 +1,8 @@
 package dev.qwxon.bitsntracks.client.flywheel;
 
+import dev.qwxon.bitsntracks.BitsNTracks;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
 import dev.qwxon.bitsntracks.mixin.accessor.LevelRendererAccessor;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Set;
@@ -79,7 +79,7 @@ public final class BntFlywheel {
                 visual.fail();
                 if (!warned) {
                     warned = true;
-                    BntDebugLog.LOG.error("Flywheel drawing failed, falling back to the block entity renderer for that cogwheel", failure);
+                    BitsNTracks.LOGGER.error("Flywheel drawing failed, falling back to the block entity renderer for that cogwheel", failure);
                 }
             }
         }

@@ -11,6 +11,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
@@ -22,7 +23,6 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainMotion;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
 import java.util.ArrayList;
@@ -213,9 +213,9 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
             previous = null;
         }
         this.bnt$latch(level, BntChainEngagement.layout(level, controllerPos, nodes, previous));
-        if (BntDebugLog.enabled() && !bnt$sameLayout(previous, this.bnt$latched)) {
-            BntDebugLog.LOG.info("{} chain {} relatched from {} to {}", BntDebugLog.side(level), controllerPos,
-                BntDebugLog.layout(nodes, previous), BntDebugLog.layout(nodes, this.bnt$latched));
+        if (BntDebug.BELTS.on() && !bnt$sameLayout(previous, this.bnt$latched)) {
+            BntDebug.BELTS.log("{} chain {} relatched from {} to {}", BntDebug.side(level), controllerPos,
+                BntChainGeometry.describe(nodes, previous), BntChainGeometry.describe(nodes, this.bnt$latched));
         }
         if (this.bnt$latched != null) {
             this.bnt$applySides(level, nodes, this.bnt$latched.sides());
@@ -391,8 +391,8 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
         this.bnt$appliedLayout = layout;
         this.bnt$appliedEngaged = engaged;
         BntChainEngagement.restore(level, stopped);
-        if (BntDebugLog.enabled()) {
-            BntDebugLog.LOG.info("server chain {} rebuilt its drive for {}", controllerPos, BntDebugLog.layout(nodes, layout));
+        if (BntDebug.BELTS.on()) {
+            BntDebug.BELTS.log("server chain {} rebuilt its drive for {}", controllerPos, BntChainGeometry.describe(nodes, layout));
         }
     }
 

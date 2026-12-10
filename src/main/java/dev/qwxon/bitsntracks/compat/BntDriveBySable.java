@@ -1,6 +1,6 @@
 package dev.qwxon.bitsntracks.compat;
 
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
+import dev.qwxon.bitsntracks.BitsNTracks;
 import edn.lakeopossmc.drivebysable.compat.CableRedstoneCompat;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,7 +26,7 @@ public final class BntDriveBySable {
             return Cables.anyFace(level, pos);
         } catch (LinkageError error) {
             broken = true;
-            BntDebugLog.LOG.error("Drive By Sable cable braking is off: this Drive By Sable version is not supported", error);
+            BitsNTracks.LOGGER.error("Drive By Sable cable braking is off: this Drive By Sable version is not supported", error);
             return 0;
         }
     }

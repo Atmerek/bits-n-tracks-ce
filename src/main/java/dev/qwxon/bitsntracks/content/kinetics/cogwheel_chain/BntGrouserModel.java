@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.qwxon.bitsntracks.BitsNTracks;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -45,7 +44,7 @@ public final class BntGrouserModel implements ResourceManagerReloadListener {
         try (BufferedReader reader = manager.openAsReader(LOCATION)) {
             model = parse(JsonParser.parseReader(reader).getAsJsonObject());
         } catch (IOException | RuntimeException exception) {
-            BntDebugLog.LOG.error("Could not load {}", LOCATION, exception);
+            BitsNTracks.LOGGER.error("Could not load {}", LOCATION, exception);
             model = EMPTY;
         }
     }

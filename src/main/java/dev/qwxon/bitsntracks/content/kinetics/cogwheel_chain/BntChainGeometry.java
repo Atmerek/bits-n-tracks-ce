@@ -3,9 +3,9 @@ package dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.ICogwheelNode;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PlacingCogwheelNode;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
 import java.util.ArrayList;
@@ -248,9 +248,19 @@ public final class BntChainGeometry {
         }
 
         Layout layout = null;
+        Layout kept = previous;
         for (int pass = 0; pass <= count; pass++) {
-            layout = solve(xs, ys, radii, axis, pathNodes, held, previous);
-            if (held == null || layout == null || !shed(xs, ys, radii, layout, held)) {
+            layout = solve(xs, ys, radii, axis, pathNodes, held, kept);
+            if (held == null || layout == null) {
+                break;
+            }
+            boolean[] doubled = doubled(layout, kept, held);
+            if (doubled != null) {
+                kept = without(kept, doubled);
+                for (int node = 0; node < count; node++) {
+                    held[node] &= !doubled[node];
+                }
+            } else if (!shed(xs, ys, radii, layout, held)) {
                 break;
             }
         }
@@ -278,6 +288,33 @@ public final class BntChainGeometry {
             sides[i] = -layout.sides()[i];
         }
         return new Layout(order, sides);
+    }
+
+    private static boolean[] doubled(Layout layout, Layout kept, boolean[] held) {
+        int[] visits = new int[held.length];
+        for (int node : layout.sequence()) {
+            visits[node]++;
+        }
+        for (int node : kept.sequence()) {
+            if (node >= 0 && node < held.length) {
+                visits[node]--;
+            }
+        }
+        boolean[] doubled = null;
+        for (int node = 0; node < held.length; node++) {
+            if (held[node] && visits[node] > 0) {
+                if (doubled == null) {
+                    doubled = new boolean[held.length];
+                }
+                doubled[node] = true;
+            }
+        }
+        return doubled;
+    }
+
+    private static Layout without(Layout layout, boolean[] dropped) {
+        return new Layout(Arrays.stream(layout.sequence()).filter(node -> node < 0 || node >= dropped.length || !dropped[node]).toArray(),
+            layout.sides());
     }
 
     private static boolean shed(double[] xs, double[] ys, double[] radii, Layout layout, boolean[] held) {
@@ -631,7 +668,7 @@ public final class BntChainGeometry {
 
         double averageY = 0.0;
         for (int node : sequence) {
-            averageY += BntChainMotion.liveCenter(pathNodes.get(node)).y;
+            averageY += pathNodes.get(node).center().y;
         }
         averageY /= sequence.length;
 
@@ -640,16 +677,14 @@ public final class BntChainGeometry {
             int previous = sequence[(position - 1 + sequence.length) % sequence.length];
             int next = sequence[(position + 1) % sequence.length];
             if (previous == node || next == node || previous == next || sides[node] != chirality
-                || axis != Axis.Y && BntChainMotion.liveCenter(pathNodes.get(node)).y <= averageY) {
+                || axis != Axis.Y && pathNodes.get(node).center().y <= averageY) {
                 continue;
             }
             double clearance = clearance(xs, ys, radii, sides, previous, next, node);
             if (clearance < -LEAVE_SLACK) {
-                if (BntDebugLog.enabled()) {
-                    BntDebugLog.LOG.info("belt no longer holds: {} lifts off between {} and {}, clearance {}",
-                        pathNodes.get(node).localPos().toShortString(), pathNodes.get(previous).localPos().toShortString(),
-                        pathNodes.get(next).localPos().toShortString(), String.format("%.3f", clearance));
-                }
+                BntDebug.BELTS.log("belt no longer holds: {} lifts off between {} and {}, clearance {}",
+                    pathNodes.get(node).localPos().toShortString(), pathNodes.get(previous).localPos().toShortString(),
+                    pathNodes.get(next).localPos().toShortString(), String.format("%.3f", clearance));
                 return false;
             }
         }
@@ -663,10 +698,8 @@ public final class BntChainGeometry {
             double[] run = BntBeltSolver.tangent(xs[from], ys[from], sides[from] * radii[from],
                 xs[to], ys[to], sides[to] * radii[to]);
             if (run == null) {
-                if (BntDebugLog.enabled()) {
-                    BntDebugLog.LOG.info("belt no longer holds: no run between {} and {}",
-                        pathNodes.get(from).localPos().toShortString(), pathNodes.get(to).localPos().toShortString());
-                }
+                BntDebug.BELTS.log("belt no longer holds: no run between {} and {}",
+                    pathNodes.get(from).localPos().toShortString(), pathNodes.get(to).localPos().toShortString());
                 return false;
             }
             double startX = xs[from] + run[1];
@@ -689,11 +722,9 @@ public final class BntChainGeometry {
                 double offsetY = ys[candidate] - (startY + dy * along);
                 double reach = onPath[candidate] ? -BntBeltSolver.CONTACT_REACH : BntBeltSolver.CONTACT_REACH;
                 if (radii[candidate] - Math.sqrt(offsetX * offsetX + offsetY * offsetY) > -reach) {
-                    if (BntDebugLog.enabled()) {
-                        BntDebugLog.LOG.info("belt no longer holds: {} touches the run from {} to {}",
-                            pathNodes.get(candidate).localPos().toShortString(), pathNodes.get(from).localPos().toShortString(),
-                            pathNodes.get(to).localPos().toShortString());
-                    }
+                    BntDebug.BELTS.log("belt no longer holds: {} touches the run from {} to {}",
+                        pathNodes.get(candidate).localPos().toShortString(), pathNodes.get(from).localPos().toShortString(),
+                        pathNodes.get(to).localPos().toShortString());
                     return false;
                 }
             }
@@ -831,6 +862,28 @@ public final class BntChainGeometry {
             }
         }
         return order;
+    }
+
+    public static String describe(List<PathedCogwheelNode> nodes, BntChainGeometry.Layout layout) {
+        if (layout == null) {
+            return "none";
+        }
+        StringBuilder line = new StringBuilder("belt");
+        boolean[] onBelt = new boolean[nodes.size()];
+        for (int index : layout.sequence()) {
+            if (index < 0 || index >= nodes.size()) {
+                continue;
+            }
+            onBelt[index] = true;
+            line.append(' ').append(nodes.get(index).localPos().toShortString()).append(layout.sides()[index] > 0 ? '+' : '-');
+        }
+        StringBuilder off = new StringBuilder();
+        for (int i = 0; i < nodes.size(); i++) {
+            if (!onBelt[i]) {
+                off.append(' ').append(nodes.get(i).localPos().toShortString());
+            }
+        }
+        return off.isEmpty() ? line.toString() : line.append(" | off").append(off).toString();
     }
 
     public record Layout(int[] sequence, int[] sides) {

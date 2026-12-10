@@ -24,6 +24,7 @@ import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 public final class BntGround {
     private static final double SLIPPERY_FLOOR = 0.1;
@@ -79,13 +80,36 @@ public final class BntGround {
 
     @Nullable
     public static Vector3d upwardFace(Level level, BlockHitResult hit) {
+        Vector3d normal = face(level, hit);
+        return normal.y >= FACING_UP ? normal : null;
+    }
+
+    @Nullable
+    public static Vector3d upwardFace(Level level, BlockHitResult hit, Vector3dc up) {
+        Vector3d normal = face(level, hit);
+        return normal.y >= FACING_UP && normal.dot(up) >= FACING_UP ? normal : null;
+    }
+
+    @Nullable
+    public static Vector3d sideFace(Level level, BlockHitResult hit, Vector3dc up) {
+        Vector3d normal = face(level, hit);
+        return normal.y < FACING_UP || normal.dot(up) < FACING_UP ? normal : null;
+    }
+
+    @Nullable
+    public static Vector3d tiltedFace(Level level, BlockHitResult hit, Vector3dc up, double limit) {
+        Vector3d normal = face(level, hit);
+        return normal.dot(up) < limit ? normal : null;
+    }
+
+    private static Vector3d face(Level level, BlockHitResult hit) {
         Direction face = hit.getDirection();
         Vector3d normal = new Vector3d(face.getStepX(), face.getStepY(), face.getStepZ());
         SubLevel subLevel = Sable.HELPER.getContaining(level, hit.getLocation());
         if (subLevel != null) {
             subLevel.logicalPose().transformNormal(normal);
         }
-        return normal.y >= FACING_UP ? normal : null;
+        return normal;
     }
 
     public static boolean sparks(BlockState state) {

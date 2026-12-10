@@ -243,13 +243,20 @@
     "bits_n_tracks.configuration.aeronauticsCreativeTab": "W zakładce Aeronautics",
     "bits_n_tracks.configuration.teamHeads": "Głowy zespołu",
 
+    "bits_n_tracks.configuration.debug": "Debugowanie",
+    "bits_n_tracks.configuration.debugLogging": "Logi debugowania",
+    "bits_n_tracks.configuration.debugVehicles": "Pojazdy",
+    "bits_n_tracks.configuration.debugWalls": "Ściany i sufity",
+    "bits_n_tracks.configuration.debugBelts": "Układ gąsienic",
+    "bits_n_tracks.configuration.debugKinetics": "Naprawy obrotu",
+    "bits_n_tracks.configuration.debugDriving": "Przejechany dystans",
+
     "bits_n_tracks.configuration.client": "Klient",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Wyłącz renderowanie Flywheel",
     "bits_n_tracks.configuration.flywheelRendering": "Gąsienice i koła przez Flywheel",
     "bits_n_tracks.configuration.trackUpdateRate": "Częstotliwość odświeżania gąsienic",
     "bits_n_tracks.configuration.animationDistance": "Zasięg animacji",
 
-    "bits_n_tracks.configuration.debugLogging": "Logi debugowania",
     "bits_n_tracks.configuration.suspension": "Zawieszenie",
     "bits_n_tracks.configuration.suspensionSmoothing": "Wygładzanie zawieszenia",
     "bits_n_tracks.configuration.impulseScale": "Skala impulsu",

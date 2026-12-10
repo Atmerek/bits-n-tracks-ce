@@ -1,10 +1,21 @@
 # Changelog
 
-## 3.1.1
+## 3.2.0
+
+### Changed
+
+- Tracks touch walls and ceilings along their whole loop, so the top run pushes against a low ceiling and drives along it, and a vehicle on its back or side rests on its tracks instead of sinking into the ground.
+- Tracks climb walls and steps with the front of the track instead of bouncing off them, as far as the engine and grip allow.
+- Wheels stop at walls instead of passing into them, and suspension arms settle properly on sloped ground.
+- Powered bare cogwheels share the vehicle's weight in stress like tracks do, so heavy vehicles on them move instead of standing still, and they turn as weakly as they drive.
+- Unpowered bare cogwheels roll more freely than tracks, so a single powered bare cogwheel can move a vehicle on good ground.
+- Debug logging moved to the common config, with a switch for each topic next to the main one.
 
 ### Fixed
 
 - Linking cogwheels on different vehicles, or on a vehicle and the ground, no longer fills the screen with item stacks and drops the frame rate; the link is refused with a message.
+- A road wheel pushed up into the top of its track no longer leaves the track wrapped around it after it drops back.
+- Road wheels pushed far up by an edge or a step no longer drop out of the track for a moment.
 
 ## 3.1.0
 

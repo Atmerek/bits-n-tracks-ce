@@ -29,10 +29,13 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig.Type;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Mod("bits_n_tracks")
 public class BitsNTracks {
     public static final String MOD_ID = "bits_n_tracks";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
     public static final CreateRegistrate REGISTRATE = CreateRegistrate.create(MOD_ID).defaultCreativeTab((ResourceKey<CreativeModeTab>)null);
 
     public BitsNTracks(IEventBus modEventBus, ModContainer modContainer) {

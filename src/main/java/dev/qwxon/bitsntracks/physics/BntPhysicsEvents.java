@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks.physics;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
@@ -81,12 +82,21 @@ public final class BntPhysicsEvents {
     private static final double DAMPING_CALIBRATION = 1.0 / Math.sqrt(LEVEL_FOUR_DENOMINATOR);
     private static final double CONTACT_GAP = 1.0 / 32.0;
     private static final double EDGE_RISE = 1.0 / 16.0;
+    private static final double SETTLE_FACING = 1.0E-3;
+    private static final int HOLD_PASSES = 2;
+    private static final double CORNER_FACING = 0.5;
+    private static final double BARE_ROLLING_SHARE = 1.0 / 3.0;
+    private static final double SETTLE_BURIED = 0.25;
+    private static final double SETTLE_LEVEL = 0.999;
+    private static final int SETTLE_SCAN = 16;
+    private static final int SETTLE_HALVINGS = 10;
     private static final int EDGE_STEPS = 5;
     private static final double SWING_RATE = 0.05;
     private static final double SWING_DEADBAND = 0.1;
     private static final double STOP_STIFFNESS = 8.0;
     private static final double RIGID_SLOP = 0.005;
     private static final double RIGID_BIAS = 0.2;
+    private static final double WALL_RECOVERY = 0.5;
     private static final double ARM_SPRING_RATE = 0.15;
     private static final double SHARE_MEMORY = 3.0;
     private static final double WAKE_SHARE = 0.05;
@@ -103,6 +113,7 @@ public final class BntPhysicsEvents {
     private static final Map<KineticBlockEntity, double[]> HELD = new WeakHashMap<>();
     private static final Map<KineticBlockEntity, double[]> CLIMB = new WeakHashMap<>();
     private static final Map<KineticBlockEntity, Double> SWING = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<KineticBlockEntity, Double> SETTLED = Collections.synchronizedMap(new WeakHashMap<>());
     private static final Map<ServerLevel, long[]> STEPS = new WeakHashMap<>();
     private static final Map<Level, Map<BlockPos, double[]>> TREAD_LOADS = new WeakHashMap<>();
     private static final long PARKED_REFRESH = 20L;
@@ -179,6 +190,7 @@ public final class BntPhysicsEvents {
             List<BodyLoads> bodies = new ArrayList<>();
             double share = 0.0;
             double beltShare = 0.0;
+            double wallShare = 0.0;
 
             for (ServerSubLevel subLevel : assembly) {
                 List<KineticBlockEntity> wheels = wheelsByBody.get(subLevel);
@@ -199,7 +211,7 @@ public final class BntPhysicsEvents {
                         nearGround.add(contact);
                     }
                 }
-                BntBeltContacts.BntBeltLoads belt = BntBeltContacts.build(subLevel, wheels, level);
+                BntBeltContacts.BntBeltLoads belt = BntBeltContacts.build(subLevel, wheels, level, assembly);
                 KineticBlockEntityPhysicsAccess carrier = (KineticBlockEntityPhysicsAccess)wheels.get(0);
 
                 List<BntPhysicsEvents.WheelContact> bodyContacts = new ArrayList<>();
@@ -232,7 +244,11 @@ public final class BntPhysicsEvents {
                 contacts.addAll(bodyContacts);
                 share += wheelShare(subLevel, nearGround.size(), timeStep);
                 for (BntBeltContacts.BntBeltContact beltContact : belt.contacts()) {
-                    beltShare += beltContact.coverage;
+                    if (beltContact.wall) {
+                        wallShare += beltContact.coverage;
+                    } else {
+                        beltShare += beltContact.coverage;
+                    }
                 }
                 bodies.add(new BodyLoads(subLevel, wheels.size(), carrier, belt, nearGround, bodyContacts));
             }
@@ -249,12 +265,15 @@ public final class BntPhysicsEvents {
                 }
             }
             if (!contacts.isEmpty()) {
-                if (frame != null && solveSupport(level, frame.logicalPose(), massData, contacts, share, beltShare, timeStep, articulation)) {
+                Kick kick = new Kick();
+                if (frame != null
+                    && solveSupport(level, frame.logicalPose(), massData, contacts, share, beltShare, wallShare, timeStep, articulation, kick)) {
                     for (ServerSubLevel subLevel : assembly) {
                         physicsSystem.getPipeline().wakeUp(subLevel);
                     }
                 }
-                solveTraction(level, massData, contacts, timeStep, step, articulation);
+                solveTraction(level, massData, contacts, timeStep, step, articulation, kick);
+                reportWalls(level, contacts, massData == null ? 0.0 : massData.getMass());
                 for (BntPhysicsEvents.WheelContact contact : contacts) {
                     applyContactForces(contact);
                 }
@@ -402,14 +421,18 @@ public final class BntPhysicsEvents {
             return;
         }
         long now = level.getGameTime();
+        List<BntFlangedCogwheelBlockEntity> bare = new ArrayList<>();
         for (ServerSubLevel body : assembly) {
             for (KineticBlockEntity wheel : wheelsByBody.getOrDefault(body, List.of())) {
                 if (wheel instanceof BntFlangedCogwheelBlockEntity cogwheel) {
                     cogwheel.aimWeightStress(0.0, now);
+                    if (drivesBare(cogwheel)) {
+                        bare.add(cogwheel);
+                    }
                 }
             }
         }
-        int tracks = 0;
+        int tracks = bare.size();
         for (BodyLoads body : bodies) {
             for (BntBeltContacts.BntTread tread : body.belt().treads().values()) {
                 if (!tread.carriers().isEmpty()) {
@@ -428,6 +451,17 @@ public final class BntPhysicsEvents {
                 }
             }
         }
+        for (BntFlangedCogwheelBlockEntity cogwheel : bare) {
+            cogwheel.aimWeightStress(perTrack, now);
+        }
+    }
+
+    private static boolean drivesBare(KineticBlockEntity wheel) {
+        if (wheel.getSpeed() == 0.0F || BntPhysicsTuning.getBareDriveGrip() <= 0.0) {
+            return false;
+        }
+        CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
+        return behaviour == null || !behaviour.isPartOfChain();
     }
 
     private static double climbRate(KineticBlockEntity wheel, BntPhysicsEvents.WheelContact contact, long step, double timeStep) {
@@ -488,7 +522,7 @@ public final class BntPhysicsEvents {
 
     private static void assemblyMass(BntPhysicsEvents.WheelContact contact, Vector3dc up, MassData massData) {
         if (contact.belt) {
-            double inverseNormalMass = massData.getInverseNormalMass(contact.forcePoint, up);
+            double inverseNormalMass = massData.getInverseNormalMass(contact.forcePoint, contact.wall ? contact.normal : up);
             if (Double.isFinite(inverseNormalMass) && inverseNormalMass > 0.0) {
                 contact.normalMass = 1.0 / inverseNormalMass;
             }
@@ -651,7 +685,7 @@ public final class BntPhysicsEvents {
         double radius = getContactRadius(block, inTrack);
         Vector3dc normalD = getTravelDirection(axis);
         BntPhysicsEvents.Reach reach = reachGround(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, 0.0, false);
-        boolean grounded = reach.grounded() && reach.cast().minInteractingBlock != null
+        boolean grounded = reach.grounded() && reach.cast().minInteractingBlock != null && !reach.cast().side
             && reach.rise() >= -down - (arm == null ? CONTACT_GAP : RIGID_SLOP);
 
         double settled = arm == null ? 0.0 : Mth.clamp(reach.rise(), -down, up);
@@ -776,8 +810,9 @@ public final class BntPhysicsEvents {
         BntPhysicsEvents.Reach reach = reachGround(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, carried, true, true);
 
         boolean wasLiftedUp = mixin.bnt$isLiftedUp();
-        if (!reach.grounded() || reach.rise() < -down - (arm == null ? CONTACT_GAP : RIGID_SLOP)) {
-            double air = reach.grounded() ? -down - reach.rise() : NO_GROUND;
+        boolean side = reach.grounded() && reach.cast().side;
+        if (!reach.grounded() || side || reach.rise() < -down - (arm == null ? CONTACT_GAP : RIGID_SLOP)) {
+            double air = !reach.grounded() ? NO_GROUND : side ? 0.0 : -down - reach.rise();
             mixin.bnt$setMaxAirExtension(Math.max(mixin.bnt$getMaxAirExtension(), air));
             mixin.bnt$setLiftedUp(true);
             mixin.bnt$setExtension(down);
@@ -839,7 +874,9 @@ public final class BntPhysicsEvents {
                 contact.isDriven = true;
                 contact.surfaceSpeed = surfaceSpeed(CogwheelSize.of(block).rollingRadius(), kbe.getSpeed());
                 contact.driveGrip = BntPhysicsTuning.getBareDriveGrip();
-                contact.driveForce = BntPhysicsTuning.stressImpact(CogwheelSize.of(block)) * BntPhysicsTuning.getDriveForce();
+                contact.driveForce = (BntPhysicsTuning.stressImpact(CogwheelSize.of(block))
+                    + (kbe instanceof BntFlangedCogwheelBlockEntity cogwheel ? cogwheel.weightStress() : 0.0))
+                    * BntPhysicsTuning.getDriveForce();
             }
         }
         contact.hasTraction = axis != Axis.Y && contact.tread != null;
@@ -901,20 +938,92 @@ public final class BntPhysicsEvents {
         @Nullable BntSuspension.Arm arm, double up, double down, double carried, boolean shared, boolean follow
     ) {
         double at = 0.0;
+        double stood = 0.0;
         if (arm != null) {
             Double swing = SWING.get(kbe);
             at = Mth.clamp(swing == null ? arm.ride() : swing, -down, up);
+            Double settled = SETTLED.get(kbe);
+            stood = Math.max(at, settled == null ? at : Mth.clamp(settled, -down, up));
         }
-        BntPhysicsEvents.TerrainCastResult cast = armCast(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, at, shared);
+        BntPhysicsEvents.TerrainCastResult cast = armCast(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, at, stood, shared);
         boolean grounded = !noGround(cast);
         double rise = grounded ? at + radius - (cast.maxExtension - carried) : -NO_GROUND;
+        if (grounded && arm != null) {
+            rise = settle(cast, pose, arm, at, rise, up, down);
+        }
         if (follow && arm != null) {
             double target = Mth.clamp(rise, -down, up);
             if (Math.abs(target - at) > SWING_DEADBAND) {
                 SWING.put(kbe, at + Mth.clamp(target - at, -SWING_RATE, SWING_RATE));
             }
+            SETTLED.put(kbe, target);
         }
         return new BntPhysicsEvents.Reach(rise, cast, grounded);
+    }
+
+    private static double settle(
+        BntPhysicsEvents.TerrainCastResult cast, Pose3dc pose, BntSuspension.Arm arm, double at, double rise, double up, double down
+    ) {
+        Vec3i face = cast.normal.getNormal();
+        Vector3d normal = new Vector3d(face.getX(), face.getY(), face.getZ());
+        if (cast.subLevel != null) {
+            cast.subLevel.logicalPose().transformNormal(normal);
+        }
+        pose.transformNormalInverse(normal);
+        if (normal.y < SETTLE_FACING || normal.y > SETTLE_LEVEL || up + down < 1.0E-6) {
+            return rise;
+        }
+        double target = clearance(normal, arm, at) + normal.y * (rise - at);
+        double best = Double.NaN;
+        double previous = -down;
+        double before = clearance(normal, arm, previous) - target;
+        double highest = before;
+        double highestAt = previous;
+        for (int step = 1; step <= SETTLE_SCAN; step++) {
+            double next = -down + (up + down) * step / SETTLE_SCAN;
+            double after = clearance(normal, arm, next) - target;
+            if (after > highest) {
+                highest = after;
+                highestAt = next;
+            }
+            if (before == 0.0 || before * after < 0.0) {
+                double low = previous;
+                double high = next;
+                double lowValue = before;
+                for (int half = 0; half < SETTLE_HALVINGS; half++) {
+                    double middle = (low + high) * 0.5;
+                    double value = clearance(normal, arm, middle) - target;
+                    if (lowValue * value <= 0.0) {
+                        high = middle;
+                    } else {
+                        low = middle;
+                        lowValue = value;
+                    }
+                }
+                double root = (low + high) * 0.5;
+                if (Double.isNaN(best) || Math.abs(root - at) < Math.abs(best - at)) {
+                    best = root;
+                }
+            }
+            previous = next;
+            before = after;
+        }
+        double bottom = clearance(normal, arm, -down);
+        if (bottom > target) {
+            double hanging = -down - (bottom - target) / normal.y;
+            if (Double.isNaN(best) || Math.abs(hanging - at) < Math.abs(best - at)) {
+                best = hanging;
+            }
+        }
+        if (Double.isNaN(best) && highest < 0.0) {
+            best = highestAt + Math.min(-highest / normal.y, SETTLE_BURIED);
+        }
+        return Double.isNaN(best) ? rise : best;
+    }
+
+    private static double clearance(Vector3d normal, BntSuspension.Arm arm, double at) {
+        Vec3 displacement = arm.displacement(at);
+        return normal.x * displacement.x + normal.y * displacement.y + normal.z * displacement.z;
     }
 
     private static boolean noGround(BntPhysicsEvents.TerrainCastResult cast) {
@@ -923,10 +1032,12 @@ public final class BntPhysicsEvents {
 
     private static BntPhysicsEvents.TerrainCastResult armCast(
         KineticBlockEntity kbe, Vector3dc normalD, Pose3dc pose, SubLevel subLevel, Vec3 seat, double radius,
-        @Nullable BntSuspension.Arm arm, double up, double down, double at, boolean shared
+        @Nullable BntSuspension.Arm arm, double up, double down, double at, double stood, boolean shared
     ) {
         Vec3 centre = arm == null ? seat : seat.add(arm.displacement(at));
-        return computeMaxExtensionToTerrain(kbe, centre, radius, radius + up - at, radius + down + at + 1.0, normalD, pose, subLevel, shared);
+        Vec3 standing = arm == null ? seat : seat.add(arm.displacement(stood));
+        return computeMaxExtensionToTerrain(kbe, centre, standing, radius, radius + up - at, radius + down + at + 1.0, normalD, pose,
+            subLevel, shared);
     }
 
     private static Vec3 getContactSeat(KineticBlockEntity kbe, BlockState state) {
@@ -959,16 +1070,23 @@ public final class BntPhysicsEvents {
         Vector3d groundUp = pose.transformNormalInverse(new Vector3d(0.0, 1.0, 0.0));
         Vec3i sideVec = Direction.get(AxisDirection.POSITIVE, belt.axis).getNormal();
         BntPhysicsEvents.WheelContact contact = new BntPhysicsEvents.WheelContact();
+        Vector3d side = new Vector3d(sideVec.getX(), sideVec.getY(), sideVec.getZ());
         contact.belt = true;
+        contact.wall = belt.wall;
         contact.mixin = carrier;
         contact.subLevel = belt.subLevel;
         contact.pose = pose;
         contact.forcePoint = belt.forcePoint;
         contact.normal = belt.normal;
-        contact.normalD = groundAxis(getTravelDirection(belt.axis), groundUp);
-        contact.sideD = groundAxis(new Vector3d(sideVec.getX(), sideVec.getY(), sideVec.getZ()), groundUp);
+        if (belt.wall && belt.outward != null) {
+            contact.normalD = groundAxis(new Vector3d(belt.outward).cross(side), belt.normal);
+            contact.sideD = groundAxis(side, belt.normal);
+        } else {
+            contact.normalD = groundAxis(getTravelDirection(belt.axis), groundUp);
+            contact.sideD = groundAxis(side, groundUp);
+        }
         contact.localVelocity = pose.transformNormalInverse(new Vector3d(belt.velocity));
-        contact.verticalSpeed = belt.velocity.y;
+        contact.verticalSpeed = belt.approach;
         contact.penetration = belt.penetration;
         contact.support = belt.support;
         contact.normalMass = belt.normalMass;
@@ -1018,7 +1136,7 @@ public final class BntPhysicsEvents {
 
     private static boolean solveSupport(
         Level level, Pose3dc framePose, @Nullable MassData massData, List<BntPhysicsEvents.WheelContact> contacts,
-        double wheelShare, double beltShare, double timeStep, @Nullable BntArticulation articulation
+        double wheelShare, double beltShare, double wallShare, double timeStep, @Nullable BntArticulation articulation, Kick kick
     ) {
         if (massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
             return false;
@@ -1035,7 +1153,7 @@ public final class BntPhysicsEvents {
         Vector3d fall = DimensionPhysicsData.getGravity(level).mul(timeStep);
         Vector3d deltaVelocity = framePose.transformNormalInverse(fall);
         return solveSupport(contacts, massData.getMass(), inverseMass, inverseInertia, centerOfMass, gravity, deltaVelocity,
-            wheelShare, beltShare, timeStep, articulation);
+            wheelShare, beltShare, wallShare, timeStep, articulation, kick);
     }
 
     public record SupportContact(
@@ -1071,7 +1189,7 @@ public final class BntPhysicsEvents {
             contacts.add(contact);
         }
         solveSupport(contacts, mass, 1.0 / mass, inverseInertia, centerOfMass, gravity,
-            new Vector3d(0.0, -gravity * timeStep, 0.0), contacts.size(), 0, timeStep, null);
+            new Vector3d(0.0, -gravity * timeStep, 0.0), contacts.size(), 0, 0, timeStep, null, null);
         double[] pushes = new double[contacts.size()];
         for (int i = 0; i < pushes.length; i++) {
             pushes[i] = contacts.get(i).push;
@@ -1081,8 +1199,8 @@ public final class BntPhysicsEvents {
 
     private static boolean solveSupport(
         List<BntPhysicsEvents.WheelContact> contacts, double mass, double inverseMass, Matrix3dc inverseInertia,
-        Vector3dc centerOfMass, double gravity, Vector3d deltaVelocity, double wheelShare, double beltShare, double timeStep,
-        @Nullable BntArticulation articulation
+        Vector3dc centerOfMass, double gravity, Vector3d deltaVelocity, double wheelShare, double beltShare, double wallShare,
+        double timeStep, @Nullable BntArticulation articulation, @Nullable Kick kick
     ) {
         int count = contacts.size();
         double[] inverseEffectiveMass = new double[count];
@@ -1100,7 +1218,7 @@ public final class BntPhysicsEvents {
         for (int i = 0; i < count; i++) {
             BntPhysicsEvents.WheelContact contact = contacts.get(i);
             double massShare = contact.belt
-                ? contact.normalMass / Math.max(beltShare, 1.0)
+                ? contact.normalMass / Math.max(contact.wall ? wallShare : beltShare, 1.0)
                 : mass / wheelShare;
             double gain;
             double springStrength;
@@ -1151,13 +1269,21 @@ public final class BntPhysicsEvents {
                 continue;
             }
 
-            if (!contact.belt && (!contact.arm || contact.overTravel > RIGID_SLOP)) {
+            if (contact.wall || !contact.belt && (!contact.arm || contact.overTravel > RIGID_SLOP)) {
                 double penetration = contact.arm ? contact.overTravel : contact.penetration;
                 bias[i] = penetration < 0.0
                     ? -penetration / timeStep
-                    : -Math.min(BntPhysicsTuning.getMaxSuspensionSpeed(),
+                    : -Math.min(contact.wall ? WALL_RECOVERY : BntPhysicsTuning.getMaxSuspensionSpeed(),
                         RIGID_BIAS * Math.max(0.0, penetration - RIGID_SLOP) / timeStep);
                 ceiling[i] = Double.MAX_VALUE;
+                if (kick != null && !contact.arm) {
+                    contact.normalLever = levers[i];
+                    contact.normalResponse = responses[i];
+                    contact.normalInverseMass = inverseEffectiveMass[i];
+                    contact.normalBias = bias[i];
+                    contact.normalRow = rows[i];
+                    contact.normalGeneral = generals[i];
+                }
                 continue;
             }
 
@@ -1194,6 +1320,14 @@ public final class BntPhysicsEvents {
 
         if (articulation != null) {
             solveJointed(contacts, articulation, rows, generals, softness, bias, ceiling, deltaVelocity, accumulated);
+            if (kick != null) {
+                kick.general = articulation.fall(deltaVelocity);
+                for (int i = 0; i < count; i++) {
+                    if (generals[i] != null && accumulated[i] != 0.0) {
+                        BntArticulation.add(kick.general, accumulated[i], generals[i]);
+                    }
+                }
+            }
         }
         for (int iteration = 0; articulation == null && iteration < SUPPORT_ITERATIONS; iteration++) {
             for (int i = 0; i < count; i++) {
@@ -1213,6 +1347,10 @@ public final class BntPhysicsEvents {
             }
         }
 
+        if (kick != null && articulation == null) {
+            kick.linear.set(deltaVelocity);
+            kick.angular.set(deltaAngularVelocity);
+        }
         boolean moving = false;
         for (int i = 0; i < count; i++) {
             contacts.get(i).push = accumulated[i];
@@ -1271,7 +1409,7 @@ public final class BntPhysicsEvents {
 
     private static void solveTraction(
         Level level, @Nullable MassData massData, List<BntPhysicsEvents.WheelContact> contacts, double timeStep, long step,
-        @Nullable BntArticulation articulation
+        @Nullable BntArticulation articulation, Kick kick
     ) {
         if (massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
             return;
@@ -1287,10 +1425,16 @@ public final class BntPhysicsEvents {
         Map<BlockPos, double[]> treads = new HashMap<>();
         for (BntPhysicsEvents.WheelContact contact : contacts) {
             if (contact.hasTraction) {
-                double[] tread = treads.computeIfAbsent(contact.tread, ignored -> new double[6]);
-                tread[0] += Math.max(0.0, contact.push);
-                tread[1]++;
-                tread[3] += contact.patch * contact.width;
+                double[] tread = treads.computeIfAbsent(contact.tread, ignored -> new double[7]);
+                if (contact.wall) {
+                    if (contact.penetration > 0.0) {
+                        tread[6]++;
+                    }
+                } else {
+                    tread[0] += Math.max(0.0, contact.push);
+                    tread[1]++;
+                    tread[3] += contact.patch * contact.width;
+                }
             }
         }
         if (treads.isEmpty()) {
@@ -1315,8 +1459,7 @@ public final class BntPhysicsEvents {
 
             double[] tread = treads.get(contact.tread);
             double share = tread[0] > 1.0E-9 ? Math.max(0.0, contact.push) / tread[0] : 1.0 / tread[1];
-            double load = tread[2] * share;
-            contact.load = load;
+            contact.load = contact.wall ? Math.max(0.0, contact.push) : tread[2] * share;
             contact.lever = new Vector3d(contact.forcePoint).sub(centerOfMass);
             double targetSpeed = contact.isDriven ? contact.surfaceSpeed : 0.0;
             double longitudinalSpeed = contact.localVelocity.dot(contact.normalD);
@@ -1324,11 +1467,11 @@ public final class BntPhysicsEvents {
             contact.goalLongitudinal = longitudinalSpeed + response * (targetSpeed - longitudinalSpeed);
             contact.pressure = tread[3];
             double spread = contact.ground.soft() ? BntGround.spread(contact.pressure) : 1.0;
-            contact.grip = trackGrip * contact.touchingFriction * spread * load;
-            contact.longitudinalCap = contact.isDriven
-                ? contact.grip * contact.driveGrip
-                : Mth.lerp(contact.brakeStrength, Math.min(rollingResistance * load, contact.grip), contact.grip);
-            contact.driveCap = contact.isDriven && contact.driveForce > 0.0 ? contact.driveForce * timeStep * share : Double.MAX_VALUE;
+            contact.friction = trackGrip * contact.touchingFriction * spread;
+            contact.grip = contact.friction * contact.load;
+            contact.driveCap = contact.isDriven && contact.driveForce > 0.0
+                ? contact.driveForce * timeStep * (contact.wall ? 1.0 / Math.max(1.0, tread[6]) : share)
+                : Double.MAX_VALUE;
 
             Vector3d angular = contact.lever.cross(contact.normalD, new Vector3d());
             contact.longitudinalResponse = inverseInertia.transform(angular, new Vector3d());
@@ -1394,18 +1537,46 @@ public final class BntPhysicsEvents {
                 double slide = Mth.smoothstep(Mth.clamp(
                     ((tread[5] > 0.0 ? tread[4] / tread[5] : 0.0) - SLIP_GRIP) / (SLIP_SLIDE - SLIP_GRIP), 0.0, 1.0));
                 contact.slide = slide;
-                contact.grip *= Mth.lerp(slide, 1.0, slidingGrip);
-                contact.longitudinalCap = Math.min(contact.longitudinalCap, contact.grip);
+                contact.slideScale = Mth.lerp(slide, 1.0, slidingGrip);
             }
         }
 
-        Vector3d deltaVelocity = new Vector3d();
-        Vector3d deltaAngularVelocity = new Vector3d();
+        boolean corner = false;
+        Vector3dc face = null;
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (!contact.hasTraction || !contact.isDriven || !contact.wall && contact.push <= 0.0) {
+                continue;
+            }
+            if (face == null) {
+                face = contact.normal;
+            } else if (face.dot(contact.normal) < CORNER_FACING) {
+                corner = true;
+            }
+        }
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (contact.hasTraction) {
+                bound(contact, rollingResistance, corner);
+            }
+        }
+
+        Vector3d deltaVelocity = new Vector3d(kick.linear);
+        Vector3d deltaAngularVelocity = new Vector3d(kick.angular);
         Vector3d pointVelocity = new Vector3d();
-        double[] change = articulation == null ? null : articulation.rest();
+        double[] change = articulation == null ? null : kick.general != null ? kick.general.clone() : articulation.rest();
 
         for (int iteration = 0; iteration < TRACTION_ITERATIONS; iteration++) {
             for (BntPhysicsEvents.WheelContact contact : contacts) {
+                if (contact.normalInverseMass > 0.0) {
+                    if (change != null) {
+                        solveHold(contact, change);
+                    } else {
+                        solveHold(contact, inverseMass, deltaVelocity, deltaAngularVelocity, pointVelocity);
+                    }
+                    if (contact.wall && contact.hasTraction) {
+                        contact.load = Math.max(0.0, contact.push);
+                        bound(contact, rollingResistance, corner);
+                    }
+                }
                 if (!contact.hasTraction) {
                     continue;
                 }
@@ -1416,6 +1587,63 @@ public final class BntPhysicsEvents {
                 }
             }
         }
+        for (int pass = 0; pass < HOLD_PASSES; pass++) {
+            for (BntPhysicsEvents.WheelContact contact : contacts) {
+                if (contact.normalInverseMass <= 0.0) {
+                    continue;
+                }
+                if (change != null) {
+                    solveHold(contact, change);
+                } else {
+                    solveHold(contact, inverseMass, deltaVelocity, deltaAngularVelocity, pointVelocity);
+                }
+            }
+        }
+    }
+
+    private static void bound(BntPhysicsEvents.WheelContact contact, double rollingResistance, boolean corner) {
+        double full = contact.friction * contact.load;
+        double rolling = (contact.bare ? rollingResistance * BARE_ROLLING_SHARE : rollingResistance) * contact.load;
+        double cap = contact.isDriven
+            ? full * contact.driveGrip
+            : Mth.lerp(contact.brakeStrength, Math.min(rolling, full), full);
+        contact.grip = full * contact.slideScale;
+        contact.longitudinalCap = Math.min(cap, contact.grip);
+        contact.longitudinalLow = -contact.longitudinalCap;
+        contact.longitudinalHigh = contact.longitudinalCap;
+        if (corner && contact.wall && contact.targetSpeed != 0.0) {
+            double overrun = Math.min(contact.longitudinalCap, rollingResistance * contact.load);
+            if (contact.targetSpeed > 0.0) {
+                contact.longitudinalLow = -overrun;
+            } else {
+                contact.longitudinalHigh = overrun;
+            }
+        }
+    }
+
+    private static void solveHold(
+        BntPhysicsEvents.WheelContact contact, double inverseMass,
+        Vector3d deltaVelocity, Vector3d deltaAngularVelocity, Vector3d pointVelocity
+    ) {
+        deltaAngularVelocity.cross(contact.normalLever, pointVelocity).add(deltaVelocity).add(contact.localVelocity);
+        double applied = hold(contact, pointVelocity.dot(contact.normal));
+        deltaVelocity.fma(applied * inverseMass, contact.normal);
+        deltaAngularVelocity.fma(applied, contact.normalResponse);
+    }
+
+    private static void solveHold(BntPhysicsEvents.WheelContact contact, double[] change) {
+        if (contact.normalRow == null || contact.normalGeneral == null) {
+            return;
+        }
+        double applied = hold(contact, BntArticulation.dot(contact.normalRow, change) + contact.localVelocity.dot(contact.normal));
+        BntArticulation.add(change, applied, contact.normalGeneral);
+    }
+
+    private static double hold(BntPhysicsEvents.WheelContact contact, double normalSpeed) {
+        double total = Math.max(contact.push - (normalSpeed + contact.normalBias) / contact.normalInverseMass, 0.0);
+        double applied = total - contact.push;
+        contact.push = total;
+        return applied;
     }
 
     private static double hullSpeed(List<BntPhysicsEvents.WheelContact> contacts) {
@@ -1491,14 +1719,14 @@ public final class BntPhysicsEvents {
         double grip = contact.grip;
         double forward = contact.targetSpeed > DRIVE_EPSILON ? contact.driveCap : contact.longitudinalCap;
         double backward = contact.targetSpeed < -DRIVE_EPSILON ? contact.driveCap : contact.longitudinalCap;
-        forward = Math.min(forward, contact.longitudinalCap);
-        backward = Math.min(backward, contact.longitudinalCap);
+        forward = Math.min(forward, contact.longitudinalHigh);
+        backward = Math.min(backward, -contact.longitudinalLow);
 
         double shared = Math.hypot(longitudinal, lateral);
         double scale = shared > grip ? grip / shared : 1.0;
         double circleLongitudinal = Mth.clamp(longitudinal * scale, -backward, forward);
         double circleLateral = lateral * scale;
-        if (contact.straighten <= 0.0) {
+        if (contact.straighten <= 0.0 || contact.wall) {
             contact.longitudinalImpulse = circleLongitudinal;
             contact.lateralImpulse = circleLateral;
             return;
@@ -1521,15 +1749,17 @@ public final class BntPhysicsEvents {
         double r1 = 0.0;
         double r2 = 0.0;
         int driven = 0;
+        double authority = 0.0;
         boolean left = false;
         boolean right = false;
 
         for (BntPhysicsEvents.WheelContact contact : contacts) {
-            if (!contact.hasTraction || !contact.isDriven || contact.belt && contact.push <= 0.0) {
+            if (!contact.hasTraction || !contact.isDriven || contact.wall || contact.belt && contact.push <= 0.0) {
                 continue;
             }
 
             driven++;
+            authority += contact.driveGrip;
             double side = contact.lever.dot(contact.sideD);
             left |= side < 0.0;
             right |= side > 0.0;
@@ -1564,7 +1794,7 @@ public final class BntPhysicsEvents {
             return 0.0;
         }
 
-        double yawRate = (cofactor02 * r0 + cofactor12 * r1 + cofactor22 * r2) / determinant;
+        double yawRate = (cofactor02 * r0 + cofactor12 * r1 + cofactor22 * r2) / determinant * authority / driven;
         return Double.isFinite(yawRate) ? Mth.clamp(yawRate, -MAX_COMMANDED_YAW_RATE, MAX_COMMANDED_YAW_RATE) : 0.0;
     }
 
@@ -1572,7 +1802,7 @@ public final class BntPhysicsEvents {
                                List<BntPhysicsEvents.WheelContact> nearGround, List<BntPhysicsEvents.WheelContact> solved,
                                int bodies, int freeAxes, double mass) {
         long now = level.getGameTime();
-        if (!BntDebugLog.enabled() || now % 20L != 0L || nearGround.isEmpty() && solved.isEmpty()
+        if (!BntDebug.VEHICLES.on() || now % 20L != 0L || nearGround.isEmpty() && solved.isEmpty()
             || Long.valueOf(now).equals(REPORTED.get(subLevel))) {
             return;
         }
@@ -1612,10 +1842,40 @@ public final class BntPhysicsEvents {
         }
         middle.div(spread.size());
         Vec3 centre = subLevel.logicalPose().transformPosition(new Vec3(middle.x, middle.y, middle.z));
-        BntDebugLog.LOG.info("vehicle at {} centre {} bodies {} free axes {} mass {} wheels {} near ground {} belt contacts {} belt push {} belt lon {} belt lat {} belt depth {} yaw {}{}",
+        BntDebug.VEHICLES.log("vehicle at {} centre {} bodies {} free axes {} mass {} wheels {} near ground {} belt contacts {} belt push {} belt lon {} belt lat {} belt depth {} yaw {}{}",
             String.format("%.1f %.1f %.1f", at.x, at.y, at.z), String.format("%.2f %.2f", centre.x, centre.z), bodies, freeAxes, String.format("%.1f", mass), wheels, nearGround.size(), beltContacts,
             String.format("%.2f", beltPush), String.format("%.2f", beltLongitudinal), String.format("%.2f", beltLateral),
             String.format("%.3f", deepest), String.format("%.2f", yaw), line);
+    }
+
+    private static void reportWalls(Level level, List<BntPhysicsEvents.WheelContact> contacts, double mass) {
+        if (!BntDebug.WALLS.on()) {
+            return;
+        }
+        boolean walls = false;
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            walls |= contact.wall;
+        }
+        if (!walls) {
+            return;
+        }
+        StringBuilder line = new StringBuilder();
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (!contact.hasTraction) {
+                continue;
+            }
+            line.append(String.format(" [%s at %.2f %.2f %.2f n %.2f %.2f %.2f d %.2f %.2f %.2f pen%.3f push%.2f load%.2f grip%.2f cap%.2f drive%.2f lon%.2f lat%.2f vlon%.2f vlat%.2f glon%.2f glat%.2f tgt%.2f str%.2f]",
+                contact.wall ? "WALL" : contact.belt ? "belt" : "wheel",
+                contact.forcePoint.x, contact.forcePoint.y, contact.forcePoint.z,
+                contact.normal.x(), contact.normal.y(), contact.normal.z(),
+                contact.normalD.x(), contact.normalD.y(), contact.normalD.z(),
+                contact.penetration, contact.push, contact.load, contact.grip, contact.longitudinalCap,
+                contact.driveCap == Double.MAX_VALUE ? -1.0 : contact.driveCap,
+                contact.longitudinalImpulse, contact.lateralImpulse,
+                contact.localVelocity.dot(contact.normalD), contact.localVelocity.dot(contact.sideD),
+                contact.goalLongitudinal, contact.goalLateral, contact.targetSpeed, contact.straighten));
+        }
+        BntDebug.WALLS.log("step {} mass {}{}", level.getGameTime(), String.format("%.1f", mass), line);
     }
 
     private static void applyAllBatchedForces(ServerLevel level) {
@@ -1686,12 +1946,13 @@ public final class BntPhysicsEvents {
     }
 
     private static BntPhysicsEvents.TerrainCastResult computeMaxExtensionToTerrain(
-        KineticBlockEntity kbe, Vec3 centre, double radius, double above, double below,
+        KineticBlockEntity kbe, Vec3 centre, Vec3 standing, double radius, double above, double below,
         Vector3dc normalD, Pose3dc pose, SubLevel containingSubLevel, boolean shared
     ) {
         Vec3 sampleAxis = JOMLConversion.toMojang(normalD).normalize();
         long now = kbe.getLevel().getGameTime();
-        double[] castKey = castKey(pose, centre, sampleAxis, radius, above, below);
+        Vec3 stood = pose.transformPosition(standing);
+        double[] castKey = castKey(pose, centre, sampleAxis, radius, above, below, stood);
         if (shared && kbe instanceof KineticBlockEntityPhysicsAccess cached
             && cached.bnt$getTerrainCast() instanceof BntPhysicsEvents.TerrainCast cast
             && cast.matches(now, containingSubLevel, castKey)) {
@@ -1703,12 +1964,14 @@ public final class BntPhysicsEvents {
         Direction minNormal = Direction.UP;
         SubLevel minHitSubLevel = null;
         BlockPos minInteractingBlock = null;
+        boolean minSide = false;
         boolean blocked = false;
 
         double[] offsets = getTerrainSampleOffsets(radius);
         BntPhysicsEvents.GroundHit[] hits = new BntPhysicsEvents.GroundHit[offsets.length];
         for (int sample = 0; sample < offsets.length; sample++) {
-            BntPhysicsEvents.GroundHit hit = castGround(kbe, centre, sampleAxis, offsets[sample], radius, maxCastHeight, above, below, pose, containingSubLevel);
+            BntPhysicsEvents.GroundHit hit = castGround(kbe, centre, stood, sampleAxis, offsets[sample], radius, maxCastHeight, above, below,
+                pose, containingSubLevel);
             if (hit == BLOCKED_GROUND) {
                 blocked = true;
                 hit = null;
@@ -1735,7 +1998,8 @@ public final class BntPhysicsEvents {
             double offTop = firstY > secondY ? offsets[sample + 1] : offsets[sample];
             for (int step = 0; step < EDGE_STEPS; step++) {
                 double half = (onTop + offTop) * 0.5;
-                BntPhysicsEvents.GroundHit probe = castGround(kbe, centre, sampleAxis, half, radius, maxCastHeight, above, below, pose, containingSubLevel);
+                BntPhysicsEvents.GroundHit probe = castGround(kbe, centre, stood, sampleAxis, half, radius, maxCastHeight, above, below,
+                    pose, containingSubLevel);
                 if (probe != null && probe != BLOCKED_GROUND && probe.y() >= top.y() - EDGE_RISE * 0.5) {
                     onTop = half;
                 } else {
@@ -1759,6 +2023,7 @@ public final class BntPhysicsEvents {
                 minNormal = hit.face();
                 minHitSubLevel = hit.subLevel();
                 minInteractingBlock = hit.block();
+                minSide = hit.side();
             }
         }
 
@@ -1771,31 +2036,34 @@ public final class BntPhysicsEvents {
         }
 
         BntPhysicsEvents.TerrainCastResult result =
-            new BntPhysicsEvents.TerrainCastResult(minExtension, minNormal, minHitSubLevel, minInteractingBlock);
+            new BntPhysicsEvents.TerrainCastResult(minExtension, minNormal, minHitSubLevel, minInteractingBlock, minSide);
         if (shared && kbe instanceof KineticBlockEntityPhysicsAccess access) {
             access.bnt$setTerrainCast(new BntPhysicsEvents.TerrainCast(now, containingSubLevel, castKey, result));
         }
         return result;
     }
 
-    private static double[] castKey(Pose3dc pose, Vec3 centre, Vec3 sampleAxis, double radius, double above, double below) {
+    private static double[] castKey(
+        Pose3dc pose, Vec3 centre, Vec3 sampleAxis, double radius, double above, double below, Vec3 standing
+    ) {
         Vec3 origin = pose.transformPosition(centre);
         Vec3 along = pose.transformPosition(centre.add(sampleAxis));
         Vec3 up = pose.transformPosition(centre.add(0.0, 1.0, 0.0));
         return new double[]{
             centre.x, centre.y, centre.z, origin.x, origin.y, origin.z, along.x, along.y, along.z, up.x, up.y, up.z,
-            radius, above, below
+            radius, above, below, standing.x, standing.y, standing.z
         };
     }
 
-    private record GroundHit(double y, Direction face, @Nullable SubLevel subLevel, @Nullable BlockPos block) {
+    private record GroundHit(double y, Direction face, @Nullable SubLevel subLevel, @Nullable BlockPos block, boolean side) {
     }
 
-    private static final BntPhysicsEvents.GroundHit BLOCKED_GROUND = new BntPhysicsEvents.GroundHit(Double.NaN, Direction.UP, null, null);
+    private static final BntPhysicsEvents.GroundHit BLOCKED_GROUND =
+        new BntPhysicsEvents.GroundHit(Double.NaN, Direction.UP, null, null, false);
 
     @Nullable
     private static BntPhysicsEvents.GroundHit castGround(
-        KineticBlockEntity kbe, Vec3 centre, Vec3 sampleAxis, double sampleOffset, double radius, double maxCastHeight,
+        KineticBlockEntity kbe, Vec3 centre, Vec3 standing, Vec3 sampleAxis, double sampleOffset, double radius, double maxCastHeight,
         double above, double below, Pose3dc pose, SubLevel containingSubLevel
     ) {
         Vec3 localPosO = centre.add(sampleAxis.scale(sampleOffset));
@@ -1846,8 +2114,14 @@ public final class BntPhysicsEvents {
                 if (hitSubLevel != null) {
                     hitSubLevel.logicalPose().transformNormal(hitNormal);
                 }
+                Vec3 worldHit = pose.transformPosition(localHitPos);
                 if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
-                    return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos());
+                    if (worldHit.y < standing.y) {
+                        return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), false);
+                    }
+                } else if (hitNormal.dot(pose.transformNormal(new Vector3d(0.0, 1.0, 0.0))) >= 0.5
+                    && hitNormal.dot(standing.x - worldHit.x, standing.y - worldHit.y, standing.z - worldHit.z) > 0.0) {
+                    return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), true);
                 }
                 if (hitSubLevel == null || ignoredSubLevels.contains(hitSubLevel)) {
                     return null;
@@ -1941,10 +2215,20 @@ public final class BntPhysicsEvents {
         double driveGrip = 1.0;
         double straighten;
         double longitudinalCap;
+        double longitudinalLow;
+        double longitudinalHigh;
         double longitudinalInverseMass;
         double lateralInverseMass;
         Vector3d longitudinalResponse;
         Vector3d lateralResponse;
+        Vector3d normalLever;
+        Vector3d normalResponse;
+        double normalInverseMass;
+        double normalBias;
+        double[] normalRow;
+        double[] normalGeneral;
+        double friction;
+        double slideScale = 1.0;
         double[] longitudinalRow;
         double[] longitudinalGeneral;
         double[] lateralRow;
@@ -1958,11 +2242,19 @@ public final class BntPhysicsEvents {
         boolean bare;
         boolean loaded;
         boolean belt;
+        boolean wall;
         boolean arm;
 
         Vector3d ownPoint() {
             return this.ownPoint != null ? this.ownPoint : this.forcePoint;
         }
+    }
+
+    private static final class Kick {
+        final Vector3d linear = new Vector3d();
+        final Vector3d angular = new Vector3d();
+        @Nullable
+        double[] general;
     }
 
     private static class TerrainCastResult {
@@ -1972,12 +2264,16 @@ public final class BntPhysicsEvents {
         final SubLevel subLevel;
         @Nullable
         final BlockPos minInteractingBlock;
+        final boolean side;
 
-        TerrainCastResult(double maxExtension, Direction normal, @Nullable SubLevel subLevel, @Nullable BlockPos minInteractingBlock) {
+        TerrainCastResult(
+            double maxExtension, Direction normal, @Nullable SubLevel subLevel, @Nullable BlockPos minInteractingBlock, boolean side
+        ) {
             this.maxExtension = maxExtension;
             this.normal = normal;
             this.subLevel = subLevel;
             this.minInteractingBlock = minInteractingBlock;
+            this.side = side;
         }
     }
 

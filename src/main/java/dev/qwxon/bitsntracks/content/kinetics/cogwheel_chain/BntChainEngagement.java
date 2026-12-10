@@ -9,6 +9,7 @@ import com.simibubi.create.content.kinetics.KineticNetwork;
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
@@ -18,7 +19,6 @@ import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.mixin.accessor.RotationPropagatorAccessor;
-import dev.qwxon.bitsntracks.physics.BntDebugLog;
 import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
@@ -229,9 +229,9 @@ public final class BntChainEngagement {
         boolean[] fresh = engagement(solved, nodes.size());
         for (int i = 0; i < kept.length; i++) {
             if (kept[i] && fresh[i] && layout.sides()[i] != solved.sides()[i]) {
-                if (BntDebugLog.enabled()) {
-                    BntDebugLog.LOG.info("{} chain {} dropped its saved belt {} for {}", BntDebugLog.side(level), controllerPos,
-                        BntDebugLog.layout(nodes, layout), BntDebugLog.layout(nodes, solved));
+                if (BntDebug.BELTS.on()) {
+                    BntDebug.BELTS.log("{} chain {} dropped its saved belt {} for {}", BntDebug.side(level), controllerPos,
+                        BntChainGeometry.describe(nodes, layout), BntChainGeometry.describe(nodes, solved));
                 }
                 return false;
             }
@@ -446,9 +446,7 @@ public final class BntChainEngagement {
         BlockPos at = start.source;
         for (int step = 0; step < MAX_SOURCE_WALK; step++) {
             if (!walked.add(at)) {
-                if (BntDebugLog.enabled()) {
-                    BntDebugLog.LOG.info("stopped a loop of cogwheels driving each other with nothing generating {}", walked);
-                }
+                BntDebug.KINETICS.log("stopped a loop of cogwheels driving each other with nothing generating {}", walked);
                 restore(level, detach(level, walked));
                 return true;
             }

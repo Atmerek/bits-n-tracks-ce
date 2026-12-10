@@ -243,13 +243,20 @@
     "bits_n_tracks.configuration.aeronauticsCreativeTab": "In the Aeronautics Creative Tab",
     "bits_n_tracks.configuration.teamHeads": "Team Heads",
 
+    "bits_n_tracks.configuration.debug": "Debug",
+    "bits_n_tracks.configuration.debugLogging": "Debug Logging",
+    "bits_n_tracks.configuration.debugVehicles": "Vehicles",
+    "bits_n_tracks.configuration.debugWalls": "Walls and Ceilings",
+    "bits_n_tracks.configuration.debugBelts": "Track Layout",
+    "bits_n_tracks.configuration.debugKinetics": "Rotation Repairs",
+    "bits_n_tracks.configuration.debugDriving": "Driving Distance",
+
     "bits_n_tracks.configuration.client": "Client",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Disable Flywheel Rendering",
     "bits_n_tracks.configuration.flywheelRendering": "Flywheel Tracks and Cogs",
     "bits_n_tracks.configuration.trackUpdateRate": "Track Update Rate",
     "bits_n_tracks.configuration.animationDistance": "Animation Distance",
 
-    "bits_n_tracks.configuration.debugLogging": "Debug Logging",
     "bits_n_tracks.configuration.suspension": "Suspension",
     "bits_n_tracks.configuration.suspensionSmoothing": "Suspension Smoothing",
     "bits_n_tracks.configuration.impulseScale": "Impulse Scale",

@@ -20,7 +20,6 @@ public final class BntPhysicsTuning {
     public static final double WHEEL_DAMPING = 0.3;
     public static final double BELT_SUPPORT = 0.6;
 
-    private static final BooleanValue DEBUG_LOGGING;
     private static final DoubleValue SUSPENSION_SMOOTHING;
     private static final DoubleValue IMPULSE_SCALE;
     private static final DoubleValue BUMP_STOP_SCALE;
@@ -73,10 +72,6 @@ public final class BntPhysicsTuning {
     static {
         Builder builder = new Builder();
 
-        DEBUG_LOGGING = builder
-            .comment("Write belt layout changes, kinetic repairs and a once a second wheel summary for every vehicle to the log. Use it to diagnose a track that wraps its cogwheels wrongly or throws its vehicle.")
-            .define("debugLogging", false);
-
         builder.comment("Suspension response. Forces are sized per contact point: each cogwheel takes a share of the vehicle mass, so a long track does not apply the whole vehicle's suspension force once per wheel. Stiffness, damping, travel and spring strength are set on each cogwheel with the Suspension Tool.")
             .push("suspension");
         SUSPENSION_SMOOTHING = builder
@@ -107,7 +102,7 @@ public final class BntPhysicsTuning {
             .comment("How hard a driven track can push for each point of stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight (see weightStressImpact), the same stress impact Create charges per rpm. The push does not change with speed, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
             .defineInRange("trackDriveForce", 8.0, 0.0, 10000.0);
         BARE_DRIVE_GRIP = builder
-            .comment("Share of its grip a powered cogwheel without a track can use to drive, so wheels on bare cogwheels push only weakly and tracks do the real work. Sideways grip and braking are not affected. 0 lets bare cogwheels only roll.")
+            .comment("Share of its grip a powered cogwheel without a track can use to drive, so wheels on bare cogwheels push only weakly and tracks do the real work. Turning by running bare cogwheels at different speeds is weakened by the same share. Holding against a sideways slide and braking are not affected. 0 lets bare cogwheels only roll.")
             .defineInRange("bareDriveGrip", 0.15, 0.0, 1.0);
         WATER_SPEED = builder
             .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. A track that also touches the bottom or the shore drives as on land and only paddles while it is slower than that, so it can climb out but is never held back. 0 turns paddling off.")
@@ -116,7 +111,7 @@ public final class BntPhysicsTuning {
             .comment("How hard a paddling track can push for each square block of belt underside in the water. The push is still limited by the track's stress impact, like on land.")
             .defineInRange("waterGrip", 80.0, 0.0, 10000.0);
         MAX_TURN_RATE = builder
-            .comment("Fastest a tracked vehicle turns, in degrees per second, however different its track speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
+            .comment("Fastest a vehicle turns by running its tracks or bare cogwheels at different speeds, in degrees per second, however different their speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
             .defineInRange("maxTurnRate", 120.0, 1.0, 3600.0);
         builder.pop();
 
@@ -137,7 +132,7 @@ public final class BntPhysicsTuning {
             .comment("How much of the turn the drive asks for the tracks may scrub through. At 0 they resist that turn as hard as any other sideways slide, which is what stops a vehicle from turning in place. At 1 the vehicle turns at exactly the rate its two track speeds work out to, which is quicker than a real tracked vehicle manages, since real tracks slip. Either way the vehicle stops turning as soon as the track speeds match again.")
             .defineInRange("pivotScrub", 0.7, 0.0, 1.0);
         ROLLING_RESISTANCE = builder
-            .comment("Drag of a track that is not driven, as a share of the weight resting on it. A redstone brake raises it toward the track's full grip.")
+            .comment("Drag of a track that is not driven, as a share of the weight resting on it. Cogwheels without a track roll with a third of it. A redstone brake raises it toward the track's full grip.")
             .defineInRange("trackRollingResistance", 0.09, 0.0, 1.0);
         builder.pop();
 
@@ -209,10 +204,6 @@ public final class BntPhysicsTuning {
         builder.pop();
 
         SPEC = builder.build();
-    }
-
-    public static boolean isDebugLogging() {
-        return DEBUG_LOGGING.get();
     }
 
     public static boolean isBeltCollisionEnabled() {

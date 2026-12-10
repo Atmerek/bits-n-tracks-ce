@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.physics;
 
 import com.mojang.serialization.Codec;
 import dev.qwxon.bitsntracks.BitsNTracks;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
@@ -57,8 +58,8 @@ public final class BntDrivingDistance {
         if (mud != null && player.level().getGameTime() - mud <= FRESH) {
             BitsNTracksAdvancements.MUD_SEASON.award(player);
         }
-        if (BntDebugLog.enabled() && player.tickCount % (INTERVAL * 10) == 0) {
-            BntDebugLog.LOG.info("Driving {}: on a sub-level {}, tracks driving it {} ticks ago, {} blocks so far", player.getScoreboardName(),
+        if (player.tickCount % (INTERVAL * 10) == 0) {
+            BntDebug.DRIVING.log("{}: on a sub-level {}, tracks driving it {} ticks ago, {} blocks so far", player.getScoreboardName(),
                 subLevel != null, moved == null ? "never" : player.level().getGameTime() - moved, Math.round(player.getData(DRIVEN)));
         }
         if (moved == null || player.level().getGameTime() - moved > FRESH) {
