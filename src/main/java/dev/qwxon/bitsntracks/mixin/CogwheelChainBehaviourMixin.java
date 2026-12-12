@@ -5,6 +5,7 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.CogwheelChain;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
+import dev.qwxon.bitsntracks.access.BntChainRenderAccess;
 import dev.qwxon.bitsntracks.access.TrackModelBehaviourAccess;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.BntVisualized;
@@ -34,9 +35,39 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     value = {CogwheelChainBehaviour.class},
     remap = false
 )
-public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviourAccess {
+public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviourAccess, BntChainRenderAccess {
     @Unique
     private boolean bnt$controlsChain;
+
+    @Unique
+    private volatile int bnt$renderDecision = -1;
+
+    @Unique
+    private volatile boolean bnt$renderRefreshQueued;
+
+    @Override
+    public int bnt$renderDecision() {
+        return this.bnt$renderDecision;
+    }
+
+    @Override
+    public void bnt$setRenderDecision(int decision) {
+        this.bnt$renderDecision = decision;
+    }
+
+    @Override
+    public boolean bnt$queueRenderRefresh() {
+        if (this.bnt$renderRefreshQueued) {
+            return false;
+        }
+        this.bnt$renderRefreshQueued = true;
+        return true;
+    }
+
+    @Override
+    public void bnt$renderRefreshDone() {
+        this.bnt$renderRefreshQueued = false;
+    }
 
     @Override
     public boolean bnt$isTrackModel() {
@@ -193,27 +224,6 @@ public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviour
         Level level = be == null ? null : be.getLevel();
         if (appeared && clientPacket && level != null && level.isClientSide && !BntVisualized.ownType(be)) {
             level.sendBlockUpdated(be.getBlockPos(), be.getBlockState(), be.getBlockState(), Block.UPDATE_CLIENTS);
-        }
-    }
-
-    @Inject(
-        method = {"rendersWhenVisualizationAvailable"},
-        at = {@At("HEAD")},
-        cancellable = true
-    )
-    private void bnt$forceDynamicRenderer(CallbackInfoReturnable<Boolean> cir) {
-        CogwheelChainBehaviour self = (CogwheelChainBehaviour)(Object)this;
-        BlockEntity be = self.getBlockEntity();
-        if (BntVisualized.ownType(be)) {
-            cir.setReturnValue(!BntVisualized.drawn(be));
-            return;
-        }
-        if (this.bnt$isTrackModel()) {
-            cir.setReturnValue(true);
-            return;
-        }
-        if (self.getControlledChain() != null && BntCogwheels.shouldForceDynamicRenderer(self)) {
-            cir.setReturnValue(true);
         }
     }
 }

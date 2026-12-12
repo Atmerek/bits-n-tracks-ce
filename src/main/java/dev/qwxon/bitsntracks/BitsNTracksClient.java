@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks;
 
 import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
+import dev.qwxon.bitsntracks.client.BntChainRenderDecisions;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntSimulatedTab;
 import dev.qwxon.bitsntracks.client.BntBrakeSmokeParticle;
@@ -72,6 +73,7 @@ public class BitsNTracksClient {
         NeoForge.EVENT_BUS.addListener(EventPriority.LOW, BntBeltClick::showGrouserCost);
         NeoForge.EVENT_BUS.addListener(BntShaderHand::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(BntFlywheel::onRenderFrame);
+        NeoForge.EVENT_BUS.addListener(BntChainRenderDecisions::onRenderFrame);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {

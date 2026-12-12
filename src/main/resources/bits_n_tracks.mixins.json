@@ -38,6 +38,7 @@
         "CogwheelChainPlacementInteractionMixin",
         "CogwheelChainBehaviourRendererMixin",
         "CogwheelChainBehaviourVisualMixin",
+        "CogwheelChainBehaviourRenderDecisionMixin",
         "CogwheelChainInteractionHandlerMixin",
         "CogwheelChainPartialEditInteractionHandlerMixin",
         "ChainDriveShapeHelperMixin",

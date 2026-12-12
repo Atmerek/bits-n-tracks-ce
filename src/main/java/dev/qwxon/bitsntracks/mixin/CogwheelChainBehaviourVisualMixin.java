@@ -3,8 +3,7 @@ package dev.qwxon.bitsntracks.mixin;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviourVisual;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.CogwheelChain;
-import dev.qwxon.bitsntracks.access.TrackModelBehaviourAccess;
-import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.client.BntChainRenderDecisions;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -52,13 +51,12 @@ public abstract class CogwheelChainBehaviourVisualMixin {
 
     @Unique
     private boolean bnt$shouldHide() {
-        if (this.cogwheelChainBehaviour instanceof TrackModelBehaviourAccess access && access.bnt$isTrackModel()) {
+        int decision = BntChainRenderDecisions.of(this.cogwheelChainBehaviour);
+        if ((decision & BntChainRenderDecisions.TRACK_MODEL) != 0) {
             return true;
-        } else {
-            CogwheelChain chain = this.cogwheelChainBehaviour.getControlledChain();
-            return chain != null && chain.getChainType() == BntCogwheelChainTypes.INDUSTRIAL_BELT_CHAIN.get()
-                ? true
-                : BntCogwheels.shouldForceDynamicRenderer(this.cogwheelChainBehaviour);
         }
+        CogwheelChain chain = this.cogwheelChainBehaviour.getControlledChain();
+        return chain != null && chain.getChainType() == BntCogwheelChainTypes.INDUSTRIAL_BELT_CHAIN.get()
+            || (decision & BntChainRenderDecisions.FORCE_DYNAMIC) != 0;
     }
 }
