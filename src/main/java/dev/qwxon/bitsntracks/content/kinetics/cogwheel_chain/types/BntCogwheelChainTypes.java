@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.BitsNTracks;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
@@ -50,6 +51,9 @@ public class BntCogwheelChainTypes {
     public static String refusal(CogwheelChainType type, BlockGetter level, BlockPos pos, BlockState state) {
         if (partnerCarriesChain(level, pos)) {
             return "chain_on_wide_partner";
+        }
+        if (BntTires.wrapped(level, pos)) {
+            return "chain_on_tire";
         }
         boolean own = BntCogwheels.isOwnCogwheel(state);
         if (isOwn(type)) {

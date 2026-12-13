@@ -9,17 +9,22 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.content.kinetics.simpleRelays.CogWheelBlock;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
+import dev.qwxon.bitsntracks.interaction.BntTirePayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -67,6 +72,9 @@ public abstract class CogwheelChainPlacementInteractionMixin {
             player.displayClientMessage(new ChainInteractionFailedException(refused).getComponent(), true);
             return;
         }
+        if (bnt$wrapsTire(level, hitPos, targetedState, heldChainType, chainItemInHand, player)) {
+            return;
+        }
 
         BntCogwheels.setPlacementLevel(level);
 
@@ -75,5 +83,26 @@ public abstract class CogwheelChainPlacementInteractionMixin {
         } finally {
             BntCogwheels.setPlacementLevel(null);
         }
+    }
+
+    @Unique
+    private static boolean bnt$wrapsTire(
+        ClientLevel level, BlockPos hitPos, BlockState targetedState, CogwheelChainType type, ItemStack chainItemInHand, LocalPlayer player
+    ) {
+        PlacingCogwheelChain chain = currentBuildingChain;
+        if (chain == null || chain.getSize() != 1 || !chain.getLastNode().pos().equals(hitPos)
+            || !level.dimension().equals(CogwheelChainPlacementInteraction.getCurrentChainLevel()) || !BntCogwheels.isOwnCogwheel(targetedState)) {
+            return false;
+        }
+        CogwheelChainPlacementInteraction.clearPlacingChain();
+        String refused = BntTires.refusal(level, hitPos, type);
+        if (refused != null) {
+            player.displayClientMessage(new ChainInteractionFailedException(refused).getComponent(), true);
+            return true;
+        }
+        boolean offhand = chainItemInHand != player.getMainHandItem();
+        PacketDistributor.sendToServer(new BntTirePayload(hitPos, offhand));
+        player.swing(offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        return true;
     }
 }

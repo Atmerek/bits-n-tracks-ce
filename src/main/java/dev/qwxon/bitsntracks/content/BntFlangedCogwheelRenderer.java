@@ -7,6 +7,7 @@ import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
 import dev.qwxon.bitsntracks.client.BntSqueezedModel;
 import dev.qwxon.bitsntracks.client.BntSuspensionPlacement;
+import dev.qwxon.bitsntracks.client.BntTireMesh;
 import dev.qwxon.bitsntracks.content.suspension.BntBogieRenderer;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionPieceRenderer;
@@ -14,6 +15,9 @@ import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -56,6 +60,13 @@ public class BntFlangedCogwheelRenderer extends KineticBlockEntityRenderer<BntFl
             Vec3 translation = BntCogwheels.getModelTranslation(be, partialTicks);
             ms.translate(translation.x, translation.y, translation.z);
             renderRotatingBuffer(be, model, ms, buffer.getBuffer(this.getRenderType(be, renderState)), light);
+            BntTireMesh.Key tire = BntTireMesh.key(be);
+            if (tire != null) {
+                Axis axis = tire.axis();
+                float angle = getAngleForBe(be, be.getBlockPos(), axis);
+                ms.rotateAround(com.mojang.math.Axis.of(Direction.get(AxisDirection.POSITIVE, axis).step()).rotation(angle), 0.5F, 0.5F, 0.5F);
+                BntTireMesh.render(tire, ms.last(), buffer, light);
+            }
             ms.popPose();
         }
         if (!BntFlangedCogwheelBlock.physics(be.getBlockState())) {

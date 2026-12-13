@@ -58,7 +58,11 @@ public final class BntGrousers {
     }
 
     public static int cost(Level level, BlockPos controllerPos) {
-        return Math.max(1, Mth.ceil(BntBeltLinks.fitLength(level, controllerPos) / BLOCKS_PER_GROUSER));
+        return cost(BntBeltLinks.fitLength(level, controllerPos));
+    }
+
+    public static int cost(double length) {
+        return Math.max(1, Mth.ceil(length / BLOCKS_PER_GROUSER));
     }
 
     public static double spacing() {

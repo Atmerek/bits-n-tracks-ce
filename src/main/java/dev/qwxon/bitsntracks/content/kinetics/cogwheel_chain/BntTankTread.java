@@ -279,6 +279,14 @@ public final class BntTankTread {
             true, frameTopOutward);
     }
 
+    public static void emitGrouser(Target target, List<Vec3> source, List<Vec3> destination, int quarters, boolean frameTopOutward) {
+        if (source.size() != 4 || destination.size() != 4) {
+            return;
+        }
+        Segment segment = new Segment(target, source, destination, frameTopOutward ? 1.0 : -1.0, 0.0);
+        placeRigid(segment, 0.0, 1.0, 0.0, 1.0, 0.5, grouserParts(quarters));
+    }
+
     private static void emit(
         Target target, List<Vec3> source, List<Vec3> destination, double start, double span, Part[] parts, double cell,
         int repeats, double spacing, double shift, boolean rigid, boolean frameTopOutward

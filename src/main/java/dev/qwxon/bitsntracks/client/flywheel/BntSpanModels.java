@@ -9,6 +9,7 @@ import dev.engine_room.flywheel.lib.material.Materials;
 import dev.engine_room.flywheel.lib.material.SimpleMaterial;
 import dev.engine_room.flywheel.lib.model.QuadMesh;
 import dev.engine_room.flywheel.lib.model.SingleMeshModel;
+import dev.qwxon.bitsntracks.client.BntTireMesh;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltFaces;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTankTread;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackSink;
@@ -30,12 +31,23 @@ final class BntSpanModels {
     private static final Map<Key, Model> MODELS = new ConcurrentHashMap<>();
     private static final Map<Sheet, Model> SHEETS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, Material> MATERIALS = new ConcurrentHashMap<>();
+    private static final Map<Tire, Model> TIRES = new ConcurrentHashMap<>();
 
     private BntSpanModels() {
     }
 
     static Model span(ResourceLocation texture, Object shape) {
         return MODELS.computeIfAbsent(new Key(texture, shape), BntSpanModels::build);
+    }
+
+    static Model tire(BntTireMesh.Key key, boolean grousers) {
+        return TIRES.computeIfAbsent(new Tire(key, grousers), tire -> {
+            BntTireMesh.Baked baked = BntTireMesh.baked(tire.key());
+            ResourceLocation texture = tire.grousers() ? BntTankTread.grouserTexture() : tire.key().texture();
+            Vector4fc bounds = new Vector4f(0.5F, 0.5F, 0.5F, baked.reach() + 1.0F);
+            return new SingleMeshModel(new SpanMesh(tire.grousers() ? baked.grousers() : baked.belt(), bounds),
+                MATERIALS.computeIfAbsent(texture, BntSpanModels::material));
+        });
     }
 
     static Model box(ResourceLocation texture, float[][] uv, boolean mirrored) {
@@ -52,7 +64,7 @@ final class BntSpanModels {
         } else if (key.shape() instanceof Box box) {
             BntTankTread.unitBox(box.uv().faces(), box.mirrored(), mesh);
         }
-        return new SingleMeshModel(new SpanMesh(mesh.data.toFloatArray()), MATERIALS.computeIfAbsent(key.texture(), BntSpanModels::material));
+        return new SingleMeshModel(new SpanMesh(mesh.data.toFloatArray(), BOUNDS), MATERIALS.computeIfAbsent(key.texture(), BntSpanModels::material));
     }
 
     private static Material material(ResourceLocation texture) {
@@ -65,6 +77,9 @@ final class BntSpanModels {
     }
 
     private record Key(ResourceLocation texture, Object shape) {
+    }
+
+    private record Tire(BntTireMesh.Key key, boolean grousers) {
     }
 
     private record Sheet(ResourceLocation texture, float[][] uv, boolean mirrored) {
@@ -101,7 +116,7 @@ final class BntSpanModels {
         }
     }
 
-    private record SpanMesh(float[] data) implements QuadMesh {
+    private record SpanMesh(float[] data, Vector4fc bounds) implements QuadMesh {
         @Override
         public int vertexCount() {
             return data.length / 8;
@@ -130,7 +145,7 @@ final class BntSpanModels {
 
         @Override
         public Vector4fc boundingSphere() {
-            return BOUNDS;
+            return bounds;
         }
     }
 }

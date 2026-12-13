@@ -1,6 +1,7 @@
 package dev.qwxon.bitsntracks.content;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
+import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.simpleRelays.SimpleKineticBlockEntity;
@@ -37,10 +38,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -48,6 +53,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 
 public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity implements KineticBlockEntityPhysicsAccess, TransformableBlockEntity {
     private static final float RPM_PER_RADIAN_TICK = 190.9859F;
@@ -67,6 +73,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private int beltLinks = BntBeltLinks.UNSET;
     private double beltFit;
     private int grousers;
+    private Item tire = Items.AIR;
+    private Item tireTypeOf = Items.AIR;
+    private CogwheelChainType tireType;
     private boolean trackStraight;
     private boolean trackFitIgnored;
     private boolean trackRolls;
@@ -258,6 +267,32 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.trackRolls = rolls;
     }
 
+    @Nullable
+    public Item tire() {
+        return this.tire == Items.AIR ? null : this.tire;
+    }
+
+    @Nullable
+    public CogwheelChainType tireType() {
+        if (this.tire == Items.AIR) {
+            return null;
+        }
+        if (this.tireTypeOf != this.tire) {
+            this.tireTypeOf = this.tire;
+            this.tireType = CogwheelChainType.COGWHEEL_TYPE_BY_ITEM.get(this.tire);
+        }
+        return this.tireType;
+    }
+
+    public void setTire(@Nullable Item item) {
+        this.tire = item == null ? Items.AIR : item;
+        this.trackRolls = item != null;
+        if (item == null) {
+            this.grousers = 0;
+        }
+        BntTrackPlane.invalidate();
+    }
+
     public void aimWeightStress(double target, long gameTime) {
         this.weightStressTarget = target;
         this.weightStressAimed = gameTime;
@@ -367,6 +402,8 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.beltLinks = tag.getInt("BntBeltLinks");
         this.beltFit = tag.getDouble("BntBeltFit");
         this.grousers = Math.max(0, tag.getInt("BntGrousers"));
+        ResourceLocation tireId = tag.contains("BntTire") ? ResourceLocation.tryParse(tag.getString("BntTire")) : null;
+        this.tire = tireId == null ? Items.AIR : BuiltInRegistries.ITEM.get(tireId);
         this.trackStraight = tag.getBoolean("BntTrackStraight");
         this.trackFitIgnored = tag.getBoolean("BntTrackFitIgnored");
         this.trackRolls = tag.getBoolean("BntTrackRolls");
@@ -445,6 +482,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         if (this.grousers > 0) {
             tag.putInt("BntGrousers", this.grousers);
         }
+        if (this.tire != Items.AIR) {
+            tag.putString("BntTire", BuiltInRegistries.ITEM.getKey(this.tire).toString());
+        }
         if (this.trackStraight) {
             tag.putBoolean("BntTrackStraight", true);
         }
@@ -489,7 +529,11 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     @Override
     public ItemRequirement getRequiredItems(BlockState state) {
         ItemRequirement requirement = super.getRequiredItems(state);
-        if (this.grousers > 0 && this.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour chain && chain.isController()) {
+        boolean wrapped = this.tire != Items.AIR;
+        if (wrapped) {
+            requirement = requirement.union(new ItemRequirement(ItemUseType.CONSUME, this.tire));
+        }
+        if (this.grousers > 0 && (wrapped || this.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour chain && chain.isController())) {
             requirement = requirement.union(new ItemRequirement(ItemUseType.CONSUME, new ItemStack(BitsNTracksItems.GROUSER.get(), this.grousers)));
         }
         return BntFlangedCogwheelBlock.physics(state) && this.suspensionSide != 0

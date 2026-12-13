@@ -367,7 +367,7 @@ public final class BntToolHud {
                 } else {
                     rows.add(none("cogwheel"));
                 }
-                if (aimed != null && BntTrackPlane.onTrack(level, aimed)) {
+                if (aimed != null && BntTrackRoll.applies(level, aimed)) {
                     rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.unpowered"), Component.translatable(BntTrackRoll.rolls(level, aimed)
                         ? "bits_n_tracks.tool_panel.unpowered.rolls"
                         : "bits_n_tracks.tool_panel.unpowered.holds"), TEXT, false));

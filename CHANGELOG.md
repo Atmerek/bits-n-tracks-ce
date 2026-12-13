@@ -2,6 +2,10 @@
 
 ## 3.2.0
 
+### Added
+
+- Tires: right-click a physics cogwheel twice with Create's belt or the Industrial Belt to wrap it in a tire that grips and pulls like a track. Tires roll freely while unpowered, take grousers, and come off with a Wrench.
+
 ### Changed
 
 - Tracks touch walls and ceilings along their whole loop, so the top run pushes against a low ceiling and drives along it, and a vehicle on its back or side rests on its tracks instead of sinking into the ground.

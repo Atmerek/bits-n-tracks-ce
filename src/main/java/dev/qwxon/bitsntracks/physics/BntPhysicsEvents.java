@@ -12,6 +12,7 @@ import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.ryanhcode.sable.Sable;
@@ -453,17 +454,19 @@ public final class BntPhysicsEvents {
             }
         }
         for (BntFlangedCogwheelBlockEntity cogwheel : bare) {
-            double scale = CogwheelSize.of(cogwheel.getBlockState().getBlock()).rollingRadius() / CHARGE_RADIUS;
-            cogwheel.aimWeightStress(perTrack * scale, now);
+            Block block = cogwheel.getBlockState().getBlock();
+            double radius = BntTires.wrapped(level, cogwheel.getBlockPos()) ? BntTires.radius(block) : CogwheelSize.of(block).rollingRadius();
+            cogwheel.aimWeightStress(perTrack * radius / CHARGE_RADIUS, now);
         }
     }
 
     private static boolean drivesBare(KineticBlockEntity wheel) {
-        if (wheel.getSpeed() == 0.0F && !wheel.hasSource() || BntPhysicsTuning.getBareDriveGrip() <= 0.0) {
+        if (wheel.getSpeed() == 0.0F && !wheel.hasSource()) {
             return false;
         }
         CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
-        return behaviour == null || !behaviour.isPartOfChain();
+        return (behaviour == null || !behaviour.isPartOfChain())
+            && (BntPhysicsTuning.getBareDriveGrip() > 0.0 || BntTires.wrapped(wheel.getLevel(), wheel.getBlockPos()));
     }
 
     private static double climbRate(KineticBlockEntity wheel, BntPhysicsEvents.WheelContact contact, long step, double timeStep) {
@@ -616,7 +619,9 @@ public final class BntPhysicsEvents {
             Vector3d velocity = Sable.HELPER.getVelocity(level, new Vector3d(localPos.x, localPos.y, localPos.z));
             Vector3d localVelocity = pose.transformNormalInverse(new Vector3d(velocity)).div(20.0);
             double translation = localVelocity.dot(getTravelDirection(axis));
-            double wheelRadius = CogwheelSizeHelper.getChainRadius(state.getBlock());
+            double wheelRadius = BntTires.wrapped(level, kbe.getBlockPos())
+                ? BntTires.radius(state.getBlock())
+                : CogwheelSizeHelper.getChainRadius(state.getBlock());
             double angularVelocity = translation / wheelRadius;
             if (axis == Axis.Z) {
                 angularVelocity = -angularVelocity;
@@ -658,9 +663,10 @@ public final class BntPhysicsEvents {
         Vec3i sideVec = Direction.get(AxisDirection.POSITIVE, axis).getNormal();
         Vector3d sideWorld = pose.transformNormal(new Vector3d(sideVec.getX(), sideVec.getY(), sideVec.getZ()));
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(kbe);
-        boolean driven = isInTrack(kbe) && track.getSpeed() != 0.0F;
+        boolean tire = !isInTrack(kbe) && BntTires.wrapped(level, kbe.getBlockPos());
+        boolean driven = (tire || isInTrack(kbe)) && track.getSpeed() != 0.0F;
         double speed = driven
-            ? surfaceSpeed(CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed())
+            ? surfaceSpeed(tire ? BntTires.radius(state.getBlock()) : CogwheelSizeHelper.getChainRadius(state.getBlock()), track.getSpeed())
             : 0.0;
         return new Drive(
             new Vec3(travelWorld.x, travelWorld.y, travelWorld.z), new Vec3(sideWorld.x, sideWorld.y, sideWorld.z), speed, driven);
@@ -678,7 +684,7 @@ public final class BntPhysicsEvents {
 
         Block block = state.getBlock();
         Pose3dc pose = subLevel.logicalPose();
-        boolean inTrack = isInTrack(kbe);
+        boolean inTrack = isInTrack(kbe) || BntTires.wrapped(level, kbe.getBlockPos());
         BntSuspension.Arm arm = BntSuspension.arm(kbe);
         double travel = arm == null ? 0.0 : BntSuspension.travel(kbe);
         double up = arm == null ? 0.0 : arm.upTravel(travel);
@@ -807,7 +813,8 @@ public final class BntPhysicsEvents {
         double up = arm == null ? 0.0 : arm.upTravel(travel);
         double down = arm == null ? 0.0 : arm.downTravel(travel);
         Vec3 seat = getContactSeat(kbe, state);
-        double radius = getContactRadius(block, isConnected);
+        BntFlangedCogwheelBlockEntity tire = isConnected ? null : BntTires.owner(kbe.getLevel(), kbe.getBlockPos());
+        double radius = getContactRadius(block, isConnected || tire != null);
         double carried = BntTrackFloor.at(kbe.getLevel(), kbe);
         BntPhysicsEvents.Reach reach = reachGround(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, carried, true, true);
 
@@ -869,13 +876,15 @@ public final class BntPhysicsEvents {
             : BntChainEngagement.isEngaged(behaviour) ? BntChains.controllerPos(track) : null;
         contact.bare = !isConnected;
         if (contact.bare) {
+            contact.tire = tire != null;
             contact.brakeStrength = BntBrakes.bare(kbe.getLevel(), kbe.getBlockPos());
-            contact.touchingFriction = BntGround.grip(ground, null, false);
+            contact.touchingFriction = BntGround.grip(ground, tire == null ? null : tire.tireType(), tire != null && tire.bnt$getGrousers() > 0);
             contact.width = BntCogwheelWidth.trackPixels(BntCogwheelWidth.quarters(state)) / 16.0;
-            if (kbe.getSpeed() != 0.0F && BntPhysicsTuning.getBareDriveGrip() > 0.0) {
+            boolean powered = kbe.getSpeed() != 0.0F;
+            if (tire != null ? powered || !tire.trackRolls() : powered && BntPhysicsTuning.getBareDriveGrip() > 0.0) {
                 contact.isDriven = true;
-                contact.surfaceSpeed = surfaceSpeed(CogwheelSize.of(block).rollingRadius(), kbe.getSpeed());
-                contact.driveGrip = BntPhysicsTuning.getBareDriveGrip();
+                contact.surfaceSpeed = surfaceSpeed(tire != null ? BntTires.radius(block) : CogwheelSize.of(block).rollingRadius(), kbe.getSpeed());
+                contact.driveGrip = tire != null ? 1.0 : BntPhysicsTuning.getBareDriveGrip();
                 contact.power = new BntPowerDrive.Meter();
                 contact.power.add(kbe);
             }
@@ -1646,7 +1655,7 @@ public final class BntPhysicsEvents {
 
     private static void bound(BntPhysicsEvents.WheelContact contact, double rollingResistance, boolean corner) {
         double full = contact.friction * contact.load;
-        double rolling = (contact.bare ? rollingResistance * BARE_ROLLING_SHARE : rollingResistance) * contact.load;
+        double rolling = (contact.bare && !contact.tire ? rollingResistance * BARE_ROLLING_SHARE : rollingResistance) * contact.load;
         double cap = contact.isDriven
             ? full * contact.driveGrip
             : Mth.lerp(contact.brakeStrength, Math.min(rolling, full), full);
@@ -1858,7 +1867,7 @@ public final class BntPhysicsEvents {
             line.append(String.format(" [%s %s %s comp%.2f hold%.2f floor%.2f push%.2f vy%.2f %s tgt%.2f grip%.2f pressure%.1f slide%.2f lon%.2f lat%.2f]",
                 contact.pos.toShortString(), contact.loaded ? "on" : "off", contact.arm ? "arm" : "rigid", contact.compression,
                 contact.hold, contact.carried, contact.push, contact.verticalSpeed,
-                contact.tread == null ? "none" : contact.bare ? "bare" : contact.isDriven ? "drive" : "free",
+                contact.tread == null ? "none" : contact.tire ? (contact.isDriven ? "tire" : "tire-free") : contact.bare ? "bare" : contact.isDriven ? "drive" : "free",
                 contact.targetSpeed, contact.grip, contact.pressure, contact.slide, contact.longitudinalImpulse, contact.lateralImpulse));
         }
 
@@ -1984,7 +1993,7 @@ public final class BntPhysicsEvents {
         double down = arm.downTravel(travel);
         Axis axis = state.getValue(BlockStateProperties.AXIS);
         BntPhysicsEvents.Reach reach = reachGround(kbe, getTravelDirection(axis), pose, subLevel, getContactSeat(kbe, state),
-            getContactRadius(state.getBlock(), isInTrack(kbe)), arm, up, down, 0.0, true, follow);
+            getContactRadius(state.getBlock(), isInTrack(kbe) || BntTires.wrapped(kbe.getLevel(), kbe.getBlockPos())), arm, up, down, 0.0, true, follow);
         return reach.grounded() ? -Mth.clamp(reach.rise(), -down, up) : down;
     }
 
@@ -2284,6 +2293,7 @@ public final class BntPhysicsEvents {
         boolean hasTraction;
         boolean isDriven;
         boolean bare;
+        boolean tire;
         boolean loaded;
         boolean belt;
         boolean wall;

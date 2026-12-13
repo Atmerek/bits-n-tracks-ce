@@ -15,6 +15,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltRefit;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import java.util.Map;
@@ -101,8 +102,16 @@ public class BntCogwheelInteraction {
         BlockPos pos = event.getPos();
         Player player = event.getEntity();
         Block block = level.getBlockState(pos).getBlock();
-        if (!BntCogwheels.isOwnOrLegacyCogwheel(block)
-            || !AllItems.WRENCH.isIn(player.getMainHandItem()) && !AllItems.WRENCH.isIn(player.getOffhandItem())
+        boolean wrench = AllItems.WRENCH.isIn(player.getMainHandItem()) || AllItems.WRENCH.isIn(player.getOffhandItem());
+        if (wrench && BntCogwheels.isOwnCogwheel(level, pos) && BntTires.wrapped(level, pos)) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+            if (!level.isClientSide && BntReach.block(level, player, pos)) {
+                BntTires.strip(level, pos, player);
+            }
+            return;
+        }
+        if (!BntCogwheels.isOwnOrLegacyCogwheel(block) || !wrench
             || !(BlockEntityBehaviour.get(level, pos, CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour chain)
             || !chain.isPartOfChain()) {
             return;

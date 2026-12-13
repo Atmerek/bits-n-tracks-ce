@@ -5,7 +5,13 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
 import com.simibubi.create.foundation.block.IBE;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
+import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
+import dev.qwxon.bitsntracks.interaction.BntReach;
+import dev.qwxon.bitsntracks.interaction.BntToolSounds;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlockEntityTypes;
@@ -76,6 +82,9 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
         }
         if (!enabled && level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic) {
             BntSuspension.detach(level, pos, kinetic, true);
+            if (kinetic instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+                BntTires.drop(level, pos, cogwheel);
+            }
         }
         level.setBlock(pos, state.setValue(PHYSICS, enabled), Block.UPDATE_ALL);
         BntChainEngagement.rebuild(level, pos);
@@ -185,6 +194,9 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
             && !BntSuspension.heldByWidePartner(be)) {
             drops.add(new ItemStack(BitsNTracksItems.SUSPENSION_PIECE.get()));
         }
+        if (be instanceof BntFlangedCogwheelBlockEntity cogwheel) {
+            drops.addAll(BntTires.contents(cogwheel));
+        }
         return drops;
     }
 
@@ -211,6 +223,28 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
     protected ItemInteractionResult useItemOn(
         ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
     ) {
-        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!stack.is(BitsNTracksItems.GROUSER.get())) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        BntFlangedCogwheelBlockEntity owner = BntTires.owner(level, pos);
+        if (owner == null) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level.isClientSide) {
+            return ItemInteractionResult.SUCCESS;
+        }
+        int cost = BntTires.grouserCost(owner.getBlockState().getBlock());
+        if (!BntTires.accepts(owner.tireType()) || owner.bnt$getGrousers() > 0 || !BntReach.block(level, player, pos)
+            || !player.hasInfiniteMaterials() && !ChainConveyorBlockEntity.getChainsFromInventory(player, stack, cost, true)) {
+            BntToolSounds.refuse(player);
+            return ItemInteractionResult.CONSUME;
+        }
+        if (!player.hasInfiniteMaterials()) {
+            ChainConveyorBlockEntity.getChainsFromInventory(player, stack, cost, false);
+        }
+        BntTires.fitGrousers(owner, cost);
+        level.playSound(null, owner.getBlockPos(), SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.BLOCKS, 1.0F, 1.0F);
+        BitsNTracksAdvancements.GROUSERS.award(player);
+        return ItemInteractionResult.CONSUME;
     }
 }

@@ -4,7 +4,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class BntNetwork {
-    private static final String VERSION = "5";
+    private static final String VERSION = "6";
 
     private BntNetwork() {
     }
@@ -25,6 +25,11 @@ public final class BntNetwork {
             BntGrouserPayload.TYPE,
             BntGrouserPayload.CODEC,
             (payload, context) -> context.enqueueWork(() -> BntGrouserHandler.applyFromClient(context.player(), payload)));
+
+        registrar.playToServer(
+            BntTirePayload.TYPE,
+            BntTirePayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> BntTireHandler.wrapFromClient(context.player(), payload)));
 
         registrar.playToServer(
             BntTuningModePayload.TYPE,

@@ -9,6 +9,7 @@ import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
 import dev.ryanhcode.sable.Sable;
@@ -25,6 +26,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.Vec3i;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -48,6 +50,10 @@ public final class BntRolling {
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(be);
         CogwheelChainBehaviour behaviour = track.getBehaviour(CogwheelChainBehaviour.TYPE);
         if (behaviour == null || !behaviour.isPartOfChain()) {
+            BntFlangedCogwheelBlockEntity tire = BntTires.owner(level, be.getBlockPos());
+            if (tire != null && !tire.trackRolls()) {
+                return 0.0F;
+            }
             double speed = along(level, subLevel, be.getBlockPos(), be.getBlockState().getValue(BlockStateProperties.AXIS));
             if (Math.abs(speed) < STILL && current == 0.0F) {
                 return 0.0F;
@@ -59,7 +65,9 @@ public final class BntRolling {
             if (Math.abs(speed) < STILL) {
                 return 0.0F;
             }
-            return (float)(speed / (CogwheelSize.of(be.getBlockState().getBlock()).rollingRadius() * BLOCKS_PER_SECOND_PER_RPM_RADIUS));
+            Block block = be.getBlockState().getBlock();
+            double radius = tire != null ? BntTires.radius(block) : CogwheelSize.of(block).rollingRadius();
+            return (float)(speed / (radius * BLOCKS_PER_SECOND_PER_RPM_RADIUS));
         }
         BlockPos controllerPos = BntChains.controllerPos(track);
         CogwheelChain chain = controllerPos == null ? null : BntChains.chainAt(level, controllerPos);

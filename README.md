@@ -56,6 +56,7 @@ Every track is strung between cogwheels like a Bits 'n' Bobs chain.
 * **Industrial Belt**: the mod's own belt, made from belt connectors and iron nuggets.
 * **Tank Tread**: a plated track made in a Mechanical Crafter, which bites into soft ground better and grips a little less on hard ground.
 * **Grousers**: right-click either belt with them to fit them along it. A belt with grousers grips much better on ice, snow and mud and a little worse on hard ground.
+* **Tires**: right-click a physics cogwheel twice with either belt to wrap that cogwheel alone. A tire grips and pulls like a track, takes grousers, and comes off with a Wrench.
 
 A track grips by the weight resting on it, and less on dirt, sand, gravel, clay, snow and mud than on stone.
 Datapacks can change the grip of any block.
@@ -107,6 +108,7 @@ An unpowered track holds the vehicle where it stands, like a parked one.
 Shift + right-click a track in the lever's Physics mode to let it roll freely while unpowered instead, so the vehicle can coast or be towed.
 Physics cogwheels without a track roll along as plain wheels and turn as they go.
 Powered, they push only weakly, at 0.15 of their grip by default, so the tracks do the real work; the Bare Cogwheel Drive Grip setting adjusts it.
+A tire rolls freely while unpowered and pushes with full grip when powered; Shift + right-click it in the lever's Physics mode to make it hold instead.
 
 </details>
 
