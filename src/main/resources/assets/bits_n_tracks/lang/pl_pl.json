@@ -487,6 +487,18 @@
     "bits_n_tracks.ponder.track_grousers.text_3": "Ostrogi wgryzają się w miękkie i śliskie podłoże, a na twardym trzymają się nieco gorzej",
     "bits_n_tracks.ponder.track_grousers.text_4": "Klucz zdejmuje ostrogi z powrotem, a drugie użycie zdejmuje gąsienicę",
 
+    "bits_n_tracks.ponder.tire_introduction.header": "Owijanie kół zębatych oponami",
+    "bits_n_tracks.ponder.tire_introduction.text_1": "Bob zbudował mały łazik. Każde koło to pojedyncze koło zębate z fizyką, a rząd Kół zębatych po każdej stronie łączy jej trzy koła",
+    "bits_n_tracks.ponder.tire_introduction.text_2": "§7Kliknij §7dwa §7razy §7prawym §7przyciskiem §7koło §7zębate §7z §7fizyką, §7trzymając §7pas, §7aby §7owinąć §7je §7oponą",
+    "bits_n_tracks.ponder.tire_introduction.text_3": "Opony przyjmują taśmociąg z Create albo Pas przemysłowy. Gąsienica czołgowa nie owinie pojedynczego koła zębatego",
+    "bits_n_tracks.ponder.tire_introduction.text_4": "§7Kliknij §7oponę §7prawym §7przyciskiem §7z §7ostrogami, §7aby §7je §7założyć, §7tak §7samo §7jak §7na §7gąsienicy",
+    "bits_n_tracks.ponder.tire_introduction.text_5": "Opona bez napędu toczy się swobodnie, jak zwykłe koło",
+    "bits_n_tracks.ponder.tire_introduction.text_6": "§7Kliknij §7ją §7z §7Shiftem §7prawym §7przyciskiem §7Dźwignią §7wyrównywania §7kół §7zębatych §7w §7trybie §7Fizyka, §7aby §7zamiast §7tego §7trzymała §7pojazd §7w §7miejscu",
+    "bits_n_tracks.ponder.tire_introduction.text_7": "Silnik napędza Directional Gearshift, a jego dwa Nadajniki sygnału wybierają jazdę do przodu albo do tyłu",
+    "bits_n_tracks.ponder.tire_introduction.text_8": "Wewnątrz kadłuba napęd rozdziela się na dwie części, a każda biegnie przez Przekładnik w dół do Kół zębatych jednej strony",
+    "bits_n_tracks.ponder.tire_introduction.text_9": "Nadajnik sygnału na każdym Przekładniku odwraca jego stronę, a gdy strony kręcą się w przeciwne kierunki, łazik obraca się w miejscu",
+    "bits_n_tracks.ponder.tire_introduction.text_10": "Połącz cztery nadajniki ze Zdalnym sterownikiem, a Bob pojedzie i skręci prosto ze swojego fotela",
+
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.header": "Włączanie kolizji Dźwignią wyrównywania",
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.text_1": "Dźwignia wyrównywania kół zębatych to główne wielofunkcyjne narzędzie Bits 'n' Tracks. Przytrzymaj Alt i przewiń, aby przełączać jej tryby.",
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.text_2": "Zobaczmy ją w akcji",

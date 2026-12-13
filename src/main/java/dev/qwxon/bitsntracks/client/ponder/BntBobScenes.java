@@ -81,7 +81,7 @@ public final class BntBobScenes {
     private static final double GRID = 9.0;
     private static final int ARRIVAL_WAIT = 20;
     private static final int TELL_AT = 25;
-    private static final int FADE_TICKS = 15;
+    static final int FADE_TICKS = 15;
     private static final double ZOOM = 3.5;
     private static final float ZOOM_TILT = 15.0F;
     private static final float ZOOM_TURN = -40.0F;
@@ -253,7 +253,7 @@ public final class BntBobScenes {
         spin(scene, util, SPROCKET_RPM, 1.0F);
         scene.idle(5);
         int ticks = ticksFor(DRIVE_DISTANCE);
-        scene.addInstruction(new Departure(bob, parrot, whole, rows, chair.getZ(), ticks));
+        scene.addInstruction(new Departure(bob, parrot, whole, rows, chair.getZ(), ticks, DRIVE_DISTANCE));
         scene.idle(TELL_AT);
         scene.overlay().showText(70).text("Your vehicle will move!");
         scene.idle(ticks + FADE_TICKS - TELL_AT);
@@ -614,7 +614,7 @@ public final class BntBobScenes {
         spin(scene, util, SPROCKET_RPM, -1.0F);
         scene.idle(5);
         int ticks = ticksFor(DRIVE_DISTANCE);
-        scene.addInstruction(new Departure(bob.section(), bob.parrot(), bob.whole(), bob.rows(), bob.seatRow(), ticks));
+        scene.addInstruction(new Departure(bob.section(), bob.parrot(), bob.whole(), bob.rows(), bob.seatRow(), ticks, DRIVE_DISTANCE));
         return ticks;
     }
 
@@ -773,12 +773,12 @@ public final class BntBobScenes {
         };
     }
 
-    private static BlockState flag(BlockState state, String name, boolean value) {
+    static BlockState flag(BlockState state, String name, boolean value) {
         Property<?> property = state.getBlock().getStateDefinition().getProperty(name);
         return property instanceof BooleanProperty flag ? state.setValue(flag, value) : state;
     }
 
-    private static BlockState level(BlockState state, String name, int value) {
+    static BlockState level(BlockState state, String name, int value) {
         Property<?> property = state.getBlock().getStateDefinition().getProperty(name);
         return property instanceof IntegerProperty power && power.getPossibleValues().contains(value) ? state.setValue(power, value) : state;
     }
@@ -1081,13 +1081,14 @@ public final class BntBobScenes {
         }
     }
 
-    private static final class Departure extends TickingInstruction {
+    static final class Departure extends TickingInstruction {
         private final ElementLink<WorldSectionElement> bob;
         private final ElementLink<ParrotElement> parrot;
         private final Selection whole;
         private final TreeMap<Integer, Selection> rows;
         private final int seatRow;
         private final int drive;
+        private final double distance;
         private final List<AnimatedSceneElement> leaving = new ArrayList<>();
         private final List<Integer> ages = new ArrayList<>();
         private WorldSectionElementImpl body;
@@ -1098,7 +1099,7 @@ public final class BntBobScenes {
         private Map.Entry<Integer, Selection> pending;
 
         Departure(ElementLink<WorldSectionElement> bob, ElementLink<ParrotElement> parrot, Selection whole,
-                  TreeMap<Integer, Selection> rows, int seatRow, int drive) {
+                  TreeMap<Integer, Selection> rows, int seatRow, int drive, double distance) {
             super(false, drive + FADE_TICKS);
             this.bob = bob;
             this.parrot = parrot;
@@ -1106,6 +1107,7 @@ public final class BntBobScenes {
             this.rows = rows;
             this.seatRow = seatRow;
             this.drive = drive;
+            this.distance = distance;
         }
 
         @Override
@@ -1132,7 +1134,7 @@ public final class BntBobScenes {
         @Override
         public void tick(PonderScene scene) {
             super.tick(scene);
-            double travelled = DRIVE_DISTANCE * Math.min(1.0, (totalTicks - remainingTicks) / (double)drive);
+            double travelled = distance * Math.min(1.0, (totalTicks - remainingTicks) / (double)drive);
             Vec3 offset = start.add(0.0, 0.0, -travelled);
             body.setAnimatedOffset(offset, false);
             if (bird != null) {
@@ -1213,7 +1215,7 @@ public final class BntBobScenes {
         }
     }
 
-    private static final class Flying extends ParrotPose.FlappyPose {
+    static final class Flying extends ParrotPose.FlappyPose {
         @Override
         public Parrot create(PonderLevel level) {
             return grey(super.create(level));

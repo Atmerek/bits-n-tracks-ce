@@ -29,6 +29,7 @@ public final class BntPonderScenes {
             .addStoryBoard("flanged_cogwheel/introduction", BntFlangedCogwheelScenes::introduction)
             .addStoryBoard("flanged_cogwheel/powering", BntFlangedCogwheelScenes::powering)
             .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
+            .addStoryBoard("tire/rover", BntTireScenes::introduction)
             .addStoryBoard("bob", BntBobScenes::collisions)
             .addStoryBoard("bob", BntBobScenes::rolling);
 
@@ -38,11 +39,13 @@ public final class BntPonderScenes {
                 AllItems.BELT_CONNECTOR.getId())
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::tracks)
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers)
+            .addStoryBoard("tire/rover", BntTireScenes::introduction)
             .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
             .addStoryBoard("bob", BntBobScenes::rolling);
 
         helper.forComponents(BitsNTracksItems.GROUSER.getId())
-            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers);
+            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers)
+            .addStoryBoard("tire/rover", BntTireScenes::introduction);
 
         helper.forComponents(BitsNTracksItems.COG_ALIGNMENT_LEVER.getId())
             .addStoryBoard("bob", BntBobScenes::collisions)

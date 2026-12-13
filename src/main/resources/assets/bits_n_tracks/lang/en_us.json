@@ -487,6 +487,18 @@
     "bits_n_tracks.ponder.track_grousers.text_3": "Grousers dig into soft and slippery ground, and grip a little worse on hard ground",
     "bits_n_tracks.ponder.track_grousers.text_4": "A wrench takes the grousers off again, and a second use removes the track",
 
+    "bits_n_tracks.ponder.tire_introduction.header": "Wrapping cogwheels in tires",
+    "bits_n_tracks.ponder.tire_introduction.text_1": "Bob built a small rover. Each wheel is a single physics cogwheel, and a row of Cogwheels on each side links its three wheels",
+    "bits_n_tracks.ponder.tire_introduction.text_2": "§7Right-click §7a §7physics §7cogwheel §7twice §7with §7a §7belt §7to §7wrap §7it §7in §7a §7tire",
+    "bits_n_tracks.ponder.tire_introduction.text_3": "Tires take Create's belt or the Industrial Belt. The Tank Tread doesn't wrap a single cogwheel",
+    "bits_n_tracks.ponder.tire_introduction.text_4": "§7Right-click §7a §7tire §7with §7grousers §7to §7fit §7them, §7just §7like §7on §7a §7track",
+    "bits_n_tracks.ponder.tire_introduction.text_5": "A tire that is not powered rolls freely, like a plain wheel",
+    "bits_n_tracks.ponder.tire_introduction.text_6": "§7Shift §7+ §7right-click §7it §7with §7the §7Cog §7Alignment §7Lever §7in §7Physics §7mode §7to §7make §7it §7hold §7the §7vehicle §7in §7place §7instead",
+    "bits_n_tracks.ponder.tire_introduction.text_7": "The engine drives a Directional Gearshift, and its two Redstone Links pick forward or reverse",
+    "bits_n_tracks.ponder.tire_introduction.text_8": "Inside the body the drive splits in two, and each half runs through a Gearshift down into one side's Cogwheels",
+    "bits_n_tracks.ponder.tire_introduction.text_9": "A Redstone Link on each Gearshift reverses its side, and with the sides turning opposite ways the rover spins on the spot",
+    "bits_n_tracks.ponder.tire_introduction.text_10": "Bind the four links to a Linked Controller, and Bob can drive and steer from his seat",
+
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.header": "Using the C.A.L. to enable collisions",
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.text_1": "The Cog Alignment Lever is the main multitool for Bits 'n' Tracks. Hold Alt and scroll to switch between its modes.",
     "bits_n_tracks.ponder.cog_alignment_lever_collisions.text_2": "Let's see it in action",
