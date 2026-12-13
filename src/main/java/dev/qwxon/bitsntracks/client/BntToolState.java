@@ -130,6 +130,10 @@ public final class BntToolState {
         return !BntWheelMounts.is(level, pos) && BntTrackPlane.onTrack(level, pos);
     }
 
+    static boolean hasMovesRow(ClientLevel level, BlockPos pos) {
+        return BntWheelMounts.is(level, pos);
+    }
+
     static boolean hasFitRow(ClientLevel level, BlockPos pos) {
         return hasTrackRow(level, pos) && BntTrackPlane.straight(level, pos);
     }
@@ -147,7 +151,7 @@ public final class BntToolState {
     private static boolean rowAllowed(ClientLevel level, BlockPos pos, Axis blockAxis, int row) {
         Axis[] axes = axes(blockAxis);
         return row < axes.length ? axisAllowed(level, pos, blockAxis, axes[row])
-            : row == axes.length ? hasTrackRow(level, pos) : hasFitRow(level, pos);
+            : row == axes.length ? hasTrackRow(level, pos) || hasMovesRow(level, pos) : hasFitRow(level, pos);
     }
 
     static int axisRow(ClientLevel level, BlockPos pos) {
@@ -284,6 +288,9 @@ public final class BntToolState {
                 Axis axis = axes(blockAxis)[pivotRow(level, leverCog)];
                 PacketDistributor.sendToServer(new BntLeverPayload(
                     leverCog, BntLeverPayload.PIVOT, axis.ordinal(), pendingOffset, CogAlignmentLeverItem.wholeTrack(stack)));
+            } else if (blockAxis != null && onTrackRow(level, leverCog) && hasMovesRow(level, leverCog)) {
+                PacketDistributor.sendToServer(new BntLeverPayload(
+                    leverCog, BntLeverPayload.MOVES_WHOLE, 0, pendingOffset, CogAlignmentLeverItem.wholeTrack(stack)));
             } else if (blockAxis != null && onTrackRow(level, leverCog)) {
                 PacketDistributor.sendToServer(new BntLeverPayload(leverCog, BntLeverPayload.TRACK_PLANE, 0, pendingOffset, true));
             } else if (blockAxis != null && onFitRow(level, leverCog)) {

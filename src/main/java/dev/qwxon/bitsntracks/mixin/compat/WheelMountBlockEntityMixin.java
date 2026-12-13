@@ -45,6 +45,8 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     @Unique
     private float bnt$across;
     @Unique
+    private boolean bnt$whole;
+    @Unique
     private int bnt$hidden;
     @Unique
     private int bnt$steering;
@@ -93,6 +95,16 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         bnt$out = out;
         bnt$up = up;
         bnt$across = across;
+    }
+
+    @Override
+    public boolean bnt$isWheelWhole() {
+        return bnt$whole;
+    }
+
+    @Override
+    public void bnt$setWheelWhole(boolean whole) {
+        bnt$whole = whole;
     }
 
     @Override
@@ -149,6 +161,9 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         if (bnt$across != 0.0F) {
             tag.putFloat(BntWheelMounts.OFFSET_ACROSS, bnt$across);
         }
+        if (bnt$whole) {
+            tag.putBoolean(BntWheelMounts.WHOLE, true);
+        }
         if (bnt$hidden != 0) {
             tag.putInt(BntWheelMounts.HIDDEN_PARTS, bnt$hidden);
         }
@@ -168,6 +183,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         bnt$out = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_OUT), -limit, limit);
         bnt$up = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_UP), -limit, limit);
         bnt$across = Mth.clamp(tag.getFloat(BntWheelMounts.OFFSET_ACROSS), -limit, limit);
+        bnt$whole = tag.getBoolean(BntWheelMounts.WHOLE);
         int hidden = tag.getInt(BntWheelMounts.HIDDEN_PARTS) | (tag.getBoolean(BntWheelMounts.SPRING_HIDDEN) ? BntMountPart.SPRING.bit() : 0);
         boolean housingChanged = BntMountPart.HOUSING.in(hidden) != BntMountPart.HOUSING.in(bnt$hidden);
         bnt$setHiddenParts(hidden);

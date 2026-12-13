@@ -5,6 +5,7 @@
 ### Added
 
 - Tires: right-click a physics cogwheel twice with Create's belt or the Industrial Belt to wrap it in a tire that grips and pulls like a track. Tires roll freely while unpowered, take grousers, and come off with a Wrench.
+- The Cog Alignment Lever's Offset mode on a wheel mount has a Moves row that moves the arm and spring together with the wheel instead of stretching them from the housing.
 
 ### Changed
 

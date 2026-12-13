@@ -30,6 +30,7 @@ public final class BntWheelMounts {
     public static final String OFFSET_OUT = "BntWheelOffsetOut";
     public static final String OFFSET_UP = "BntWheelOffsetUp";
     public static final String OFFSET_ACROSS = "BntWheelOffsetAcross";
+    public static final String WHOLE = "BntWheelWhole";
     public static final String SPRING_HIDDEN = "BntSpringHidden";
     public static final String HIDDEN_PARTS = "BntMountHidden";
     public static final ModelProperty<Boolean> HOUSING_HIDDEN = new ModelProperty<>();
@@ -200,6 +201,27 @@ public final class BntWheelMounts {
         }
     }
 
+    public static void setWhole(Level level, Player player, BlockPos pos, boolean wholeWheel, boolean whole) {
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)
+            || !whole && target.bnt$isWheelWhole() == wholeWheel) {
+            BntToolSounds.refuse(player);
+            return;
+        }
+        List<BlockEntity> mounts = mounts(level, pos, whole);
+        for (BlockEntity be : mounts) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            if (access.bnt$isWheelWhole() != wholeWheel) {
+                access.bnt$setWheelWhole(wholeWheel);
+                sync(be);
+            }
+        }
+        BntToolSounds.toggle(level, pos, wholeWheel);
+        if (whole) {
+            String key = "bits_n_tracks.tool_panel.message.moves." + (wholeWheel ? "whole" : "wheel");
+            BntToolMessages.send(player, Component.translatable(mounts.size() == 1 ? key + ".single" : key, mounts.size()));
+        }
+    }
+
     public static void reset(Level level, Player player, BlockPos pos, boolean whole) {
         List<BlockEntity> mounts = mounts(level, pos, whole);
         if (mounts.isEmpty()) {
@@ -207,12 +229,13 @@ public final class BntWheelMounts {
         }
         for (BlockEntity be : mounts) {
             BntWheelMountAccess access = (BntWheelMountAccess)be;
-            boolean changed = tuned(access);
+            boolean changed = tuned(access) || access.bnt$isWheelWhole();
             for (BntTuning setting : BntTuning.values()) {
                 changed |= access.bnt$getMountTuning(setting) != BntTuning.DEFAULT;
             }
             if (changed) {
                 access.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
+                access.bnt$setWheelWhole(false);
                 access.bnt$setHiddenParts(0);
                 for (BntTuning setting : BntTuning.values()) {
                     access.bnt$setMountTuning(setting, BntTuning.DEFAULT);

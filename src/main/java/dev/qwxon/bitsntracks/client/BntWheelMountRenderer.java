@@ -77,15 +77,21 @@ public final class BntWheelMountRenderer {
         VertexConsumer vb = buffer.getBuffer(RenderType.cutoutMipped());
         BlockState state = be.getBlockState();
         Direction direction = state.getValue(BlockStateProperties.HORIZONTAL_FACING).getOpposite();
-        double out = access.bnt$getWheelOut();
-        double across = access.bnt$getWheelAcross();
-        double wheelY = -be.getLerpedExtension(partialTicks) + access.bnt$getWheelUp();
+        boolean whole = access.bnt$isWheelWhole();
+        double out = whole ? 0.0 : access.bnt$getWheelOut();
+        double across = whole ? 0.0 : access.bnt$getWheelAcross();
+        double up = whole ? 0.0 : access.bnt$getWheelUp();
+        double wheelY = -be.getLerpedExtension(partialTicks) + up;
 
         ms.pushPose();
         TransformStack.of(ms).center()
             .rotateYDegrees(AngleHelper.horizontalAngle(direction))
             .rotateXDegrees(AngleHelper.verticalAngle(direction))
             .uncenter();
+        ms.pushPose();
+        if (whole) {
+            ms.translate(access.bnt$getWheelAcross(), access.bnt$getWheelUp(), -access.bnt$getWheelOut());
+        }
 
         boolean arm = !BntWheelMounts.hidden(access, BntMountPart.ARM);
         if (arm) {
@@ -133,7 +139,7 @@ public final class BntWheelMountRenderer {
             double springRise = wheelY - SPRING_DROP;
             double springFlat = Math.sqrt(across * across + springRun * springRun);
             float span = springSpan(springRise, springFlat);
-            float airSpan = springSpan(access.bnt$getWheelUp() - AIR_EXTENSION * BntTuning.TRAVEL.scale(access) - SPRING_DROP, springFlat);
+            float airSpan = springSpan(up - AIR_EXTENSION * BntTuning.TRAVEL.scale(access) - SPRING_DROP, springFlat);
             float originalAirSpan = springSpan(-AIR_EXTENSION - SPRING_DROP, SPRING_REACH);
             ms.pushPose();
             ms.translate(SPRING_PIVOT_X, SPRING_PIVOT_Y, SPRING_PIVOT_Z);
@@ -149,6 +155,7 @@ public final class BntWheelMountRenderer {
                 .renderInto(ms, vb);
             ms.popPose();
         }
+        ms.popPose();
 
         if (!BntWheelMounts.hidden(access, BntMountPart.HOUSING)) {
             CachedBuffers.partial(OffroadPartialModels.DIODE_LEFT, state).light(light)

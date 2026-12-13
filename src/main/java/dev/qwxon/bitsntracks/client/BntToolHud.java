@@ -200,7 +200,15 @@ public final class BntToolHud {
                         String key = axes[i] == blockAxis ? "bits_n_tracks.tool_panel.axis.outward" : BntToolState.axisKey(blockAxis, axes[i]);
                         rows.add(Row.value(Component.translatable(key), pixels(BntWheelMounts.offset(level.getBlockEntity(shown), axes[i])), colour, i == current));
                     }
-                    if (selected != null) {
+                    boolean onMoves = current == axes.length;
+                    boolean wholeWheel = level.getBlockEntity(shown) instanceof BntWheelMountAccess mount && mount.bnt$isWheelWhole();
+                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.moves"),
+                        Component.translatable(wholeWheel ? "bits_n_tracks.tool_panel.moves.whole" : "bits_n_tracks.tool_panel.moves.wheel"),
+                        onMoves ? ACCENT : selected == null ? LABEL : TEXT, onMoves));
+                    if (selected != null && onMoves) {
+                        actions.add(action("switch", SCROLL));
+                        actions.add(action("axis", SHIFT, SCROLL));
+                    } else if (selected != null) {
                         actions.add(action("move", SCROLL));
                         actions.add(action("axis", SHIFT, SCROLL));
                     } else {

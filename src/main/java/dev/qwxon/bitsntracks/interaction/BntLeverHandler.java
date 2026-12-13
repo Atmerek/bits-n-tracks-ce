@@ -57,6 +57,11 @@ public final class BntLeverHandler {
                         BntWheelMounts.togglePart(level, player, pos, BntMountPart.byIndex(payload.axis()), payload.wholeTrack());
                     }
                 }
+                case BntLeverPayload.MOVES_WHOLE -> {
+                    if (payload.steps() != 0) {
+                        BntWheelMounts.setWhole(level, player, pos, payload.steps() > 0, payload.wholeTrack());
+                    }
+                }
                 case BntLeverPayload.RESET -> BntWheelMounts.reset(level, player, pos, payload.wholeTrack());
                 default -> {
                 }

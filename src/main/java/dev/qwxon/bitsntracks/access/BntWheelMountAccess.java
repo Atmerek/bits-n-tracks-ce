@@ -15,6 +15,10 @@ public interface BntWheelMountAccess {
 
     void bnt$setWheelOffset(float out, float up, float across);
 
+    boolean bnt$isWheelWhole();
+
+    void bnt$setWheelWhole(boolean whole);
+
     int bnt$getHiddenParts();
 
     void bnt$setHiddenParts(int parts);
