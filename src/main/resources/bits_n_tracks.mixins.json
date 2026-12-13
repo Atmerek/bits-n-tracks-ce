@@ -55,6 +55,8 @@
         "accessor.CogwheelChainShapeAccessor",
         "accessor.CreativeModeInventoryScreenAccessor",
         "accessor.CreativeModeTabsAccessor",
+        "accessor.KineticBlockEntityEffectsAccessor",
+        "accessor.KineticEffectHandlerAccessor",
         "accessor.LevelRendererAccessor"
     ],
     "server": [],

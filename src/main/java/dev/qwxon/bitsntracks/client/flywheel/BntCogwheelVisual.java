@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.client.flywheel;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntityVisual;
+import com.simibubi.create.content.kinetics.base.KineticEffectHandler;
 import com.simibubi.create.content.kinetics.base.RotatingInstance;
 import com.simibubi.create.foundation.render.AllInstanceTypes;
 import dev.engine_room.flywheel.api.instance.Instance;
@@ -26,6 +27,8 @@ import dev.qwxon.bitsntracks.content.BntSpin;
 import dev.qwxon.bitsntracks.content.BntVisualized;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
+import dev.qwxon.bitsntracks.mixin.accessor.KineticBlockEntityEffectsAccessor;
+import dev.qwxon.bitsntracks.mixin.accessor.KineticEffectHandlerAccessor;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -37,7 +40,6 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlockEntity> {
-    private static final int STRESS_TICKS = 20;
     private static final double SWITCH_MARGIN = 1.0;
     private static final AABB PIECE_BOUNDS = new AABB(-1.0, -1.0, -1.0, 2.0, 2.0, 2.0);
     private static final BlockMaterialFunction CUTOUT = (type, shaded, ambientOcclusion) -> ModelUtil.getMaterial(RenderType.cutout(), shaded, ambientOcclusion);
@@ -65,7 +67,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     private double shiftY;
     private double shiftZ;
     private long stressTick = Long.MIN_VALUE;
-    private int stressLeft;
+    private boolean tinted;
     private int packedLight;
 
     public BntCogwheelVisual(VisualizationContext context, KineticBlockEntity blockEntity, float partialTick) {
@@ -241,14 +243,17 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         long tick = level.getGameTime();
         if (tick != stressTick) {
             stressTick = tick;
-            if (blockEntity.isOverStressed()) {
-                stressLeft = STRESS_TICKS;
-            }
-            if (stressLeft > 0) {
-                stressLeft--;
+            boolean tint = overstressEffect() != 0.0F;
+            if (tint || tinted) {
+                tinted = tint;
                 applyOverstressEffect(blockEntity, new RotatingInstance[]{instance});
             }
         }
+    }
+
+    private float overstressEffect() {
+        KineticEffectHandler effects = ((KineticBlockEntityEffectsAccessor)blockEntity).bnt$getEffects();
+        return effects == null ? 0.0F : ((KineticEffectHandlerAccessor)effects).bnt$getOverStressedEffect();
     }
 
     private boolean far() {

@@ -16,6 +16,7 @@
 
 ### Fixed
 
+- Cogwheels no longer stay tinted green after their network recovers from overstress.
 - Linking cogwheels on different vehicles, or on a vehicle and the ground, no longer fills the screen with item stacks and drops the frame rate; the link is refused with a message.
 - A road wheel pushed up into the top of its track no longer leaves the track wrapped around it after it drops back.
 - Road wheels pushed far up by an edge or a step no longer drop out of the track for a moment.
