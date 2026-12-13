@@ -30,7 +30,7 @@ public final class BntPhysicsTuning {
     private static final Map<CogwheelSize, DoubleValue> TRACK_RADIUS;
 
     private static final DoubleValue TRACTION_RESPONSE;
-    private static final DoubleValue DRIVE_FORCE;
+    private static final DoubleValue DRIVE_POWER;
     private static final DoubleValue MAX_TURN_RATE;
     private static final DoubleValue BARE_DRIVE_GRIP;
     private static final DoubleValue WATER_SPEED;
@@ -98,9 +98,9 @@ public final class BntPhysicsTuning {
         TRACTION_RESPONSE = builder
             .comment("Share of the remaining difference between track speed and ground speed corrected each physics step.")
             .defineInRange("tractionResponse", 0.35, 0.0, 1.0);
-        DRIVE_FORCE = builder
-            .comment("How hard a driven track can push for each point of stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight (see weightStressImpact), the same stress impact Create charges per rpm. The push does not change with speed, and more or bigger cogwheels on a track push harder. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
-            .defineInRange("trackDriveForce", 8.0, 0.0, 10000.0);
+        DRIVE_POWER = builder
+            .comment("How hard a driven track can pull for each point of stress capacity its network has to spare, divided by the track's speed in blocks per second. The spare capacity is what the network's sources provide minus what everything other than tracks and powered cogwheels uses, shared between the driven tracks on that network by how hard each one can push. A stronger engine pulls harder, a slower track pulls harder and travels slower, and the number or size of the cogwheels adds nothing. Grip still limits it, and braking and holding still on a slope are not limited. 0 removes the limit.")
+            .defineInRange("trackDrivePower", 0.5, 0.0, 10000.0);
         BARE_DRIVE_GRIP = builder
             .comment("Share of its grip a powered cogwheel without a track can use to drive, so wheels on bare cogwheels push only weakly and tracks do the real work. Turning by running bare cogwheels at different speeds is weakened by the same share. Holding against a sideways slide and braking are not affected. 0 lets bare cogwheels only roll.")
             .defineInRange("bareDriveGrip", 0.15, 0.0, 1.0);
@@ -108,7 +108,7 @@ public final class BntPhysicsTuning {
             .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. A track that also touches the bottom or the shore drives as on land and only paddles while it is slower than that, so it can climb out but is never held back. 0 turns paddling off.")
             .defineInRange("waterSpeed", 0.15, 0.0, 1.0);
         WATER_GRIP = builder
-            .comment("How hard a paddling track can push for each square block of belt underside in the water. The push is still limited by the track's stress impact, like on land.")
+            .comment("How hard a paddling track can push for each square block of belt underside in the water. The push is still limited by the power the track gets, like on land (see trackDrivePower).")
             .defineInRange("waterGrip", 80.0, 0.0, 10000.0);
         MAX_TURN_RATE = builder
             .comment("Fastest a vehicle turns by running its tracks or bare cogwheels at different speeds, in degrees per second, however different their speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
@@ -187,10 +187,10 @@ public final class BntPhysicsTuning {
             .defineInRange("beltMaxHold", 2.0, 0.0, 8.0);
         builder.pop();
 
-        builder.comment("Create stress consumed by each cogwheel size.").push("stress");
+        builder.comment("Create stress consumed by each cogwheel size while it works as a plain gear. Cogwheels with physics on charge only their share of the vehicle's weight.").push("stress");
         STRESS_IMPACT = perSize(builder, "StressImpact", null, 0.0, 1024.0, new double[]{2.0, 3.0, 4.0, 6.0, 7.0, 8.0});
         WEIGHT_STRESS_IMPACT = builder
-            .comment("Extra stress impact a vehicle's weight puts on its tracks, per kpg of the whole vehicle. It is shared evenly between the vehicle's tracks and spread over the cogwheels each track wraps, which carry it on top of their own stress impact. Create charges it per rpm like any stress impact, and each point of it also lets a track push harder (see trackDriveForce), so a heavy vehicle needs a stronger engine instead of slipping. 0 makes weight cost nothing.")
+            .comment("Stress impact a vehicle's weight puts on its tracks, per kpg of the whole vehicle. It is shared evenly between the vehicle's tracks and powered cogwheels without a track, and spread over the cogwheels each track wraps. Create charges it per rpm like any stress impact, and bigger cogwheels, which turn slower at the same speed, take more of it, so the cost follows how fast the vehicle travels whatever size its cogwheels are. The value is the cost per rpm on small cogwheels. A heavy vehicle needs a stronger engine to run at all. 0 makes weight cost nothing.")
             .defineInRange("weightStressImpact", 0.3, 0.0, 64.0);
         builder.pop();
 
@@ -340,8 +340,8 @@ public final class BntPhysicsTuning {
         return SLIDING_GRIP.get();
     }
 
-    public static double getDriveForce() {
-        return DRIVE_FORCE.get();
+    public static double getDrivePower() {
+        return DRIVE_POWER.get();
     }
 
     public static double getBareDriveGrip() {

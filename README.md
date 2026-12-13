@@ -71,10 +71,13 @@ Steer by running the tracks at different speeds, for example by slowing, stoppin
 <details>
 <summary>Stress, grip and turning limits</summary>
 
-How hard a track can push is limited by its grip on the ground and by the stress impact it carries: the impact of the cogwheels it wraps plus its share of the vehicle's weight.
-Create charges that stress like any other, so a heavy vehicle needs a stronger engine, and if the engine cannot keep up the network overstresses and the tracks stop.
-Paid for, the weight lets even a very heavy vehicle speed up steadily and climb, while more or bigger cogwheels on a track push harder still.
-The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Drive Force per Stress setting sets how much push each point of stress impact gives, where 0 removes that limit.
+How hard a track can pull depends on its engine: the stress capacity its network has to spare, divided by how fast the track runs.
+The spare capacity is what the network's sources provide minus what its other machines use, shared between the driven tracks on that network.
+A stronger engine pulls harder, gearing a track down makes it pull harder and run slower, and the number or size of its cogwheels adds nothing.
+Grip on the ground still limits the pull.
+A vehicle's weight is charged to its tracks as stress impact, so a heavy vehicle needs a stronger engine to run at all, and if the engine cannot keep up the network overstresses and the tracks stop.
+The charge follows how fast the vehicle travels, so it costs the same whatever size its cogwheels are.
+The Weight Stress Impact setting sets how much stress each kpg of vehicle adds, and the Pull per Spare Stress setting sets how much pull each point of spare stress gives, where 0 removes that limit.
 
 The vehicle turns at the rate the tracks' speed difference asks for, within two limits:
 

@@ -267,7 +267,7 @@
 
     "bits_n_tracks.configuration.drive": "Вождение",
     "bits_n_tracks.configuration.tractionResponse": "Чувствительность сцепления",
-    "bits_n_tracks.configuration.trackDriveForce": "Сила тяги на единицу нагрузки",
+    "bits_n_tracks.configuration.trackDrivePower": "Сила тяги на единицу свободной мощности",
     "bits_n_tracks.configuration.maxTurnRate": "Максимальная скорость поворота",
     "bits_n_tracks.configuration.waterSpeed": "Скорость на воде",
     "bits_n_tracks.configuration.waterGrip": "Сцепление на воде",

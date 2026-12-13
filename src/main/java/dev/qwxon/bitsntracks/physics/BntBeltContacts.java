@@ -9,9 +9,7 @@ import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
-import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
-import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltPath;
@@ -127,7 +125,7 @@ public final class BntBeltContacts {
 
     public record BntTread(
         boolean driven, double surfaceSpeed, double brake, @Nullable CogwheelChainType type, double width, boolean grousers,
-        double stress, List<BntFlangedCogwheelBlockEntity> carriers
+        BntPowerDrive.Meter power, List<BntFlangedCogwheelBlockEntity> carriers
     ) {
     }
 
@@ -208,7 +206,7 @@ public final class BntBeltContacts {
     ) {
         double lowest = Double.MAX_VALUE;
         double surfaceSpeed = 0.0;
-        double stress = 0.0;
+        BntPowerDrive.Meter power = new BntPowerDrive.Meter();
         boolean turning = false;
         List<BntFlangedCogwheelBlockEntity> carriers = new ArrayList<>();
         for (PathedCogwheelNode node : nodes) {
@@ -217,12 +215,8 @@ public final class BntBeltContacts {
                 || !BntChainEngagement.isEngaged(kinetic.getBehaviour(CogwheelChainBehaviour.TYPE))) {
                 continue;
             }
-            Block block = level.getBlockState(nodePos).getBlock();
-            if (BntCogwheels.isOwnOrLegacyCogwheel(block)) {
-                stress += BntPhysicsTuning.stressImpact(CogwheelSize.of(block));
-            }
+            power.add(kinetic);
             if (kinetic instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.bnt$isPhysicsEnabled()) {
-                stress += cogwheel.weightStress();
                 carriers.add(cogwheel);
             }
             turning |= kinetic.getSpeed() != 0.0F;
@@ -239,7 +233,7 @@ public final class BntBeltContacts {
             : BntCogwheelWidth.SINGLE;
         boolean rolls = controller instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.trackRolls();
         return new BntTread(lowest < Double.MAX_VALUE && (turning || !rolls), surfaceSpeed, brake, chain.getChainType(),
-            BntCogwheelWidth.trackPixels(quarters) / 16.0, BntGrousers.accepts(chain) && BntGrousers.fitted(controller), stress, carriers);
+            BntCogwheelWidth.trackPixels(quarters) / 16.0, BntGrousers.accepts(chain) && BntGrousers.fitted(controller), power, carriers);
     }
 
     private static void spans(

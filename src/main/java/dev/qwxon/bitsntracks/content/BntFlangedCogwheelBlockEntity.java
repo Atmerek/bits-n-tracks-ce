@@ -110,6 +110,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private double weightStress;
     private double weightStressTarget;
     private long weightStressAimed;
+    private boolean chargedAsVehicle;
 
     public BntFlangedCogwheelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -264,7 +265,8 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     private void settleWeightStress(Level level) {
         long now = level.getGameTime();
-        if (!this.bnt$isPhysicsEnabled()) {
+        boolean vehicle = this.bnt$isPhysicsEnabled();
+        if (!vehicle) {
             this.weightStressTarget = 0.0;
         } else if (this.weightStressTarget != 0.0 && now - this.weightStressAimed > DETACH_CHECK_TICKS
             && (now + this.getBlockPos().hashCode()) % DETACH_CHECK_TICKS == 0L
@@ -273,10 +275,14 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         }
         double target = this.weightStressTarget;
         double gap = Math.abs(target - this.weightStress);
-        if (gap == 0.0 || target != 0.0 && gap < Math.max(WEIGHT_STRESS_STEP, this.weightStress * WEIGHT_STRESS_SHARE)) {
+        boolean settled = gap == 0.0 || target != 0.0 && gap < Math.max(WEIGHT_STRESS_STEP, this.weightStress * WEIGHT_STRESS_SHARE);
+        if (settled && vehicle == this.chargedAsVehicle) {
             return;
         }
-        this.weightStress = target;
+        if (!settled) {
+            this.weightStress = target;
+        }
+        this.chargedAsVehicle = vehicle;
         if (this.hasNetwork()) {
             this.getOrCreateNetwork().updateStressFor(this, this.calculateStressApplied());
         }
@@ -285,9 +291,21 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     @Override
     public float calculateStressApplied() {
-        float impact = super.calculateStressApplied() + (float)this.weightStress;
+        float impact = (this.bnt$isPhysicsEnabled() ? 0.0F : super.calculateStressApplied()) + (float)this.weightStress;
         this.lastStressApplied = impact;
         return impact;
+    }
+
+    public float networkCapacity() {
+        return this.capacity;
+    }
+
+    public float networkStress() {
+        return this.stress;
+    }
+
+    public double stressCharge() {
+        return this.lastStressApplied * Math.abs(this.getTheoreticalSpeed());
     }
 
     public void stateChanging(BlockState state) {

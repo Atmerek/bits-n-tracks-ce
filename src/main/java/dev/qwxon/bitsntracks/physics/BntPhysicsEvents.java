@@ -117,6 +117,7 @@ public final class BntPhysicsEvents {
     private static final Map<ServerLevel, long[]> STEPS = new WeakHashMap<>();
     private static final Map<Level, Map<BlockPos, double[]>> TREAD_LOADS = new WeakHashMap<>();
     private static final long PARKED_REFRESH = 20L;
+    private static final double CHARGE_RADIUS = CogwheelSize.SMALL.chainRadius();
     private static final double PARKED_DRIFT = 1.0E-4;
     private static final double PARKED_TURN = 1.0E-5;
 
@@ -253,6 +254,7 @@ public final class BntPhysicsEvents {
                 bodies.add(new BodyLoads(subLevel, wheels.size(), carrier, belt, nearGround, bodyContacts));
             }
             aimWeightStress(level, assembly, wheelsByBody, bodies, massData);
+            Map<BlockPos, Double> pulls = assignPull(level, bodies, contacts, step);
 
             share = Math.max(share, 1.0);
             if (!contacts.isEmpty() && driven(assembly, wheelsByBody)) {
@@ -281,7 +283,7 @@ public final class BntPhysicsEvents {
                     contact.mixin.bnt$setSpringImpulse(contact.push);
                 }
             }
-            paddle(level, bodies, contacts, timeStep);
+            paddle(level, bodies, contacts, pulls, timeStep);
 
             for (BodyLoads body : bodies) {
                 for (BntBeltContacts.BntBeltWeight weight : body.belt().weights()) {
@@ -296,7 +298,9 @@ public final class BntPhysicsEvents {
         applyAllBatchedForces(level);
     }
 
-    private static void paddle(Level level, List<BodyLoads> bodies, List<BntPhysicsEvents.WheelContact> contacts, double timeStep) {
+    private static void paddle(
+        Level level, List<BodyLoads> bodies, List<BntPhysicsEvents.WheelContact> contacts, Map<BlockPos, Double> pulls, double timeStep
+    ) {
         double share = BntPhysicsTuning.getWaterSpeed();
         double grip = BntPhysicsTuning.getWaterGrip();
         if (share <= 0.0 || grip <= 0.0) {
@@ -308,7 +312,6 @@ public final class BntPhysicsEvents {
                 grounded.add(contact.tread);
             }
         }
-        double driveForce = BntPhysicsTuning.getDriveForce();
         for (BodyLoads body : bodies) {
             MassData massData = body.subLevel().getMassTracker();
             if (massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
@@ -326,10 +329,7 @@ public final class BntPhysicsEvents {
                 }
                 BntBeltContacts.BntTread tread = body.belt().treads().get(paddle.tread);
                 double goal = share * tread.surfaceSpeed();
-                double cap = grip * paddle.wetLength * tread.width() * timeStep;
-                if (driveForce > 0.0) {
-                    cap = Math.min(cap, tread.stress() * driveForce * timeStep);
-                }
+                double cap = Math.min(grip * paddle.wetLength * tread.width(), pulls.getOrDefault(paddle.tread, 0.0)) * timeStep;
                 double low = -cap;
                 double high = cap;
                 if (grounded.contains(paddle.tread)) {
@@ -447,17 +447,19 @@ public final class BntPhysicsEvents {
         for (BodyLoads body : bodies) {
             for (BntBeltContacts.BntTread tread : body.belt().treads().values()) {
                 for (BntFlangedCogwheelBlockEntity cogwheel : tread.carriers()) {
-                    cogwheel.aimWeightStress(perTrack / tread.carriers().size(), now);
+                    double scale = CogwheelSize.of(cogwheel.getBlockState().getBlock()).chainRadius() / CHARGE_RADIUS;
+                    cogwheel.aimWeightStress(perTrack / tread.carriers().size() * scale, now);
                 }
             }
         }
         for (BntFlangedCogwheelBlockEntity cogwheel : bare) {
-            cogwheel.aimWeightStress(perTrack, now);
+            double scale = CogwheelSize.of(cogwheel.getBlockState().getBlock()).rollingRadius() / CHARGE_RADIUS;
+            cogwheel.aimWeightStress(perTrack * scale, now);
         }
     }
 
     private static boolean drivesBare(KineticBlockEntity wheel) {
-        if (wheel.getSpeed() == 0.0F || BntPhysicsTuning.getBareDriveGrip() <= 0.0) {
+        if (wheel.getSpeed() == 0.0F && !wheel.hasSource() || BntPhysicsTuning.getBareDriveGrip() <= 0.0) {
             return false;
         }
         CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
@@ -874,9 +876,8 @@ public final class BntPhysicsEvents {
                 contact.isDriven = true;
                 contact.surfaceSpeed = surfaceSpeed(CogwheelSize.of(block).rollingRadius(), kbe.getSpeed());
                 contact.driveGrip = BntPhysicsTuning.getBareDriveGrip();
-                contact.driveForce = (BntPhysicsTuning.stressImpact(CogwheelSize.of(block))
-                    + (kbe instanceof BntFlangedCogwheelBlockEntity cogwheel ? cogwheel.weightStress() : 0.0))
-                    * BntPhysicsTuning.getDriveForce();
+                contact.power = new BntPowerDrive.Meter();
+                contact.power.add(kbe);
             }
         }
         contact.hasTraction = axis != Axis.Y && contact.tread != null;
@@ -1112,7 +1113,49 @@ public final class BntPhysicsEvents {
         contact.brakeStrength = tread.brake();
         contact.touchingFriction = BntGround.grip(contact.ground, tread.type(), tread.grousers());
         contact.width = tread.width();
-        contact.driveForce = tread.stress() * BntPhysicsTuning.getDriveForce();
+    }
+
+    private static Map<BlockPos, Double> assignPull(
+        Level level, List<BodyLoads> bodies, List<BntPhysicsEvents.WheelContact> contacts, long step
+    ) {
+        List<BntPowerDrive.Driver> drivers = new ArrayList<>();
+        Map<BlockPos, double[]> loads = TREAD_LOADS.get(level);
+        double trackGrip = BntPhysicsTuning.getTrackGrip();
+        double waterGrip = BntPhysicsTuning.getWaterSpeed() > 0.0 ? BntPhysicsTuning.getWaterGrip() : 0.0;
+        for (BodyLoads body : bodies) {
+            Map<BlockPos, Double> wet = new HashMap<>();
+            if (waterGrip > 0.0) {
+                for (BntBeltContacts.BntBeltPaddle paddle : body.belt().paddles().values()) {
+                    if (paddles(body, paddle)) {
+                        wet.merge(paddle.tread, waterGrip * paddle.wetLength * body.belt().treads().get(paddle.tread).width(), Double::sum);
+                    }
+                }
+            }
+            for (Map.Entry<BlockPos, BntBeltContacts.BntTread> entry : body.belt().treads().entrySet()) {
+                BntBeltContacts.BntTread tread = entry.getValue();
+                if (tread.driven()) {
+                    double demand = trackGrip * lastLoad(loads, entry.getKey(), step) + wet.getOrDefault(entry.getKey(), 0.0);
+                    drivers.add(new BntPowerDrive.Driver(entry.getKey(), tread.power(), tread.surfaceSpeed(), demand));
+                }
+            }
+        }
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (contact.bare && contact.isDriven && contact.power != null) {
+                drivers.add(new BntPowerDrive.Driver(contact.tread, contact.power, contact.surfaceSpeed, trackGrip * lastLoad(loads, contact.tread, step)));
+            }
+        }
+        Map<BlockPos, Double> pulls = BntPowerDrive.pulls(drivers, BntDebug.VEHICLES.on() && level.getGameTime() % 20L == 0L);
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (contact.isDriven && contact.tread != null) {
+                contact.driveForce = pulls.getOrDefault(contact.tread, 0.0);
+            }
+        }
+        return pulls;
+    }
+
+    private static double lastLoad(@Nullable Map<BlockPos, double[]> loads, BlockPos tread, long step) {
+        double[] last = loads == null ? null : loads.get(tread);
+        return last == null || (long)last[0] < step - 1L ? 0.0 : last[1];
     }
 
     private static double treadLoad(Level level, BlockPos tread, double pressed, double timeStep, long step) {
@@ -1469,7 +1512,7 @@ public final class BntPhysicsEvents {
             double spread = contact.ground.soft() ? BntGround.spread(contact.pressure) : 1.0;
             contact.friction = trackGrip * contact.touchingFriction * spread;
             contact.grip = contact.friction * contact.load;
-            contact.driveCap = contact.isDriven && contact.driveForce > 0.0
+            contact.driveCap = contact.isDriven && Double.isFinite(contact.driveForce)
                 ? contact.driveForce * timeStep * (contact.wall ? 1.0 / Math.max(1.0, tread[6]) : share)
                 : Double.MAX_VALUE;
 
@@ -2211,6 +2254,7 @@ public final class BntPhysicsEvents {
         double load;
         double grip;
         double driveForce;
+        BntPowerDrive.Meter power;
         double driveCap = Double.MAX_VALUE;
         double driveGrip = 1.0;
         double straighten;
