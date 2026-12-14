@@ -487,6 +487,12 @@
     "bits_n_tracks.ponder.track_grousers.text_2": "ПКМ по нему с грунтозацепом, чтобы установить — по одному грунтозацепу на каждый блок трака",
     "bits_n_tracks.ponder.track_grousers.text_3": "Грунтозацепы эффективно входят в мягкий и скользкий грунт, но имеют меньшее сцепление на твердых поверхностях.",
     "bits_n_tracks.ponder.track_grousers.text_4": "С помощью гаечного ключа сперва снимаются грунтозацепы, а затем — трак.",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.header": "Покраска катков",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_1": "Любой краситель может покрасить каток",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_2": "ПКМ по нему красителем, чтобы покрасить реборды, а трак и зубья сохранят свой цвет",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_3": "Каждый каток может иметь свой цвет, и красители из других модов тоже подходят",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_4": "Бутылочка воды смывает краску",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_5": "Сломанный каток сохраняет свой цвет как предмет",
 
     "bits_n_tracks.ponder.tire_introduction.header": "Шины на катках",
     "bits_n_tracks.ponder.tire_introduction.text_1": "Боб построил маленький вездеход. Каждое его колесо представляет собой одиночный физический каток, а ряд Шестерней на каждой стороне связывает три ее колеса",

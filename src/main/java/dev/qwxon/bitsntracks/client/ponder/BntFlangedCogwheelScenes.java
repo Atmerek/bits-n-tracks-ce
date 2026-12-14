@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.client.BntBrakeSmoke;
 import dev.qwxon.bitsntracks.client.BntOverspeedEffects;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.BntWideSide;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainStops;
@@ -33,7 +34,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -437,6 +442,62 @@ public final class BntFlangedCogwheelScenes {
         scene.idle(20);
         caption(scene, "A wrench takes the grousers off again, and a second use removes the track", run);
         scene.markAsFinished();
+    }
+
+    public static void dyeing(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("flanged_cogwheel_dyeing", "Dyeing Cogwheels");
+        scene.configureBasePlate(0, 0, 9);
+
+        BlockPos left = util.grid().at(2, 2, 5);
+        BlockPos right = util.grid().at(6, 2, 5);
+        Selection controller = util.select().position(left);
+        Selection rightWheel = util.select().position(right);
+        Selection wheels = util.select().position(left).add(util.select().position(right));
+        Vec3 leftFace = util.vector().blockSurface(left, Direction.NORTH);
+        Vec3 rightFace = util.vector().blockSurface(right, Direction.NORTH);
+
+        setChainType(scene, controller, BitsNTracksItems.INDUSTRIAL_BELT.asStack(), BntCogwheelChainTypes.INDUSTRIAL_BELT_CHAIN.getId());
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(1, 1, 6, 7, 2, 6), Direction.DOWN);
+        scene.idle(5);
+        scene.world().showSection(wheels, Direction.DOWN);
+        scene.idle(20);
+        caption(scene, "Any dye can paint a flanged cogwheel");
+        scene.addKeyframe();
+
+        scene.overlay().showControls(leftFace, Pointing.DOWN, 30).rightClick().withItem(new ItemStack(Items.RED_DYE));
+        scene.idle(15);
+        setPaint(scene, controller, DyeColor.RED.getTextureDiffuseColor());
+        scene.idle(20);
+        caption(scene, "Right-click it with a dye to paint its flanges, while the track and the teeth keep their own colour", leftFace);
+        scene.addKeyframe();
+
+        scene.overlay().showControls(rightFace, Pointing.DOWN, 30).rightClick().withItem(new ItemStack(Items.LIGHT_BLUE_DYE));
+        scene.idle(15);
+        setPaint(scene, rightWheel, DyeColor.LIGHT_BLUE.getTextureDiffuseColor());
+        scene.idle(20);
+        caption(scene, "Each cogwheel takes its own colour, and dyes from other mods work too");
+        scene.addKeyframe();
+
+        scene.overlay().showControls(leftFace, Pointing.DOWN, 30).rightClick().withItem(PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        scene.idle(15);
+        setPaint(scene, controller, BntPaint.NONE);
+        scene.idle(20);
+        caption(scene, "A water bottle washes the paint off again", leftFace);
+        caption(scene, "A broken cogwheel keeps its colour as an item");
+        scene.markAsFinished();
+    }
+
+    private static void setPaint(CreateSceneBuilder scene, Selection wheel, int colour) {
+        scene.world().modifyBlockEntityNBT(wheel, KineticBlockEntity.class, tag -> {
+            if (colour == BntPaint.NONE) {
+                tag.remove("BntPaint");
+            } else {
+                tag.putInt("BntPaint", colour & 0xFFFFFF);
+            }
+        }, false);
     }
 
     private static void setGrousers(CreateSceneBuilder scene, List<BlockPos> wheels, int grousers) {

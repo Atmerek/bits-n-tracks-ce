@@ -494,6 +494,12 @@
     "bits_n_tracks.ponder.track_grousers.text_2": "Right-click it with grousers to fit them, using one grouser for every block of track",
     "bits_n_tracks.ponder.track_grousers.text_3": "Grousers dig into soft and slippery ground, and grip a little worse on hard ground",
     "bits_n_tracks.ponder.track_grousers.text_4": "A wrench takes the grousers off again, and a second use removes the track",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.header": "Dyeing Cogwheels",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_1": "Any dye can paint a flanged cogwheel",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_2": "Right-click it with a dye to paint its flanges, while the track and the teeth keep their own colour",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_3": "Each cogwheel takes its own colour, and dyes from other mods work too",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_4": "A water bottle washes the paint off again",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_5": "A broken cogwheel keeps its colour as an item",
 
     "bits_n_tracks.ponder.tire_introduction.header": "Wrapping cogwheels in tires",
     "bits_n_tracks.ponder.tire_introduction.text_1": "Bob built a small rover. Each wheel is a single physics cogwheel, and a row of Cogwheels on each side links its three wheels",

@@ -30,6 +30,7 @@ public final class BntPonderScenes {
             .addStoryBoard("flanged_cogwheel/powering", BntFlangedCogwheelScenes::powering)
             .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
             .addStoryBoard("tire/rover", BntTireScenes::introduction)
+            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::dyeing)
             .addStoryBoard("bob", BntBobScenes::collisions)
             .addStoryBoard("bob", BntBobScenes::rolling);
 

@@ -494,6 +494,12 @@
     "bits_n_tracks.ponder.track_grousers.text_2": "Kliknij go prawym przyciskiem z ostrogami, aby je założyć, zużywając jedną ostrogę na każdy blok gąsienicy",
     "bits_n_tracks.ponder.track_grousers.text_3": "Ostrogi wgryzają się w miękkie i śliskie podłoże, a na twardym trzymają się nieco gorzej",
     "bits_n_tracks.ponder.track_grousers.text_4": "Klucz zdejmuje ostrogi z powrotem, a drugie użycie zdejmuje gąsienicę",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.header": "Malowanie kół zębatych",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_1": "Każdy barwnik może pomalować koło zębate z kołnierzem",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_2": "Kliknij je prawym przyciskiem z barwnikiem, aby pomalować kołnierze, a gąsienica i zęby zachowają swój kolor",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_3": "Każde koło zębate może mieć własny kolor, a barwniki z innych modów też działają",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_4": "Butelka wody zmywa farbę z powrotem",
+    "bits_n_tracks.ponder.flanged_cogwheel_dyeing.text_5": "Zniszczone koło zębate zachowuje kolor jako przedmiot",
 
     "bits_n_tracks.ponder.tire_introduction.header": "Owijanie kół zębatych oponami",
     "bits_n_tracks.ponder.tire_introduction.text_1": "Bob zbudował mały łazik. Każde koło to pojedyncze koło zębate z fizyką, a rząd Kół zębatych po każdej stronie łączy jej trzy koła",
