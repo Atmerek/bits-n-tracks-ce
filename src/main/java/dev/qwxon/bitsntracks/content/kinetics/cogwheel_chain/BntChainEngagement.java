@@ -78,14 +78,15 @@ public final class BntChainEngagement {
         long now = level.getGameTime();
         boolean known = access.bnt$getGroundDropTick() != Long.MIN_VALUE;
         double previous = access.bnt$getGroundDrop();
+        double steered = -BntSuspension.rideShift(be);
         if (known && access.bnt$getGroundDropTick() == now) {
-            return previous;
+            return previous + steered;
         }
 
-        double raw = BntCogwheels.getVisualDrop(be, 1.0F);
+        double raw = BntCogwheels.getVisualDrop(be, 1.0F) - steered;
         double drop = known && Math.abs(raw - previous) <= DROP_STEP ? previous : quantise(raw);
         access.bnt$setGroundDrop(now, drop);
-        return drop;
+        return drop + steered;
     }
 
     private static double quantise(double travel) {

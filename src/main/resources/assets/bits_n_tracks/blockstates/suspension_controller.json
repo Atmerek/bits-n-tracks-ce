@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "bits_n_tracks:block/suspension_controller/block"
+    },
+    "facing=east": {
+      "model": "bits_n_tracks:block/suspension_controller/block",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "bits_n_tracks:block/suspension_controller/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "bits_n_tracks:block/suspension_controller/block",
+      "y": 270
+    }
+  }
+}

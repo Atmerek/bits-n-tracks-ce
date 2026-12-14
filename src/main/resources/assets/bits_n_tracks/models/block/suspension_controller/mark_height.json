@@ -1,0 +1,34 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "suspension_controller_height_mark": "bits_n_tracks:block/suspension_controller/height_mark",
+    "particle": "bits_n_tracks:block/suspension_controller/end"
+  },
+  "elements": [
+    {
+      "name": "height_mark",
+      "from": [
+        3,
+        3,
+        16.01
+      ],
+      "to": [
+        13,
+        13,
+        16.01
+      ],
+      "faces": {
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#suspension_controller_height_mark"
+        }
+      },
+      "shade": false
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "I": {
+      "item": "create:industrial_iron_block"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    },
+    "S": {
+      "item": "create:sturdy_sheet"
+    },
+    "U": {
+      "item": "bits_n_tracks:suspension_piece"
+    }
+  },
+  "pattern": [
+    "SRS",
+    "RPR",
+    "IUI"
+  ],
+  "result": {
+    "count": 1,
+    "id": "bits_n_tracks:suspension_controller"
+  }
+}

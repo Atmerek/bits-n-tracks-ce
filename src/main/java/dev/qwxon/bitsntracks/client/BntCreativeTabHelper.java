@@ -20,6 +20,7 @@ public final class BntCreativeTabHelper {
         BitsNTracksItems.COG_ALIGNMENT_LEVER,
         BitsNTracksItems.SUSPENSION_TOOL,
         BitsNTracksItems.SUSPENSION_PIECE,
+        BitsNTracksBlocks.SUSPENSION_CONTROLLER,
         BitsNTracksBlocks.TINY_FLANGED_COGWHEEL,
         BitsNTracksBlocks.INTERMEDIATE_FLANGED_COGWHEEL,
         BitsNTracksBlocks.SMALL_FLANGED_COGWHEEL,

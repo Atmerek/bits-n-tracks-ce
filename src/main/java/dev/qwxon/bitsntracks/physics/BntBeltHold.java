@@ -128,7 +128,7 @@ public final class BntBeltHold {
         double fit = level.getBlockEntity(controllerPos) instanceof KineticBlockEntityPhysicsAccess seat
             ? seat.bnt$getBeltFit()
             : 0.0;
-        double allowance = fit > FLAT ? fit + give : BntBeltLinks.length(links) + give;
+        double allowance = (fit > FLAT ? fit : BntBeltLinks.length(links)) + give + BntBeltLinks.steer(level, controllerPos);
         double excess = links <= BntBeltLinks.UNSET || !Double.isFinite(path) || path >= Double.MAX_VALUE
             ? 0.0
             : path - allowance;

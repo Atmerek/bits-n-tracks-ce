@@ -1864,8 +1864,9 @@ public final class BntPhysicsEvents {
         double yaw = 0.0;
         for (BntPhysicsEvents.WheelContact contact : nearGround) {
             yaw = contact.yawRate;
-            line.append(String.format(" [%s %s %s comp%.2f hold%.2f floor%.2f push%.2f vy%.2f %s tgt%.2f grip%.2f pressure%.1f slide%.2f lon%.2f lat%.2f]",
+            line.append(String.format(" [%s %s %s comp%.2f rise%.2f over%.2f stop%.2f hold%.2f floor%.2f push%.2f vy%.2f %s tgt%.2f grip%.2f pressure%.1f slide%.2f lon%.2f lat%.2f]",
                 contact.pos.toShortString(), contact.loaded ? "on" : "off", contact.arm ? "arm" : "rigid", contact.compression,
+                contact.armRise, contact.overTravel, contact.stopGap,
                 contact.hold, contact.carried, contact.push, contact.verticalSpeed,
                 contact.tread == null ? "none" : contact.tire ? (contact.isDriven ? "tire" : "tire-free") : contact.bare ? "bare" : contact.isDriven ? "drive" : "free",
                 contact.targetSpeed, contact.grip, contact.pressure, contact.slide, contact.longitudinalImpulse, contact.lateralImpulse));

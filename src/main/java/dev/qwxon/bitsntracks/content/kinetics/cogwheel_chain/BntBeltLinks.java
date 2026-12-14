@@ -4,13 +4,17 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
+import dev.qwxon.bitsntracks.content.suspension.BntRideControl;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
 import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
@@ -30,6 +34,8 @@ public final class BntBeltLinks {
     private static final ThreadLocal<Double> LOOP_BELT = new ThreadLocal<>();
     private static final ThreadLocal<Double> LOOP_DRAWN = new ThreadLocal<>();
     private static final ThreadLocal<Map<Vec3, double[]>> LOOP_SPANS = ThreadLocal.withInitial(IdentityHashMap::new);
+    private static final Map<Level, Map<BlockPos, double[]>> STEER = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final int STEER_CACHE_LIMIT = 512;
 
     private BntBeltLinks() {
     }
@@ -201,6 +207,37 @@ public final class BntBeltLinks {
         try (BntRadiusProvider.Scope ignored = BntRadiusProvider.at(level, controllerPos)) {
             return tautLength(level, controllerPos, nodes, true);
         }
+    }
+
+    public static double steer(Level level, BlockPos controllerPos) {
+        if (level == null || controllerPos == null) {
+            return 0.0;
+        }
+        BlockEntity be = level.getBlockEntity(controllerPos);
+        if (!(be instanceof KineticBlockEntityPhysicsAccess access)) {
+            return 0.0;
+        }
+        double fit = access.bnt$getBeltFit();
+        if (fit <= 0.0 || BntRideControl.controllerOf(be) == null) {
+            return 0.0;
+        }
+        long now = level.getGameTime();
+        Map<BlockPos, double[]> cache = STEER.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
+        double[] cached = cache.get(controllerPos);
+        if (cached != null && cached[0] == now && cached[1] == fit) {
+            return cached[2];
+        }
+        double parked = fitLength(level, controllerPos);
+        double steer = parked > 0.0 ? parked - fit : 0.0;
+        if (cache.size() >= STEER_CACHE_LIMIT) {
+            cache.clear();
+        }
+        cache.put(controllerPos.immutable(), new double[]{now, fit, steer});
+        return steer;
+    }
+
+    public static double contextSteer() {
+        return steer(BntRadiusProvider.level(), BntRadiusProvider.origin());
     }
 
     public static int relatch(Level level, BlockPos controllerPos, float tension) {

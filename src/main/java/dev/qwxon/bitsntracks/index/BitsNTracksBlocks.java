@@ -12,6 +12,7 @@ import dev.qwxon.bitsntracks.content.BntHeadBlockItem;
 import dev.qwxon.bitsntracks.content.CogwheelMaterial;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.HiddenCogwheelBlock;
+import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlock;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
@@ -49,6 +50,14 @@ public class BitsNTracksBlocks {
     public static final BlockEntry<BntFlangedCogwheelBlock> MEDIUM_LARGE_INDUSTRIAL_FLANGED_COGWHEEL =
         flanged("medium_large_industrial_flanged_cogwheel", CogwheelSize.MEDIUM_LARGE, CogwheelMaterial.INDUSTRIAL);
     public static final BlockEntry<HiddenCogwheelBlock> MEDIUM_HIDDEN_FLANGED_COGWHEEL = hidden("medium_hidden_flanged_cogwheel", CogwheelSize.MEDIUM);
+    public static final BlockEntry<BntSuspensionControllerBlock> SUSPENSION_CONTROLLER = BitsNTracks.REGISTRATE
+        .block("suspension_controller", BntSuspensionControllerBlock::new)
+        .initialProperties(SharedProperties::softMetal)
+        .properties(p -> p.mapColor(MapColor.METAL).sound(SoundType.NETHERITE_BLOCK).strength(3.0F, 6.0F).noOcclusion())
+        .item()
+        .build()
+        .blockstate((c, p) -> {})
+        .register();
     public static final BlockEntry<BntHeadBlock> QWXONN_HEAD = head("qwxonn_head");
     public static final BlockEntry<BntHeadBlock> ATMEREK_HEAD = head("atmerek_head");
     public static final BlockEntry<BntHeadBlock> CUBESTER_HEAD = head("cubester_head");

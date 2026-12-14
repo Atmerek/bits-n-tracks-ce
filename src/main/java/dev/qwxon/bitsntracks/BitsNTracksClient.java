@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks;
 import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
 import dev.qwxon.bitsntracks.client.BntChainRenderDecisions;
+import dev.qwxon.bitsntracks.client.BntControllerSliderHandler;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntSimulatedTab;
 import dev.qwxon.bitsntracks.client.BntBrakeSmokeParticle;
@@ -17,6 +18,7 @@ import dev.qwxon.bitsntracks.client.BntToolOutlines;
 import dev.qwxon.bitsntracks.client.BntToolSpin;
 import dev.qwxon.bitsntracks.client.BntTunerGauge;
 import dev.qwxon.bitsntracks.client.BntWheelEffects;
+import dev.qwxon.bitsntracks.client.BntSuspensionControllerModels;
 import dev.qwxon.bitsntracks.client.BntWheelMountModels;
 import dev.qwxon.bitsntracks.client.CogAlignmentLeverItemRenderer;
 import dev.qwxon.bitsntracks.client.SuspensionToolItemRenderer;
@@ -48,6 +50,7 @@ public class BitsNTracksClient {
     public BitsNTracksClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         BntWheelMountModels.init();
+        BntSuspensionControllerModels.init();
         modEventBus.addListener(BitsNTracksClient::onClientSetup);
         modEventBus.addListener(BitsNTracksClient::registerClientExtensions);
         modEventBus.addListener(BntToolHud::registerLayers);
@@ -81,6 +84,7 @@ public class BitsNTracksClient {
             PonderIndex.addPlugin(new BntPonderPlugin());
             BntSqueezedModel.register();
             BntSimulatedTab.refresh();
+            BntControllerSliderHandler.init();
         });
     }
 

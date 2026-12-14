@@ -106,6 +106,23 @@ public final class BntBeltTension {
         return sagDepth * arch * arch;
     }
 
+    public static double droopAt(double along, double sagDepth, double[] supports) {
+        if (supports == null || supports.length == 0) {
+            return droopAt(along, sagDepth);
+        }
+        double from = 0.0;
+        double to = 1.0;
+        for (double support : supports) {
+            if (support <= along) {
+                from = Math.max(from, support);
+            } else {
+                to = Math.min(to, support);
+            }
+        }
+        double width = to - from;
+        return width <= 1.0E-6 ? 0.0 : droopAt((along - from) / width, sagDepth * width);
+    }
+
     public static double supportScale(float tension) {
         double range = BntPhysicsTuning.getBeltStiffnessRange();
         double normalised = clamp(tension);

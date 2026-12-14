@@ -1,0 +1,1444 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "industrial_iron_block": "create:block/industrial_iron_block",
+    "suspension_controller_detail": "bits_n_tracks:block/suspension_controller/detail",
+    "suspension_controller_end": "bits_n_tracks:block/suspension_controller/end",
+    "industrial_iron_block_top": "create:block/industrial_iron_block_top",
+    "axis": "create:block/axis",
+    "axis_top": "create:block/axis_top",
+    "suspension_controller_casing": "bits_n_tracks:block/suspension_controller/casing",
+    "suspension_controller_height": "bits_n_tracks:block/suspension_controller/height",
+    "suspension_controller_pitch": "bits_n_tracks:block/suspension_controller/pitch",
+    "suspension_controller_roll": "bits_n_tracks:block/suspension_controller/roll",
+    "suspension_controller_front": "bits_n_tracks:block/suspension_controller/front",
+    "particle": "bits_n_tracks:block/suspension_controller/end"
+  },
+  "elements": [
+    {
+      "name": "top_frame_north",
+      "from": [
+        0,
+        14,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "east": {
+          "uv": [
+            14,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#suspension_controller_end"
+        },
+        "down": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block_top"
+        }
+      }
+    },
+    {
+      "name": "top_frame_south",
+      "from": [
+        0,
+        14,
+        14
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            2,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "west": {
+          "uv": [
+            14,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#suspension_controller_end"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block_top"
+        }
+      }
+    },
+    {
+      "name": "top_frame_west",
+      "from": [
+        0,
+        14,
+        2
+      ],
+      "to": [
+        2,
+        16,
+        14
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#industrial_iron_block_top"
+        }
+      }
+    },
+    {
+      "name": "top_frame_east",
+      "from": [
+        14,
+        14,
+        2
+      ],
+      "to": [
+        16,
+        16,
+        14
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            0,
+            14,
+            2
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        },
+        "down": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#industrial_iron_block_top"
+        }
+      }
+    },
+    {
+      "name": "top_recess",
+      "from": [
+        2,
+        14,
+        2
+      ],
+      "to": [
+        14,
+        15.05,
+        14
+      ],
+      "faces": {
+        "up": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "bottom_frame_north",
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "east": {
+          "uv": [
+            14,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            0,
+            14,
+            2,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#industrial_iron_block_top"
+        },
+        "down": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "bottom_frame_south",
+      "from": [
+        0,
+        0,
+        14
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            0,
+            14,
+            2,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "south": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "west": {
+          "uv": [
+            14,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            14,
+            16,
+            16
+          ],
+          "texture": "#industrial_iron_block_top"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            2
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "bottom_frame_west",
+      "from": [
+        0,
+        0,
+        2
+      ],
+      "to": [
+        2,
+        2,
+        14
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "up": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#industrial_iron_block_top"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "bottom_frame_east",
+      "from": [
+        14,
+        0,
+        2
+      ],
+      "to": [
+        16,
+        2,
+        14
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            2,
+            14,
+            14,
+            16
+          ],
+          "texture": "#industrial_iron_block"
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            12,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#industrial_iron_block_top"
+        },
+        "down": {
+          "uv": [
+            14,
+            2,
+            16,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "bottom_recess",
+      "from": [
+        2,
+        0.95,
+        2
+      ],
+      "to": [
+        14,
+        2,
+        14
+      ],
+      "faces": {
+        "down": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_end"
+        }
+      }
+    },
+    {
+      "name": "shaft_preview_not_in_block_model",
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        16,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": "#axis"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": "#axis"
+        },
+        "south": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": "#axis"
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            10,
+            16
+          ],
+          "texture": "#axis"
+        },
+        "up": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#axis_top"
+        },
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#axis_top"
+        }
+      }
+    },
+    {
+      "name": "body",
+      "from": [
+        2,
+        2,
+        2
+      ],
+      "to": [
+        14,
+        14,
+        14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_casing"
+        },
+        "east": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_casing"
+        },
+        "south": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_casing"
+        },
+        "west": {
+          "uv": [
+            2,
+            2,
+            14,
+            14
+          ],
+          "texture": "#suspension_controller_casing"
+        }
+      }
+    },
+    {
+      "name": "rod_nw",
+      "from": [
+        0.5,
+        2,
+        0.5
+      ],
+      "to": [
+        1.5,
+        14,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "rod_ne",
+      "from": [
+        14.5,
+        2,
+        0.5
+      ],
+      "to": [
+        15.5,
+        14,
+        1.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "rod_sw",
+      "from": [
+        0.5,
+        2,
+        14.5
+      ],
+      "to": [
+        1.5,
+        14,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "rod_se",
+      "from": [
+        14.5,
+        2,
+        14.5
+      ],
+      "to": [
+        15.5,
+        14,
+        15.5
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            5,
+            2,
+            6,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            4,
+            2,
+            5,
+            14
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "height_plate",
+      "from": [
+        3,
+        3,
+        15
+      ],
+      "to": [
+        13,
+        13,
+        16
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#suspension_controller_height"
+        },
+        "west": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "height_boss",
+      "from": [
+        4,
+        4,
+        14
+      ],
+      "to": [
+        12,
+        12,
+        15
+      ],
+      "faces": {
+        "east": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "pitch_plate",
+      "from": [
+        0,
+        3,
+        3
+      ],
+      "to": [
+        1,
+        13,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#suspension_controller_pitch"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "pitch_boss",
+      "from": [
+        1,
+        4,
+        4
+      ],
+      "to": [
+        2,
+        12,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "roll_plate",
+      "from": [
+        15,
+        3,
+        3
+      ],
+      "to": [
+        16,
+        13,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#suspension_controller_roll"
+        },
+        "south": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            8,
+            0,
+            10,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "roll_boss",
+      "from": [
+        14,
+        4,
+        4
+      ],
+      "to": [
+        15,
+        12,
+        12
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "south": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            10,
+            0,
+            12,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "gauge",
+      "from": [
+        3,
+        3,
+        1
+      ],
+      "to": [
+        13,
+        13,
+        2
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#suspension_controller_front"
+        },
+        "east": {
+          "uv": [
+            6,
+            0,
+            7,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            6,
+            0,
+            7,
+            10
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            0,
+            12,
+            10,
+            13
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            0,
+            14,
+            10,
+            15
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "roll_slider",
+      "from": [
+        10,
+        7.5,
+        0
+      ],
+      "to": [
+        12,
+        8.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "height_slider",
+      "from": [
+        7,
+        7.5,
+        0
+      ],
+      "to": [
+        9,
+        8.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    },
+    {
+      "name": "pitch_slider",
+      "from": [
+        4,
+        7.5,
+        0
+      ],
+      "to": [
+        6,
+        8.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "parent": "block/block",
+  "textures": {
+    "suspension_controller_detail": "bits_n_tracks:block/suspension_controller/detail",
+    "particle": "bits_n_tracks:block/suspension_controller/end"
+  },
+  "elements": [
+    {
+      "name": "height_slider",
+      "from": [
+        7,
+        7.5,
+        0
+      ],
+      "to": [
+        9,
+        8.5,
+        1
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            2,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "east": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3,
+            1
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "up": {
+          "uv": [
+            0,
+            1,
+            2,
+            2
+          ],
+          "texture": "#suspension_controller_detail"
+        },
+        "down": {
+          "uv": [
+            0,
+            2,
+            2,
+            3
+          ],
+          "texture": "#suspension_controller_detail"
+        }
+      }
+    }
+  ]
+}

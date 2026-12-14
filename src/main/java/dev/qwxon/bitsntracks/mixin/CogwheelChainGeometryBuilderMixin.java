@@ -11,6 +11,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainMotion;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.core.Direction;
@@ -19,6 +20,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -28,6 +30,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
     remap = false
 )
 public class CogwheelChainGeometryBuilderMixin {
+    @Unique
+    private static final double BNT_RUN_END_MARGIN = 0.02;
+
+    @Unique
+    private static final double BNT_RESTING_REACH = 1.0 / 16.0;
+
     @Shadow
     private static List<RenderedChainPathNode> wrappedArcBetweenPoints(
         PathedCogwheelNode currentNode,
@@ -137,7 +145,7 @@ public class CogwheelChainGeometryBuilderMixin {
             List<Double> skippedAt = new ArrayList<>();
             bnt$passThroughSkippedNodes(pathNodes, present, emitted, listIndex[i], listIndex[(i + 1) % n],
                 runStart, runEnd, skipped, skippedAt);
-            bnt$emitSag(resultNodes, currentNode, nextNode, runStart, runEnd, slack[i], travelled, skipped, skippedAt);
+            bnt$emitSag(resultNodes, pathNodes, currentNode, nextNode, runStart, runEnd, slack[i], travelled, skipped, skippedAt);
         }
 
         return resultNodes;
@@ -250,13 +258,45 @@ public class CogwheelChainGeometryBuilderMixin {
 
         int links = BntBeltLinks.contextOrEstimate(nodes);
         float tension = BntBeltTension.contextTension();
-        double surplus = BntBeltLinks.surplus(links, tension, BntBeltLinks.liveTautLength(nodes));
+        double surplus = BntBeltLinks.surplus(links, tension, BntBeltLinks.liveTautLength(nodes) - BntBeltLinks.contextSteer());
         float speed = BntBeltSlack.contextSpeed();
         return BntBeltSlack.distribute(runLengths, surplus, BntBeltSlack.tightRun(nodes, speed), speed);
     }
 
+    private static double[] bnt$restingOn(
+        List<PathedCogwheelNode> pathNodes, PathedCogwheelNode owner, PathedCogwheelNode next, Vec3 runStart, Vec3 runEnd
+    ) {
+        Vec3 axis = bnt$axisVector(owner);
+        Vec3 along = runEnd.subtract(runStart);
+        along = along.subtract(axis.scale(axis.dot(along)));
+        double lengthSquared = along.lengthSqr();
+        if (lengthSquared < 1.0E-12) {
+            return null;
+        }
+        double[] found = new double[pathNodes.size()];
+        int count = 0;
+        for (PathedCogwheelNode node : pathNodes) {
+            if (node.localPos().equals(owner.localPos()) || node.localPos().equals(next.localPos())
+                || node.rotationAxis() != owner.rotationAxis()) {
+                continue;
+            }
+            Vec3 offset = BntChainMotion.liveCenter(node).subtract(runStart);
+            offset = offset.subtract(axis.scale(axis.dot(offset)));
+            double at = offset.dot(along) / lengthSquared;
+            if (at <= BNT_RUN_END_MARGIN || at >= 1.0 - BNT_RUN_END_MARGIN) {
+                continue;
+            }
+            Vec3 fromRun = offset.subtract(along.scale(at));
+            if (fromRun.y >= 0.0 || fromRun.length() - BntChainGeometry.trackRadius(node) > BNT_RESTING_REACH) {
+                continue;
+            }
+            found[count++] = at;
+        }
+        return count == 0 ? null : Arrays.copyOf(found, count);
+    }
+
     private static void bnt$emitSag(
-        List<RenderedChainPathNode> resultNodes, PathedCogwheelNode owner, PathedCogwheelNode next,
+        List<RenderedChainPathNode> resultNodes, List<PathedCogwheelNode> pathNodes, PathedCogwheelNode owner, PathedCogwheelNode next,
         Vec3 runStart, Vec3 runEnd, double surplus, double travelled,
         List<PathedCogwheelNode> skipped, List<Double> skippedAt
     ) {
@@ -274,7 +314,8 @@ public class CogwheelChainGeometryBuilderMixin {
         int probes = BntBeltDrape.probeCount(Math.sqrt(owner.localPos().distSqr(next.localPos())));
         boolean underside = (runStart.y + runEnd.y) * 0.5
             <= (BntChainMotion.liveCenter(owner).y + BntChainMotion.liveCenter(next).y) * 0.5;
-        double[] offsets = BntBeltDrape.profile(seamRunStart, seamAlong, probes, sag, underside);
+        double[] supports = sag > 0.0 ? bnt$restingOn(pathNodes, owner, next, runStart, runEnd) : null;
+        double[] offsets = BntBeltDrape.profile(seamRunStart, seamAlong, probes, sag, underside, true, supports);
         int emitted = 0;
 
         Vec3 base = BntChainMotion.liveCenter(owner).add(seamStart);

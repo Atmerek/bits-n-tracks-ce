@@ -496,7 +496,7 @@ public final class BntSuspension {
 
     private static Arm computeArm(BlockEntity be) {
         int side = ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide();
-        return Math.abs(side) >= BOGIE ? bogieArm(be, side) : arm(be, side);
+        return BntRideControl.adjust(be, Math.abs(side) >= BOGIE ? bogieArm(be, side) : arm(be, side));
     }
 
     public static Arm arm(BlockEntity be, int side) {
@@ -590,6 +590,16 @@ public final class BntSuspension {
     public static Vec3 displacement(BlockEntity be, double drop) {
         Arm arm = arm(be);
         return arm == null ? new Vec3(0.0, -drop, 0.0) : arm.displacement(-drop);
+    }
+
+    public static double rideShift(BlockEntity be) {
+        Arm adjusted = arm(be);
+        if (adjusted == null || BntRideControl.controllerOf(be) == null) {
+            return 0.0;
+        }
+        int side = ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide();
+        Arm natural = Math.abs(side) >= BOGIE ? bogieArm(be, side) : arm(be, side);
+        return adjusted.ride() - natural.ride();
     }
 
     public static Vec3 restDisplacement(BlockEntity be) {

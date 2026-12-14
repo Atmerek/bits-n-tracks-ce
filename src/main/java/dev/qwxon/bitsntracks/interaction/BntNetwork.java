@@ -1,10 +1,12 @@
 package dev.qwxon.bitsntracks.interaction;
 
+import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlockEntity;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class BntNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "7";
 
     private BntNetwork() {
     }
@@ -55,6 +57,11 @@ public final class BntNetwork {
             BntLeverPayload.TYPE,
             BntLeverPayload.CODEC,
             (payload, context) -> context.enqueueWork(() -> BntLeverHandler.applyFromClient(context.player(), payload)));
+
+        registrar.playToServer(
+            BntControllerSliderPayload.TYPE,
+            BntControllerSliderPayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> BntSuspensionControllerBlockEntity.sliderFromClient((ServerPlayer)context.player(), payload)));
 
         registrar.playToClient(
             BntToolMessagePayload.TYPE,

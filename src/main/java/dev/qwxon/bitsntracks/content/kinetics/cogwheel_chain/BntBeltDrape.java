@@ -72,6 +72,12 @@ public final class BntBeltDrape {
     public static double[] profile(
         Vec3 runStart, Vec3 along, int probes, double sag, boolean underside, boolean clear
     ) {
+        return profile(runStart, along, probes, sag, underside, clear, null);
+    }
+
+    public static double[] profile(
+        Vec3 runStart, Vec3 along, int probes, double sag, boolean underside, boolean clear, double[] supports
+    ) {
         double[] ground = new double[probes + 1];
         Arrays.fill(ground, NO_SURFACE);
 
@@ -106,7 +112,7 @@ public final class BntBeltDrape {
 
         double[] offsets = new double[probes + 1];
         for (int probe = 1; probe < probes; probe++) {
-            double hanging = taut[probe] - BntBeltTension.droopAt((double)probe / probes, sag);
+            double hanging = taut[probe] - BntBeltTension.droopAt((double)probe / probes, sag, supports);
             offsets[probe] = Math.max(hanging, ground[probe]);
         }
         return offsets;
