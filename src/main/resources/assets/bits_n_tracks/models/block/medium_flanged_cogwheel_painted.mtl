@@ -1,0 +1,22 @@
+newmtl planks
+map_Kd #planks
+
+newmtl log
+map_Kd #log
+
+newmtl axis_top
+map_Kd #axis_top
+
+newmtl axis
+map_Kd #axis
+
+newmtl belt
+map_Kd #belt
+
+newmtl log_paint
+map_Kd #log_paint
+forge_TintIndex 0
+
+newmtl planks_paint
+map_Kd #planks_paint
+forge_TintIndex 0

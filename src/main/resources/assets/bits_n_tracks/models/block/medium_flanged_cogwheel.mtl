@@ -12,3 +12,9 @@ map_Kd #axis
 
 newmtl belt
 map_Kd #belt
+
+newmtl log_paint
+map_Kd #log
+
+newmtl planks_paint
+map_Kd #planks

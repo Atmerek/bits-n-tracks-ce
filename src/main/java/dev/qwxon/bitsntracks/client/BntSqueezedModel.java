@@ -34,6 +34,7 @@ public final class BntSqueezedModel extends BakedModelWrapper<BakedModel> {
     private static final float AXLE = 2.0F * PX;
     private static final float INSET = 0.5F * PX;
     private static final SuperByteBufferCache.Compartment<Key> BUFFERS = new SuperByteBufferCache.Compartment<>();
+    private static final SuperByteBufferCache.Compartment<PaintKey> PAINTED = new SuperByteBufferCache.Compartment<>();
 
     private final int axis;
     private final float centre;
@@ -61,6 +62,14 @@ public final class BntSqueezedModel extends BakedModelWrapper<BakedModel> {
 
     public static void register() {
         SuperByteBufferCache.getInstance().registerCompartment(BUFFERS);
+        SuperByteBufferCache.getInstance().registerCompartment(PAINTED);
+    }
+
+    public static SuperByteBuffer paintedBuffer(BlockState state, int trim, BntShaftEnds shafts, boolean coat) {
+        return SuperByteBufferCache.getInstance().get(PAINTED, new PaintKey(state, trim, shafts, coat), () -> {
+            BakedModel painted = BntPaintableModel.painted(Minecraft.getInstance().getBlockRenderer().getBlockModel(state));
+            return SuperBufferFactory.getInstance().createForBlock(BntPaintableModel.part(of(painted, state, trim, shafts), coat), state);
+        });
     }
 
     public static boolean changes(BlockState state, int trim, BntShaftEnds shafts) {
@@ -201,5 +210,8 @@ public final class BntSqueezedModel extends BakedModelWrapper<BakedModel> {
     }
 
     private record Key(BlockState state, int trim, BntShaftEnds shafts) {
+    }
+
+    private record PaintKey(BlockState state, int trim, BntShaftEnds shafts, boolean coat) {
     }
 }

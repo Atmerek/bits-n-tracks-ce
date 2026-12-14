@@ -1,14 +1,34 @@
 {
-	"loader": "neoforge:obj",
-	"parent": "create:block/large_wheels",
-	"model": "bits_n_tracks:models/block/large_industrial_flanged_cogwheel_wide.obj",
-	"flip_v": true,
-	"render_type": "minecraft:cutout",
-	"textures": {
-		"glat": "bits_n_tracks:block/large_industrial_cogwheel_glat",
-		"axis_top": "create:block/axis_top",
-		"cogwheel_axis": "create:block/cogwheel_axis",
-		"gear": "bits_n_tracks:block/large_industrial_cogwheel",
-		"particle": "bits_n_tracks:block/large_industrial_cogwheel_glat"
+	"loader": "bits_n_tracks:paintable",
+	"base": {
+		"loader": "neoforge:obj",
+		"parent": "create:block/large_wheels",
+		"model": "bits_n_tracks:models/block/large_industrial_flanged_cogwheel_wide.obj",
+		"flip_v": true,
+		"render_type": "minecraft:cutout",
+		"textures": {
+			"glat": "bits_n_tracks:block/large_industrial_cogwheel_glat",
+			"axis_top": "create:block/axis_top",
+			"cogwheel_axis": "create:block/cogwheel_axis",
+			"gear": "bits_n_tracks:block/large_industrial_cogwheel",
+			"particle": "bits_n_tracks:block/large_industrial_cogwheel_glat"
+		}
+	},
+	"painted": {
+		"loader": "neoforge:obj",
+		"parent": "create:block/large_wheels",
+		"model": "bits_n_tracks:models/block/large_industrial_flanged_cogwheel_wide.obj",
+		"flip_v": true,
+		"render_type": "minecraft:cutout",
+		"textures": {
+			"glat": "bits_n_tracks:block/large_industrial_cogwheel_glat",
+			"axis_top": "create:block/axis_top",
+			"cogwheel_axis": "create:block/cogwheel_axis",
+			"gear": "bits_n_tracks:block/large_industrial_cogwheel",
+			"particle": "bits_n_tracks:block/large_industrial_cogwheel_glat",
+			"gear_paint": "bits_n_tracks:block/paint/large_industrial_cogwheel",
+			"glat_paint": "bits_n_tracks:block/paint/large_industrial_cogwheel_glat"
+		},
+		"mtl_override": "bits_n_tracks:models/block/large_industrial_flanged_cogwheel_painted.mtl"
 	}
 }

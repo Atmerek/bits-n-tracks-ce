@@ -13,6 +13,8 @@
     "bits_n_tracks.flanged_cogwheel.tooltip.behaviour1": "_Тормозит_ трак и замедляет то, что он приводит. Полный сигнал его _отключает_.",
     "bits_n_tracks.flanged_cogwheel.tooltip.condition2": "Дважды ПКМ ремнем",
     "bits_n_tracks.flanged_cogwheel.tooltip.behaviour2": "Надевает на каток с физикой _шину_, которая держит грунт как трак.",
+    "bits_n_tracks.flanged_cogwheel.tooltip.condition3": "ПКМ красителем",
+    "bits_n_tracks.flanged_cogwheel.tooltip.behaviour3": "_Красит_ реборды. _Бутылочка воды_ смывает краску.",
     "bits_n_tracks.flanged_cogwheel.tooltip.cable.condition": "Кабель Drive By Sable",
     "bits_n_tracks.flanged_cogwheel.tooltip.cable.behaviour": "Тормозит через _любую_ грань.",
     "item.bits_n_tracks.industrial_belt": "Промышленный трак",

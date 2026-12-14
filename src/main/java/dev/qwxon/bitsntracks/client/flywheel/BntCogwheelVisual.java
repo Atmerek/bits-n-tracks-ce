@@ -16,6 +16,7 @@ import dev.engine_room.flywheel.lib.model.baked.SinglePosVirtualBlockGetter;
 import dev.engine_room.flywheel.lib.util.RendererReloadCache;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
+import dev.qwxon.bitsntracks.client.BntPaintableModel;
 import dev.qwxon.bitsntracks.client.BntSqueezedModel;
 import dev.qwxon.bitsntracks.client.BntTireMesh;
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
@@ -23,6 +24,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelRenderer;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.BntShaftEnds;
 import dev.qwxon.bitsntracks.content.BntSpin;
 import dev.qwxon.bitsntracks.content.BntVisualized;
@@ -57,6 +59,9 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     private BntShaftEnds shafts = BntShaftEnds.BOTH;
     @Nullable
     private RotatingInstance cog;
+    @Nullable
+    private RotatingInstance coat;
+    private int paint = BntPaint.NONE;
     @Nullable
     private BlockState modelState;
     private RotatingInstance[] tire = NONE;
@@ -103,6 +108,10 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         RotatingInstance instance = cog;
         if (instance != null) {
             consumer.accept(instance);
+        }
+        RotatingInstance painted = coat;
+        if (painted != null) {
+            consumer.accept(painted);
         }
     }
 
@@ -203,13 +212,22 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
 
     private void refresh() {
         BlockState state = modelState();
-        if (state != modelState || cog == null && state != null) {
+        int wantedPaint = blockEntity instanceof BntFlangedCogwheelBlockEntity cogwheel ? cogwheel.paint() : BntPaint.NONE;
+        if (state != modelState || cog == null && state != null || wantedPaint != paint) {
             clearCog();
             modelState = state;
+            paint = wantedPaint;
             if (state != null) {
-                CogModel key = new CogModel(state, cutout(state), BntCogwheelWidth.trim(blockEntity.getBlockState()),
-                    BntCogwheelShafts.ends(blockEntity.getBlockState()));
+                boolean cutout = cutout(state);
+                int trim = BntCogwheelWidth.trim(blockEntity.getBlockState());
+                BntShaftEnds ends = BntCogwheelShafts.ends(blockEntity.getBlockState());
+                boolean painted = paint != BntPaint.NONE;
+                CogModel key = new CogModel(state, cutout, trim, ends, painted ? Part.BODY : Part.WHOLE);
                 cog = instancerProvider().instancer(AllInstanceTypes.ROTATING, MODELS.get(key)).createInstance();
+                if (painted) {
+                    CogModel coatKey = new CogModel(state, cutout, trim, ends, Part.COAT);
+                    coat = instancerProvider().instancer(AllInstanceTypes.ROTATING, MODELS.get(coatKey)).createInstance();
+                }
                 relight = true;
             }
         }
@@ -232,9 +250,26 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         if (cog != null) {
             cog.setup(blockEntity).setChanged();
         }
+        if (coat != null) {
+            coat.setup(blockEntity);
+            paintCoat();
+        }
         for (RotatingInstance ring : tire) {
             ring.setup(blockEntity).setChanged();
         }
+    }
+
+    private void paintCoat() {
+        RotatingInstance body = cog;
+        RotatingInstance painted = coat;
+        if (body == null || painted == null) {
+            return;
+        }
+        painted.color(
+            (body.red & 0xFF) * (paint >> 16 & 0xFF) / 255,
+            (body.green & 0xFF) * (paint >> 8 & 0xFF) / 255,
+            (body.blue & 0xFF) * (paint & 0xFF) / 255);
+        painted.setChanged();
     }
 
     private void drawCog(float partialTick, boolean inView) {
@@ -247,6 +282,9 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
                 shiftY = shift.y;
                 shiftZ = shift.z;
                 instance.setPosition(getVisualPosition()).nudge((float)shiftX, (float)shiftY, (float)shiftZ);
+                if (coat != null) {
+                    coat.setPosition(getVisualPosition()).nudge((float)shiftX, (float)shiftY, (float)shiftZ);
+                }
                 for (RotatingInstance ring : tire) {
                     ring.setPosition(getVisualPosition()).nudge((float)shiftX, (float)shiftY, (float)shiftZ);
                 }
@@ -256,6 +294,9 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         if (relight) {
             relight(new FlatLit[]{instance});
             packedLight = instance.light;
+            if (coat != null) {
+                coat.light(packedLight);
+            }
             for (RotatingInstance ring : tire) {
                 ring.light(packedLight);
             }
@@ -270,6 +311,9 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
                 BlockState state = blockEntity.getBlockState();
                 float offset = rotationOffset(state, rotationAxis(state), blockEntity.getBlockPos()) + roll;
                 instance.setRotationOffset(offset);
+                if (coat != null) {
+                    coat.setRotationOffset(offset);
+                }
                 for (RotatingInstance ring : tire) {
                     ring.setRotationOffset(offset);
                 }
@@ -278,6 +322,9 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         }
         if (changed) {
             instance.setChanged();
+            if (coat != null) {
+                coat.setChanged();
+            }
             for (RotatingInstance ring : tire) {
                 ring.setChanged();
             }
@@ -290,6 +337,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
             if (tint || tinted) {
                 tinted = tint;
                 applyOverstressEffect(blockEntity, new RotatingInstance[]{instance});
+                paintCoat();
             }
         }
     }
@@ -312,6 +360,10 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         if (cog != null) {
             cog.delete();
             cog = null;
+        }
+        if (coat != null) {
+            coat.delete();
+            coat = null;
         }
         modelState = null;
         clearTire();
@@ -342,7 +394,10 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     }
 
     private static Model bake(CogModel key) {
-        BakedModel model = BntSqueezedModel.of(Minecraft.getInstance().getBlockRenderer().getBlockModel(key.state()), key.state(), key.trim(), key.shafts());
+        BakedModel source = Minecraft.getInstance().getBlockRenderer().getBlockModel(key.state());
+        BakedModel model = key.part() == Part.WHOLE
+            ? BntSqueezedModel.of(source, key.state(), key.trim(), key.shafts())
+            : BntPaintableModel.part(BntSqueezedModel.of(BntPaintableModel.painted(source), key.state(), key.trim(), key.shafts()), key.part() == Part.COAT);
         BakedModelBuilder builder = new BakedModelBuilder(model)
             .level(SinglePosVirtualBlockGetter.createFullDark().blockState(key.state()));
         if (key.cutout()) {
@@ -351,6 +406,12 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
         return builder.build();
     }
 
-    private record CogModel(BlockState state, boolean cutout, int trim, BntShaftEnds shafts) {
+    private record CogModel(BlockState state, boolean cutout, int trim, BntShaftEnds shafts, Part part) {
+    }
+
+    private enum Part {
+        WHOLE,
+        BODY,
+        COAT
     }
 }

@@ -6,7 +6,14 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "bits_n_tracks:industrial_flanged_cogwheel"
+          "name": "bits_n_tracks:industrial_flanged_cogwheel",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": ["minecraft:dyed_color"]
+            }
+          ]
         }
       ],
       "conditions": [

@@ -223,6 +223,9 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
     protected ItemInteractionResult useItemOn(
         ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
     ) {
+        if (BntPaint.handles(stack)) {
+            return BntPaint.apply(stack, level, pos, player, hand);
+        }
         if (!stack.is(BitsNTracksItems.GROUSER.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }

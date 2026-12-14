@@ -7,7 +7,14 @@
             "entries": [
                 {
                     "type": "minecraft:item",
-                    "name": "bits_n_tracks:flanged_cogwheel"
+                    "name": "bits_n_tracks:flanged_cogwheel",
+                    "functions": [
+                        {
+                            "function": "minecraft:copy_components",
+                            "source": "block_entity",
+                            "include": ["minecraft:dyed_color"]
+                        }
+                    ]
                 }
             ],
             "conditions": [

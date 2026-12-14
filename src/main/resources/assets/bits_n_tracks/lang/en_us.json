@@ -13,6 +13,8 @@
     "bits_n_tracks.flanged_cogwheel.tooltip.behaviour1": "_Brakes_ the track and slows what it powers. A full signal _disconnects_ it.",
     "bits_n_tracks.flanged_cogwheel.tooltip.condition2": "Right-click twice with a belt",
     "bits_n_tracks.flanged_cogwheel.tooltip.behaviour2": "Wraps a physics cogwheel in a _tire_ that grips like a track.",
+    "bits_n_tracks.flanged_cogwheel.tooltip.condition3": "Right-click with a dye",
+    "bits_n_tracks.flanged_cogwheel.tooltip.behaviour3": "_Paints_ the flanges. A _water bottle_ washes the paint off.",
     "bits_n_tracks.flanged_cogwheel.tooltip.cable.condition": "Drive By Sable cable",
     "bits_n_tracks.flanged_cogwheel.tooltip.cable.behaviour": "Brakes through _any_ face.",
     "item.bits_n_tracks.industrial_belt": "Industrial Belt",

@@ -9,3 +9,9 @@ map_Kd #axis
 
 newmtl gear
 map_Kd #gear
+
+newmtl gear_paint
+map_Kd #gear
+
+newmtl glat_paint
+map_Kd #glat

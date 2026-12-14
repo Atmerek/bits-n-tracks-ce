@@ -38,6 +38,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -73,6 +76,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private int beltLinks = BntBeltLinks.UNSET;
     private double beltFit;
     private int grousers;
+    private int paint = BntPaint.NONE;
     private Item tire = Items.AIR;
     private Item tireTypeOf = Items.AIR;
     private CogwheelChainType tireType;
@@ -402,6 +406,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.beltLinks = tag.getInt("BntBeltLinks");
         this.beltFit = tag.getDouble("BntBeltFit");
         this.grousers = Math.max(0, tag.getInt("BntGrousers"));
+        this.paint = tag.contains("BntPaint", Tag.TAG_INT) ? tag.getInt("BntPaint") & 0xFFFFFF : BntPaint.NONE;
         ResourceLocation tireId = tag.contains("BntTire") ? ResourceLocation.tryParse(tag.getString("BntTire")) : null;
         this.tire = tireId == null ? Items.AIR : BuiltInRegistries.ITEM.get(tireId);
         this.trackStraight = tag.getBoolean("BntTrackStraight");
@@ -481,6 +486,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         tag.putDouble("BntBeltFit", this.beltFit);
         if (this.grousers > 0) {
             tag.putInt("BntGrousers", this.grousers);
+        }
+        if (this.paint != BntPaint.NONE) {
+            tag.putInt("BntPaint", this.paint);
         }
         if (this.tire != Items.AIR) {
             tag.putString("BntTire", BuiltInRegistries.ITEM.getKey(this.tire).toString());
@@ -788,6 +796,35 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     @Override
     public void bnt$setBeltLinks(int links) {
         this.beltLinks = Math.max(BntBeltLinks.UNSET, links);
+    }
+
+    public int paint() {
+        return this.paint;
+    }
+
+    public void setPaint(int paint) {
+        int colour = paint == BntPaint.NONE ? BntPaint.NONE : paint & 0xFFFFFF;
+        if (colour == this.paint) {
+            return;
+        }
+        this.paint = colour;
+        this.setChanged();
+        this.sendData();
+    }
+
+    @Override
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput input) {
+        super.applyImplicitComponents(input);
+        DyedItemColor colour = input.get(DataComponents.DYED_COLOR);
+        this.paint = colour == null ? BntPaint.NONE : colour.rgb() & 0xFFFFFF;
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components) {
+        super.collectImplicitComponents(components);
+        if (this.paint != BntPaint.NONE) {
+            components.set(DataComponents.DYED_COLOR, new DyedItemColor(this.paint, true));
+        }
     }
 
     @Override
