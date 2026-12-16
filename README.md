@@ -34,6 +34,7 @@ Optional:
 * **Flanged cogwheels** in six sizes, plain and industrial, that carry a track
 * **Three tracks**: Create's own belt, the Industrial Belt and the Tank Tread, plus grousers for the belts
 * **Suspension Pieces** that mount swinging arms and bogies
+* **The Suspension Controller**, which raises, lowers and tilts a vehicle while it drives
 * **Two tools**, the Cog Alignment Lever to shape a track and the Suspension Tool to tune its ride, both of which also work on Create Aeronautics wheel mounts
 
 ## Flanged cogwheels
@@ -45,6 +46,11 @@ The industrial models are based on the Industrial Cogwheels from Create: Gears n
 
 A placed cogwheel drives its track and turns through its axle.
 Switch physics on with the Cog Alignment Lever and it becomes a wheel of its Sable vehicle: it stands on the ground, blocks players and other entities, and can carry a Suspension Piece.
+
+![Cogwheels in all sixteen dye colours](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/15_dyeing.png)
+
+Right-click a cogwheel with any dye, including dyes from other mods, to paint its flanges, or with a water bottle to wash the paint off.
+A dyed cogwheel keeps its colour when broken, and schematics keep it too.
 
 ## Tracks
 
@@ -154,10 +160,29 @@ A **Suspension Piece** gives a physics cogwheel a sprung mount.
 Shift + right-click the cogwheel with an empty hand to take a piece or bogie back off.
 A mount whose supporting block is removed drops its pieces.
 
+## The Suspension Controller
+
+![A tank raised, lowered and tilted by the Suspension Controller](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/16_suspension_controller.gif)
+
+The Suspension Controller raises, lowers and tilts a whole vehicle on its Suspension Pieces, standing still or driving.
+Place it with the sliders facing the driver, so its back points to the front of the vehicle, and give it rotation from above or below.
+Then hold right-click on a slider and drag it to set the Ride Height, Pitch or Roll.
+
+<details>
+<summary>Rotation, stress and redstone</summary>
+
+* **Rotation**: the suspension moves only while the controller turns, and moves faster the faster it turns. Without rotation it holds its position.
+* **Stress**: it uses stress only while it adjusts or carries the vehicle.
+* **Redstone**: a signal takes over a slider, for Ride Height from behind the controller, for Pitch from the driver's right and for Roll from the left. Signal 8 is neutral, while 0 and 15 move the slider to its ends.
+
+Only cogwheels with a Suspension Piece follow the controller, so wheel mounts and bare cogwheels keep their own ride.
+
+</details>
+
 ## Getting started
 
 Every part of the mod has a Ponder scene.
-Hold the Ponder key (W by default) over a flanged cogwheel, a track, the Cog Alignment Lever, a Suspension Piece, the Suspension Tool or a wheel mount.
+Hold the Ponder key (W by default) over a flanged cogwheel, a track, the Cog Alignment Lever, a Suspension Piece, the Suspension Controller, the Suspension Tool or a wheel mount.
 The scenes walk through building a tracked vehicle, from placing and powering the cogwheels to tuning its suspension.
 
 ## The Cog Alignment Lever
@@ -223,6 +248,9 @@ Both of them also work on the wheel mounts from Create Aeronautics, so a wheeled
 * **Suspension Tool**: tunes stiffness, damping, travel and grip on levels 1 to 15, with ranges sized for wheel mounts rather than cogwheels.
 
 Offsets and tuning are saved on the mount, and schematics keep them.
+
+With Create: Tracks or Create: Tracks+ installed, only one mod adjusts wheel mounts at a time.
+By default that is this one; turn off the Take Over Wheel Mounts setting to leave them to the other.
 
 ## Configuration
 
