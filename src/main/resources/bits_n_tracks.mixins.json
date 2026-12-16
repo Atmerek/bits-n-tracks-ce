@@ -19,6 +19,7 @@
         "PartialEditCogwheelChainPacketMixin",
         "ResidualChainResultMixin",
         "RotationPropagatorMixin",
+        "KineticNetworkSyncMixin",
         "RenderedChainPathNodeMixin",
         "BntCreativeModeTabMixin",
         "BntUseItemOnRangeMixin",
