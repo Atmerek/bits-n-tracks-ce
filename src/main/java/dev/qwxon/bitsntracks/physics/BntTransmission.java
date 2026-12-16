@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -31,6 +30,10 @@ public final class BntTransmission {
     private static final int VERIFY_TICKS = 10;
     private static final long REPAIR_COOLDOWN = 10L;
     private static final int REACH_LIMIT = 256;
+    private static final Direction[] NO_FACES = {};
+    private static final Direction[] X_FACES = {Direction.EAST, Direction.WEST};
+    private static final Direction[] Y_FACES = {Direction.UP, Direction.DOWN};
+    private static final Direction[] Z_FACES = {Direction.SOUTH, Direction.NORTH};
     private static final Set<KineticBlockEntity> ISOLATED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static boolean raw;
 
@@ -129,11 +132,11 @@ public final class BntTransmission {
         BlockPos pos = cogwheel.getBlockPos();
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(cogwheel);
         BlockPos controllerPos = BntChains.controllerPos(track);
-        Set<BlockPos> group = new LinkedHashSet<>();
         if (controllerPos != null) {
             if (!controllerPos.equals(pos)) {
                 return null;
             }
+            Set<BlockPos> group = new LinkedHashSet<>();
             for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
                 add(level, group, controllerPos.offset(node.localPos()));
             }
@@ -145,6 +148,7 @@ public final class BntTransmission {
             && level.getBlockEntity(partnerPos) instanceof BntFlangedCogwheelBlockEntity) {
             return null;
         }
+        Set<BlockPos> group = new LinkedHashSet<>();
         add(level, group, pos);
         return group;
     }
@@ -184,14 +188,16 @@ public final class BntTransmission {
         return inputs;
     }
 
-    private static List<Direction> axleFaces(BntFlangedCogwheelBlockEntity member) {
+    private static Direction[] axleFaces(BntFlangedCogwheelBlockEntity member) {
         BlockState state = member.getBlockState();
         if (!state.hasProperty(BlockStateProperties.AXIS)) {
-            return List.of();
+            return NO_FACES;
         }
-        Axis axis = state.getValue(BlockStateProperties.AXIS);
-        return List.of(Direction.fromAxisAndDirection(axis, Direction.AxisDirection.POSITIVE),
-            Direction.fromAxisAndDirection(axis, Direction.AxisDirection.NEGATIVE));
+        return switch (state.getValue(BlockStateProperties.AXIS)) {
+            case X -> X_FACES;
+            case Y -> Y_FACES;
+            case Z -> Z_FACES;
+        };
     }
 
     @Nullable
