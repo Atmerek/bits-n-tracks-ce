@@ -23,6 +23,7 @@
 - Powered bare cogwheels share the vehicle's weight in stress and pull with spare capacity like tracks do, and they turn as weakly as they drive.
 - Unpowered bare cogwheels roll more freely than tracks, so a single powered bare cogwheel can move a vehicle on good ground.
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
+- Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 
 ### Fixed
 

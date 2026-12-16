@@ -5,6 +5,7 @@ import com.simibubi.create.api.contraption.transformable.TransformableBlockEntit
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
+import dev.qwxon.bitsntracks.content.BntMountOwnership;
 import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.physics.BntTuning;
@@ -25,15 +26,13 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
-@Mixin(targets = "dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity", remap = false)
+@Mixin(targets = "dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity", remap = false, priority = 900)
 public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity implements BntWheelMountAccess, TransformableBlockEntity {
     @Unique
     private static final double BNT_MAX_YAW = Math.PI / 4.0 * (2.0 / 3.0);
@@ -119,7 +118,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
 
     @Override
     public ModelData getModelData() {
-        return BntMountPart.HOUSING.in(bnt$hidden) ? ModelData.builder().with(BntWheelMounts.HOUSING_HIDDEN, true).build() : ModelData.EMPTY;
+        return BntMountPart.HOUSING.in(bnt$hidden) && BntMountOwnership.active(this) ? ModelData.builder().with(BntWheelMounts.HOUSING_HIDDEN, true).build() : ModelData.EMPTY;
     }
 
     @Override
@@ -213,24 +212,48 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         }
     }
 
-    @ModifyConstant(method = "sable$physicsTick", constant = @Constant(doubleValue = 40.0), require = 0)
+    @ModifyExpressionValue(method = "sable$physicsTick", at = @At(value = "CONSTANT", args = "doubleValue=40.0"), require = 0)
     private double bnt$stiffness(double original) {
-        return original * BntTuning.STIFFNESS.mountScale(bnt$tuning[BntTuning.STIFFNESS.ordinal()]);
+        return bnt$stock(original, 40.0) * bnt$scale(BntTuning.STIFFNESS);
+    }
+
+    @ModifyExpressionValue(method = "sable$physicsTick", at = @At(value = "CONSTANT", args = "doubleValue=10.0"), require = 0)
+    private double bnt$stockDamping(double original) {
+        return bnt$stock(original, 10.0);
+    }
+
+    @ModifyExpressionValue(method = "sable$physicsTick", at = @At(value = "CONSTANT", args = "doubleValue=1.75"), require = 0)
+    private double bnt$stockDrive(double original) {
+        return bnt$stock(original, 1.75);
+    }
+
+    @Unique
+    private static double bnt$stock(double incoming, double stock) {
+        return BntMountOwnership.takesOver() ? stock : incoming;
+    }
+
+    @Unique
+    private double bnt$scale(BntTuning setting) {
+        return BntMountOwnership.standsDown() ? 1.0 : setting.mountScale(bnt$tuning[setting.ordinal()]);
     }
 
     @ModifyVariable(method = "sable$physicsTick", at = @At("STORE"), name = "dampingStrength", require = 0)
     private double bnt$damping(double original) {
-        return original * BntTuning.DAMPING.mountScale(bnt$tuning[BntTuning.DAMPING.ordinal()]);
+        return original * bnt$scale(BntTuning.DAMPING);
     }
 
-    @ModifyConstant(method = {"sable$physicsTick", "computeMaxExtension"}, constant = @Constant(doubleValue = 0.65), require = 0)
+    @ModifyExpressionValue(
+        method = {"sable$physicsTick", "computeMaxExtension"},
+        at = @At(value = "CONSTANT", args = "doubleValue=0.65"),
+        require = 0
+    )
     private double bnt$travel(double original) {
-        return original * BntTuning.TRAVEL.mountScale(bnt$tuning[BntTuning.TRAVEL.ordinal()]);
+        return original * bnt$scale(BntTuning.TRAVEL);
     }
 
-    @ModifyConstant(method = "sable$physicsTick", constant = @Constant(doubleValue = -0.6), require = 0)
+    @ModifyExpressionValue(method = "sable$physicsTick", at = @At(value = "CONSTANT", args = "doubleValue=-0.6"), require = 0)
     private double bnt$grip(double original) {
-        return original * BntTuning.SUPPORT.mountScale(bnt$tuning[BntTuning.SUPPORT.ordinal()]);
+        return bnt$stock(original, -0.6) * bnt$scale(BntTuning.SUPPORT);
     }
 
     @ModifyExpressionValue(
@@ -244,7 +267,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
 
     @Inject(method = "createRenderBoundingBox", at = @At("RETURN"), cancellable = true, require = 0)
     private void bnt$widenRenderBox(CallbackInfoReturnable<AABB> cir) {
-        if (BntWheelMounts.tuned(this)) {
+        if (BntMountOwnership.active(this) && BntWheelMounts.tuned(this)) {
             cir.setReturnValue(cir.getReturnValue().inflate(BntWheelMounts.LIMIT + BntWheelMounts.extraTravel(this)));
         }
     }

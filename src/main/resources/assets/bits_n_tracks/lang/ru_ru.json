@@ -225,6 +225,8 @@
     "bits_n_tracks.tool_panel.message.reset.single": "Сброс катка",
     "bits_n_tracks.tool_panel.message.reset.mounts": "Колесные крепления сброшены",
     "bits_n_tracks.tool_panel.message.reset.mount": "Колесное крепление сброшено",
+    "bits_n_tracks.wheel_mounts.stand_down": "В этом мире колесные крепления настраивает %s",
+    "bits_n_tracks.wheel_mounts.take_over": "Bits 'n' Tracks сменил замки. Попробуйте Инструмент подвески!",
     "bits_n_tracks.tool_panel.message.bogie.axle": "Тележки не могут двигаться поперек оси",
     "bits_n_tracks.tool_panel.message.bogie.closest": "Тележки не могут быть сближены еще больше",
     "bits_n_tracks.tool_panel.message.bogie.farthest": "Тележки не могут быть раздвинуты еще дальше",
@@ -338,6 +340,9 @@
     "bits_n_tracks.configuration.feedback": "Взаимодействие",
     "bits_n_tracks.configuration.landingSoundsEnabled": "Звук приземления",
     "bits_n_tracks.configuration.landingSoundMinFallBlocks": "Высота для срабатывания звука приземления",
+
+    "bits_n_tracks.configuration.compatibility": "Совместимость",
+    "bits_n_tracks.configuration.takeOverWheelMounts": "Перехватить колесные крепления",
 
     "advancement.bits_n_tracks.root": "Включаем передачу",
     "advancement.bits_n_tracks.root.desc": "Получите физический каток, сердце любой гусеницы",

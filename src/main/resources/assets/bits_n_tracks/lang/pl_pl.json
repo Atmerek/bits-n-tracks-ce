@@ -225,6 +225,8 @@
     "bits_n_tracks.tool_panel.message.reset.single": "Zresetowano koło zębate",
     "bits_n_tracks.tool_panel.message.reset.mounts": "Zresetowano mocowania kół",
     "bits_n_tracks.tool_panel.message.reset.mount": "Zresetowano mocowanie koła",
+    "bits_n_tracks.wheel_mounts.stand_down": "W tym świecie mocowania kół reguluje %s",
+    "bits_n_tracks.wheel_mounts.take_over": "Bits 'n' Tracks wymienił zamki. Spróbuj narzędzia do zawieszenia!",
     "bits_n_tracks.tool_panel.message.bogie.axle": "Wózek nie przesunie się wzdłuż osi",
     "bits_n_tracks.tool_panel.message.bogie.closest": "Koła wózka nie mogą być bliżej",
     "bits_n_tracks.tool_panel.message.bogie.farthest": "Koła wózka nie mogą być dalej",
@@ -345,6 +347,9 @@
     "bits_n_tracks.configuration.feedback": "Efekty",
     "bits_n_tracks.configuration.landingSoundsEnabled": "Dźwięki lądowania",
     "bits_n_tracks.configuration.landingSoundMinFallBlocks": "Wysokość dla dźwięku lądowania",
+
+    "bits_n_tracks.configuration.compatibility": "Zgodność",
+    "bits_n_tracks.configuration.takeOverWheelMounts": "Przejmij mocowania kół",
 
     "advancement.bits_n_tracks.root": "Zębatki w ruch",
     "advancement.bits_n_tracks.root.desc": "Zdobądź fizyczne koło zębate z kołnierzem, serce każdej gąsienicy",

@@ -42,7 +42,8 @@ public final class BntWheelMounts {
     }
 
     public static boolean is(@Nullable BlockEntity be) {
-        return be instanceof BntWheelMountAccess && be.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING);
+        return be instanceof BntWheelMountAccess && be.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+            && BntMountOwnership.active(be);
     }
 
     public static boolean is(BlockGetter level, @Nullable BlockPos pos) {
@@ -70,9 +71,12 @@ public final class BntWheelMounts {
     }
 
     public static Vec3 shifted(BlockEntity be, Vec3 centre) {
-        return be instanceof BntWheelMountAccess access && be.getBlockState().hasProperty(BlockStateProperties.HORIZONTAL_FACING)
-            ? centre.add(plotOffset(be.getBlockState(), access))
-            : centre;
+        if (!(be instanceof BntWheelMountAccess access) || !is(be)) {
+            return centre;
+        }
+        BlockState state = be.getBlockState();
+        Vec3 stock = BntMountOwnership.takesOver() ? be.getBlockPos().relative(facing(state)).getCenter() : centre;
+        return stock.add(plotOffset(state, access));
     }
 
     public static float offset(BlockEntity be, Axis axis) {

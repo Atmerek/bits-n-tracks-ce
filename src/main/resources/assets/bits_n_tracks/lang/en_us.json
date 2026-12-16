@@ -225,6 +225,8 @@
     "bits_n_tracks.tool_panel.message.reset.single": "Cogwheel reset",
     "bits_n_tracks.tool_panel.message.reset.mounts": "Wheel mounts reset",
     "bits_n_tracks.tool_panel.message.reset.mount": "Wheel mount reset",
+    "bits_n_tracks.wheel_mounts.stand_down": "%s adjusts wheel mounts in this world",
+    "bits_n_tracks.wheel_mounts.take_over": "Bits 'n' Tracks changed the locks. Try the Suspension Tool!",
     "bits_n_tracks.tool_panel.message.bogie.axle": "Bogies can't move along the axle",
     "bits_n_tracks.tool_panel.message.bogie.closest": "Bogies can't move closer",
     "bits_n_tracks.tool_panel.message.bogie.farthest": "Bogies can't move further apart",
@@ -345,6 +347,9 @@
     "bits_n_tracks.configuration.feedback": "Feedback",
     "bits_n_tracks.configuration.landingSoundsEnabled": "Landing Sounds",
     "bits_n_tracks.configuration.landingSoundMinFallBlocks": "Landing Sound Height",
+
+    "bits_n_tracks.configuration.compatibility": "Compatibility",
+    "bits_n_tracks.configuration.takeOverWheelMounts": "Take Over Wheel Mounts",
 
     "advancement.bits_n_tracks.root": "Gearing Up",
     "advancement.bits_n_tracks.root.desc": "Get a Physical Flanged Cogwheel, the heart of every track",

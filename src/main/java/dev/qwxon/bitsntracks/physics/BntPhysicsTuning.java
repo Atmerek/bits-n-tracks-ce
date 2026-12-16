@@ -66,6 +66,8 @@ public final class BntPhysicsTuning {
     private static final BooleanValue LANDING_SOUNDS_ENABLED;
     private static final DoubleValue LANDING_SOUND_MIN_FALL_BLOCKS;
 
+    private static final BooleanValue TAKE_OVER_WHEEL_MOUNTS;
+
     private BntPhysicsTuning() {
     }
 
@@ -203,7 +205,19 @@ public final class BntPhysicsTuning {
             .defineInRange("landingSoundMinFallBlocks", 2.0, 0.0, 256.0);
         builder.pop();
 
+        builder.comment("Sharing a world with other mods.").push("compatibility");
+        TAKE_OVER_WHEEL_MOUNTS = builder
+            .comment("Which mod adjusts Aeronautics wheel mounts when Create: Tracks or Create: Tracks+ is installed too. On, the Cog Alignment Lever and the Suspension Tool adjust them and the other mod's wheel mount settings are ignored. Off, the other mod adjusts them and this mod leaves them alone. Both mods keep their saved settings either way. Without the other mod this does nothing.",
+                "We tried sharing custody of the wheels. It did not go well.")
+            .worldRestart()
+            .define("takeOverWheelMounts", true);
+        builder.pop();
+
         SPEC = builder.build();
+    }
+
+    public static boolean takesOverWheelMounts() {
+        return SPEC.isLoaded() && TAKE_OVER_WHEEL_MOUNTS.get();
     }
 
     public static boolean isBeltCollisionEnabled() {

@@ -240,8 +240,6 @@ modrinth {
         required.project 'create-bits-n-bobs'
         required.project 'create-aeronautics'
         incompatible.project 'create-bits-n-tracks'
-        incompatible.project 'create-tracks'
-        incompatible.project 'create-tracks-plus'
         incompatible.project 'suspention-wrench'
     }
 }
@@ -268,7 +266,7 @@ tasks.register('curseforge', net.darkhax.curseforgegradle.TaskPublishCurseForge)
     mainFile.addJavaVersion('Java 21')
     mainFile.addEnvironment('Client', 'Server')
     mainFile.addRequirement('create', 'sable', 'create-bits-n-bobs', 'create-aeronautics')
-    mainFile.addIncompatibility('create-bits-n-tracks', 'create-tracks', 'create-track', 'suspention-wrench')
+    mainFile.addIncompatibility('create-bits-n-tracks', 'suspention-wrench')
     mainFile.withAdditionalFile(tasks.sourcesJar)
     doFirst {
         if (!changelogSection(mod_version)) {
