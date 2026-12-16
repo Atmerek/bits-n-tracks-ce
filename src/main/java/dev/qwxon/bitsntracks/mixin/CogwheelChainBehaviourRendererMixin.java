@@ -279,7 +279,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
                     sink.at(BntTankTread.grouserTexture(), from);
                     double repeat = BntBeltLinks.repeatLength();
                     double[] bars = BntBeltLinks.onLoop(to, offset, length, repeat);
-                    BntTankTread.Target target = new BntTankTread.Target(null, null, null, lightAtSource, lightAtDest, relTo, null, true, sink);
+                    BntTankTread.Target target = new BntTankTread.Target(null, null, null, lightAtSource, lightAtDest, relTo, null, sink.links(), sink);
                     BntTankTread.emitGrousers(target, sourcePoints, destinationPoints, bars[0], bars[1], repeat, quarters, flipInsideOutside);
                 }
             }
@@ -317,7 +317,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
                 double[] bars = BntBeltLinks.onLoop(to, offset, length, repeat);
                 BntTankTread.Target target = new BntTankTread.Target(
                     buffer.getBuffer(RenderTypes.chain(BntTankTread.grouserTexture())), poseMatrix, pose.normal(),
-                    lightAtSource, lightAtDest, relTo, BntTreadView.eyeFrom(from), true, null
+                    lightAtSource, lightAtDest, relTo, BntTreadView.eyeFrom(from), BntTreadView.links(from), null
                 );
                 BntTankTread.emitGrousers(target, sourcePoints, destinationPoints, bars[0], bars[1], repeat, quarters, flipInsideOutside);
             }

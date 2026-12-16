@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -88,7 +89,10 @@ public final class BntTankTread {
     private static final int[] ACROSS_FIRST = {0, 3, 2, 1};
     private static final int[] ACROSS_LAST = {2, 1, 0, 3};
     private static final double LINK_PLATE = 1.5 / 16.0;
-    private static volatile Grousers grousers = new Grousers(null, new Part[BntCogwheelWidth.PAIR + 1][]);
+    private static final double STRAP_THICKNESS = 0.1 * PX;
+    private static final double STRAP_LIFT = 0.05 * PX;
+    private static final double BAR_SEAT = 0.5 * PX;
+    private static volatile Grousers grousers = new Grousers(null, new Part[BntCogwheelWidth.PAIR + 1][], new Part[BntCogwheelWidth.PAIR + 1][]);
 
     static {
         for (int quarters = 1; quarters <= BntCogwheelWidth.PAIR; quarters++) {
@@ -96,25 +100,105 @@ public final class BntTankTread {
         }
     }
 
-    private record Grousers(BntGrouserModel.Model model, Part[][] parts) {
+    private record Grousers(BntGrouserModel.Model model, Part[][] parts, Part[][] pieces) {
     }
 
     public static ResourceLocation grouserTexture() {
         return BntGrouserModel.model().texture();
     }
 
-    private static Part[] grouserParts(int quarters) {
+    private static Part[] grouserParts(int quarters, boolean cut) {
         BntGrouserModel.Model model = BntGrouserModel.model();
         Grousers built = grousers;
         if (built.model() != model) {
             Part[][] parts = new Part[BntCogwheelWidth.PAIR + 1][];
+            Part[][] pieces = new Part[BntCogwheelWidth.PAIR + 1][];
             for (int q = 1; q <= BntCogwheelWidth.PAIR; q++) {
-                parts[q] = grouserParts(model, q);
+                Part[] whole = grouserParts(model, q);
+                parts[q] = straps(whole, false);
+                pieces[q] = straps(whole, true);
             }
-            built = new Grousers(model, parts);
+            built = new Grousers(model, parts, pieces);
             grousers = built;
         }
-        return built.parts()[Mth.clamp(quarters, 1, BntCogwheelWidth.PAIR)];
+        return (cut ? built.pieces() : built.parts())[Mth.clamp(quarters, 1, BntCogwheelWidth.PAIR)];
+    }
+
+    private static boolean isStrap(Part part) {
+        return 2.0 * Math.min(part.halfWidth(), part.halfThick()) < STRAP_THICKNESS;
+    }
+
+    private static Part[] straps(Part[] parts, boolean cut) {
+        double width = PX;
+        double height = PX;
+        for (Part part : parts) {
+            if (isStrap(part)) {
+                width = Math.max(width, Math.abs(part.across()) + part.halfWidth());
+                height = Math.max(height, Math.abs(part.up()) + part.halfThick());
+            }
+        }
+        double widen = 1.0 + STRAP_LIFT / width;
+        double raise = 1.0 + STRAP_LIFT / height;
+        List<Part> pieces = new ArrayList<>();
+        for (Part part : parts) {
+            if (!isStrap(part)) {
+                boolean seated = part.up() > 0.0 && Math.abs(part.up() - part.halfThick() - PX) < STRAP_THICKNESS;
+                double seat = seated ? BAR_SEAT * 0.5 : 0.0;
+                pieces.add(new Part(part.across(), part.up() - seat, part.at(), part.halfWidth(), part.halfThick() + seat, part.halfLength(),
+                    part.uv(), part.link()));
+                continue;
+            }
+            boolean flat = part.halfThick() < part.halfWidth();
+            double left = part.across() - part.halfWidth();
+            double right = part.across() + part.halfWidth();
+            double bottom = part.up() - part.halfThick();
+            double top = part.up() + part.halfThick();
+            if (flat) {
+                left = snap(left, width);
+                right = snap(right, width);
+            } else {
+                bottom = snap(bottom, height);
+                top = snap(top, height);
+            }
+            int cuts = cut ? Math.max(1, (int)Math.round(2.0 * part.halfLength() / PX)) : 1;
+            double half = part.halfLength() / cuts;
+            for (int i = 0; i < cuts; i++) {
+                float[][] uv = new float[part.uv().length][];
+                for (int face = flat ? 0 : 4; face < (flat ? 2 : 6); face++) {
+                    uv[face] = cropAlong(part.uv()[face], face, i, cuts);
+                }
+                pieces.add(new Part((left + right) * 0.5 * widen, (bottom + top) * 0.5 * raise,
+                    part.at() - part.halfLength() + (2 * i + 1) * half,
+                    (right - left) * 0.5 * widen, (top - bottom) * 0.5 * raise, half, uv, part.link()));
+            }
+        }
+        return pieces.toArray(Part[]::new);
+    }
+
+    private static double snap(double edge, double shell) {
+        return Math.abs(edge) > shell - STRAP_THICKNESS ? Math.copySign(shell, edge) : edge;
+    }
+
+    private static float[] cropAlong(float[] uv, int face, int piece, int cuts) {
+        if (uv == null) {
+            return null;
+        }
+        int turn = (int)uv[4] & 3;
+        int first = -1;
+        int second = -1;
+        for (int i = 0; i < 4; i++) {
+            if ((FACE_CORNERS[face][3 - i] & 1) != 0) {
+                first = second;
+                second = (i + turn) & 3;
+            }
+        }
+        boolean alongU = first < 2 == second < 2;
+        int start = alongU ? first < 2 ? 0 : 2 : first == 0 || first == 3 ? 1 : 3;
+        int end = alongU ? 2 - start : 4 - start;
+        float[] cropped = uv.clone();
+        cropped[start] = uv[start] + (uv[end] - uv[start]) * piece / cuts;
+        cropped[end] = uv[start] + (uv[end] - uv[start]) * (piece + 1) / cuts;
+        return cropped;
     }
 
     private static Part[] grouserParts(BntGrouserModel.Model model, int quarters) {
@@ -275,21 +359,31 @@ public final class BntTankTread {
         boolean frameTopOutward
     ) {
         int bars = Math.max(1, (int)Math.round(repeat / BntGrousers.spacing()));
-        emit(target, source, destination, start, span, grouserParts(quarters), repeat, bars, repeat / bars, -LINK_PLATE * repeat,
+        emit(target, source, destination, start, span, grouserParts(quarters, target.links()), repeat, bars, repeat / bars, -LINK_PLATE * repeat,
             true, frameTopOutward);
     }
 
-    public static void emitGrouser(Target target, List<Vec3> source, List<Vec3> destination, int quarters, boolean frameTopOutward) {
-        if (source.size() != 4 || destination.size() != 4) {
-            return;
-        }
+    public static void emitRingGrousers(
+        Target target, List<Vec3> source, List<Vec3> destination, double start, double span, double loop, int bars, int quarters,
+        boolean frameTopOutward
+    ) {
         Segment segment = new Segment(target, source, destination, frameTopOutward ? 1.0 : -1.0, 0.0);
-        placeRigid(segment, 0.0, 1.0, 0.0, 1.0, 0.5, grouserParts(quarters));
+        Part[] parts = grouserParts(quarters, target.links());
+        double stretch = stretch(segment, span);
+        for (int bar = 0; bar < bars; bar++) {
+            for (int turn = -1; turn <= 1; turn++) {
+                placeGrouser(segment, start, span, start, start + span, ((bar + 0.5) / bars + turn) * loop, stretch, parts);
+            }
+        }
+    }
+
+    private static double stretch(Segment segment, double span) {
+        return segment.run.lengthSqr() > 1.0E-12 ? span / segment.run.length() : 1.0;
     }
 
     private static void emit(
         Target target, List<Vec3> source, List<Vec3> destination, double start, double span, Part[] parts, double cell,
-        int repeats, double spacing, double shift, boolean rigid, boolean frameTopOutward
+        int repeats, double spacing, double shift, boolean grouser, boolean frameTopOutward
     ) {
         if (source.size() != 4 || destination.size() != 4 || span <= MIN_SPAN || cell <= MIN_SPAN) {
             return;
@@ -302,12 +396,13 @@ public final class BntTankTread {
         double to = rate > 0.0 ? start + span + ahead : start + span;
         long first = (long)Math.floor(from / cell) - 1L;
         long last = (long)Math.ceil(to / cell) + 1L;
+        double stretch = stretch(segment, span);
 
         for (long plate = first; plate <= last; plate++) {
             for (int repeat = 0; repeat < repeats; repeat++) {
                 double base = plate * cell + shift + repeat * spacing;
-                if (rigid) {
-                    placeRigid(segment, start, span, from, to, base, parts);
+                if (grouser) {
+                    placeGrouser(segment, start, span, from, to, base, stretch, parts);
                     continue;
                 }
                 for (Part part : parts) {
@@ -319,20 +414,67 @@ public final class BntTankTread {
         }
     }
 
-    private static void placeRigid(Segment segment, double offset, double length, double from, double to, double at, Part[] parts) {
-        if (at < from || at >= to) {
+    private static void placeGrouser(
+        Segment segment, double offset, double length, double from, double to, double base, double stretch, Part[] parts
+    ) {
+        for (Part part : parts) {
+            double at = base + part.at() * stretch;
+            double along = (offset + length - at) / length;
+            if (isStrap(part)) {
+                double half = part.halfLength() * stretch;
+                if (at + half > from && at - half < to) {
+                    placeStrap(segment, along, half / length, part);
+                }
+            } else if (at >= from && at < to) {
+                placeBar(segment, along, part);
+            }
+        }
+    }
+
+    private static void placeStrap(Segment segment, double along, double spread, Part part) {
+        Edge source = Edge.of(segment.source, segment.facing);
+        Edge destination = Edge.of(segment.destination, segment.facing);
+        if (source == null || destination == null) {
             return;
         }
-        double along = (offset + length - at) / length;
+        End from = source.end(segment.origin, part);
+        End to = destination.end(segment.origin.add(segment.run), part);
+        Target target = segment.target;
+        if (target.sink() != null) {
+            target.sink().strip(part.uv(), from, to, target.lightFrom(), target.lightTo(), along, segment.alongRate, spread);
+            return;
+        }
+        double low = Mth.clamp(along - spread, 0.0, 1.0);
+        double high = Mth.clamp(along + spread, 0.0, 1.0);
+        if (high - low > 1.0E-6) {
+            solid(segment, from.lerp(to, low), from.lerp(to, high), part.uv());
+        }
+    }
+
+    private static void placeBar(Segment segment, double along, Part part) {
+        Target target = segment.target;
+        if (target.sink() != null) {
+            Edge source = Edge.of(segment.source, segment.facing);
+            Edge destination = Edge.of(segment.destination, segment.facing);
+            if (source != null && destination != null) {
+                target.sink().strip(part.uv(), source.end(segment.origin, part), destination.end(segment.origin.add(segment.run), part),
+                    target.lightFrom(), target.lightTo(), along, segment.alongRate, -part.halfLength());
+            }
+            return;
+        }
         Vec3[] frame = frame(segment, along);
         if (frame == null) {
             return;
         }
-        for (Part part : parts) {
-            Vec3 seat = frame[0].add(frame[3].scale(-part.at())).add(frame[1].scale(part.across())).add(frame[2].scale(part.up()));
-            box(segment, seat, frame[1].scale(part.halfWidth()), frame[2].scale(part.halfThick()),
-                frame[3].scale(part.halfLength()), part.uv(), along);
+        Vec3 tangent = unit(frame[1].cross(frame[2]));
+        if (tangent.lengthSqr() < 0.5) {
+            tangent = frame[3];
+        } else if (tangent.dot(frame[3]) < 0.0) {
+            tangent = tangent.scale(-1.0);
         }
+        Vec3 seat = frame[0].add(frame[1].scale(part.across())).add(frame[2].scale(part.up()));
+        box(segment, seat, frame[1].scale(part.halfWidth()), frame[2].scale(part.halfThick()),
+            tangent.scale(part.halfLength()), part.uv(), along);
     }
 
     private static Vec3[] frame(Segment segment, double along) {
@@ -385,6 +527,15 @@ public final class BntTankTread {
             target.sink().box(uv, c, w, t, l, segment.lightAt(c), segment.drift, along, segment.alongRate);
             return;
         }
+        solid(segment, new End(c.subtract(l), w, t), new End(c.add(l), w, t), uv);
+    }
+
+    private static void solid(Segment segment, End from, End to, float[][] uv) {
+        Target target = segment.target;
+        Vec3 c = from.at().lerp(to.at(), 0.5);
+        Vec3 w = from.across().lerp(to.across(), 0.5);
+        Vec3 t = from.thick().lerp(to.thick(), 0.5);
+        Vec3 l = to.at().subtract(from.at()).scale(0.5);
         int visible = visibleFaces(target.eye(), c, w, t, l);
         if (visible == 0) {
             return;
@@ -396,10 +547,10 @@ public final class BntTankTread {
         for (int corner = 0; corner < 8; corner++) {
             double sw = (corner & 4) != 0 ? 1.0 : -1.0;
             double st = (corner & 2) != 0 ? 1.0 : -1.0;
-            double sl = (corner & 1) != 0 ? 1.0 : -1.0;
-            cx[corner] = c.x + sw * w.x + st * t.x + sl * l.x;
-            cy[corner] = c.y + sw * w.y + st * t.y + sl * l.y;
-            cz[corner] = c.z + sw * w.z + st * t.z + sl * l.z;
+            End end = (corner & 1) != 0 ? to : from;
+            cx[corner] = end.at().x + sw * end.across().x + st * end.thick().x;
+            cy[corner] = end.at().y + sw * end.across().y + st * end.thick().y;
+            cz[corner] = end.at().z + sw * end.across().z + st * end.thick().z;
         }
 
         float[] px = segment.px;
@@ -600,6 +751,26 @@ public final class BntTankTread {
                 ? Mth.clamp((float)(middle.dot(this.target.relTo()) / this.lengthSqr), 0.0F, 1.0F)
                 : 0.0F;
             return lerpPackedLight(this.target.lightFrom(), this.target.lightTo(), t);
+        }
+    }
+
+    public record End(Vec3 at, Vec3 across, Vec3 thick) {
+        private End lerp(End other, double t) {
+            return new End(this.at.lerp(other.at, t), this.across.lerp(other.across, t), this.thick.lerp(other.thick, t));
+        }
+    }
+
+    private record Edge(Vec3 across, Vec3 thick) {
+        @Nullable
+        private static Edge of(List<Vec3> corners, double facing) {
+            Vec3 across = unit(corners.get(0).subtract(corners.get(1))).scale(facing);
+            Vec3 thick = corners.get(1).subtract(corners.get(2)).scale(facing * 0.5 / PX);
+            return across.lengthSqr() < 0.5 || thick.lengthSqr() < 1.0E-6 ? null : new Edge(across, thick);
+        }
+
+        private End end(Vec3 centre, Part part) {
+            return new End(centre.add(this.across.scale(part.across())).add(this.thick.scale(part.up())),
+                this.across.scale(part.halfWidth()), this.thick.scale(part.halfThick()));
         }
     }
 

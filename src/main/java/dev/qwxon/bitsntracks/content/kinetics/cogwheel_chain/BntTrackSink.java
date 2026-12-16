@@ -24,6 +24,10 @@ public interface BntTrackSink {
 
     void box(float[][] uv, Vec3 centre, Vec3 width, Vec3 thick, Vec3 length, int light, Vec3 drift, double along, double alongRate);
 
+    void strip(
+        float[][] uv, BntTankTread.End from, BntTankTread.End to, int lightFrom, int lightTo, double along, double alongRate, double spread
+    );
+
     record Belt(boolean flip, int quarters) {
     }
 

@@ -38,7 +38,6 @@ public final class BntTireMesh {
     private static final double HALF_THICK = CogwheelSizeHelper.TRACK_HALF_THICKNESS;
     private static final double CHAIN_HALF_WIDTH = 1.5 * PX;
     private static final int SEGMENTS_PER_BLOCK = 3;
-    private static final double GROUSER_SPREAD = 0.01;
     private static final int FLOATS = 8;
     private static final Map<Key, Baked> BAKED = new ConcurrentHashMap<>();
 
@@ -109,6 +108,7 @@ public final class BntTireMesh {
         Captured belt = new Captured();
         Captured grousers = new Captured();
         BntTankTread.Target target = new BntTankTread.Target(grousers, new Matrix4f(), new Matrix3f(), 0, 0, Vec3.ZERO, null, true, null);
+        int bars = key.grousers() ? Math.max(1, (int)Math.round(length / Math.max(key.spacing(), 1.0E-3))) : 0;
         for (int i = 0; i < segments; i++) {
             double from = 2.0 * Math.PI * (i + 1) / segments;
             double to = 2.0 * Math.PI * i / segments;
@@ -116,12 +116,9 @@ public final class BntTireMesh {
             float maxV = (float)((double)repeats * (segments - i) / segments);
             BntBeltFaces.emit(belt, corners(centre, first, second, axis, key.radius(), from, from, halfWidth),
                 corners(centre, first, second, axis, key.radius(), to, to, halfWidth), true, key.quarters(), minV, maxV);
-        }
-        int bars = key.grousers() ? Math.max(1, (int)Math.round(length / Math.max(key.spacing(), 1.0E-3))) : 0;
-        for (int i = 0; i < bars; i++) {
-            double at = 2.0 * Math.PI * (i + 0.5) / bars;
-            BntTankTread.emitGrouser(target, corners(centre, first, second, axis, key.radius(), at + GROUSER_SPREAD, at, CHAIN_HALF_WIDTH),
-                corners(centre, first, second, axis, key.radius(), at - GROUSER_SPREAD, at, CHAIN_HALF_WIDTH), key.quarters(), true);
+            BntTankTread.emitRingGrousers(target, corners(centre, first, second, axis, key.radius(), from, from, CHAIN_HALF_WIDTH),
+                corners(centre, first, second, axis, key.radius(), to, to, CHAIN_HALF_WIDTH), length * i / segments, length / segments,
+                length, bars, key.quarters(), true);
         }
         return new Baked(belt.data.toFloatArray(), grousers.data.toFloatArray(), (float)(key.radius() + 4.0 * PX));
     }

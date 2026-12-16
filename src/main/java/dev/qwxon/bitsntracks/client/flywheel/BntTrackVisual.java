@@ -16,6 +16,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTankTread;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackSink;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -245,6 +246,21 @@ final class BntTrackVisual implements BntTrackSink {
             .light(light, light)
             .stamp(stampTicks, stampPartial, (float)reach)
             .travel(drift, along, alongRate)
+            .setChanged();
+    }
+
+    @Override
+    public void strip(
+        float[][] uv, BntTankTread.End from, BntTankTread.End to, int lightFrom, int lightTo, double along, double alongRate, double spread
+    ) {
+        boolean mirrored = from.across().dot(from.thick().cross(to.at().subtract(from.at()))) < 0.0;
+        BntSpanInstance instance = pool(BntSpanModels.box(texture, uv, mirrored)).next();
+        instance.frame(0, from.at().add(origin).add(offset), from.across(), from.thick())
+            .frame(1, to.at().add(origin).add(offset), to.across(), to.thick())
+            .texture(0.0F, 1.0F)
+            .light(lightFrom, lightTo)
+            .stamp(stampTicks, stampPartial, (float)reach)
+            .slide(along, alongRate, spread)
             .setChanged();
     }
 

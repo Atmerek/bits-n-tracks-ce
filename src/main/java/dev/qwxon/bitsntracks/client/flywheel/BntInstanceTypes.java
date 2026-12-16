@@ -26,6 +26,7 @@ public final class BntInstanceTypes {
                 .vector("timing", FloatRepr.FLOAT, 3)
                 .vector("drift", FloatRepr.FLOAT, 3)
                 .vector("along", FloatRepr.FLOAT, 2)
+                .scalar("spread", FloatRepr.FLOAT)
                 .build()
         )
         .writer((ptr, instance) -> {
@@ -46,6 +47,7 @@ public final class BntInstanceTypes {
             MemoryUtil.memPutFloat(ptr + 112L, instance.driftZ);
             MemoryUtil.memPutFloat(ptr + 116L, instance.along);
             MemoryUtil.memPutFloat(ptr + 120L, instance.alongRate);
+            MemoryUtil.memPutFloat(ptr + 124L, instance.spread);
         })
         .vertexShader(BitsNTracks.asResource("instance/span.vert"))
         .cullShader(BitsNTracks.asResource("instance/cull/span.glsl"))

@@ -20,6 +20,7 @@ public final class BntSpanInstance extends AbstractInstance {
     public float driftZ;
     public float along = 0.5F;
     public float alongRate;
+    public float spread;
 
     public BntSpanInstance(InstanceType<BntSpanInstance> type, InstanceHandle handle) {
         super(type, handle);
@@ -65,6 +66,7 @@ public final class BntSpanInstance extends AbstractInstance {
         driftZ = 0.0F;
         along = 0.5F;
         alongRate = 0.0F;
+        spread = 0.0F;
         return this;
     }
 
@@ -75,6 +77,13 @@ public final class BntSpanInstance extends AbstractInstance {
         driftZ = (float)drift.z;
         this.along = (float)along;
         this.alongRate = (float)alongRate;
+        spread = 0.0F;
+        return this;
+    }
+
+    public BntSpanInstance slide(double along, double alongRate, double spread) {
+        travel(Vec3.ZERO, along, alongRate);
+        this.spread = (float)spread;
         return this;
     }
 }
