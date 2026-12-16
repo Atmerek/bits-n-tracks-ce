@@ -1,9 +1,11 @@
 package dev.qwxon.bitsntracks.content.suspension;
 
+import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
 import dev.ryanhcode.sable.Sable;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -37,6 +39,11 @@ public final class BntRideControl {
         if (level == null) {
             return null;
         }
+        BntPonderPhysics.Stage stage = level.isClientSide ? BntPonderPhysics.stage(level) : null;
+        if (stage != null) {
+            BlockPos staged = stage.rideController();
+            return staged != null && level.getBlockEntity(staged) instanceof BntSuspensionControllerBlockEntity controller ? controller : null;
+        }
         Set<BntSuspensionControllerBlockEntity> controllers = side(level);
         if (controllers.isEmpty()) {
             return null;
@@ -64,22 +71,16 @@ public final class BntRideControl {
         if (controller == null) {
             return arm;
         }
-        double height = controller.height();
-        double amount = controller.tiltAmount();
-        if (Math.abs(height) < 1.0E-4 && amount < 1.0E-4) {
+        double engaged = controller.engaged();
+        if (engaged < 1.0E-4) {
             return arm;
         }
-        double tilt = controller.tiltAt(be.getBlockPos());
         double travel = BntSuspension.travel(be);
         double up = arm.upTravel(travel);
         double down = arm.downTravel(travel);
-        double ride = Mth.clamp(arm.ride(), -down, up);
-        double base = height > 0.0
-            ? ride - height * (ride + down) * REACH
-            : ride - height * (up - ride) * REACH;
         double middle = (up - down) * 0.5;
         double half = (up + down) * 0.5 * REACH;
-        double shifted = base + amount * (middle - base) - tilt * half;
+        double shifted = Mth.lerp(engaged, arm.ride(), middle - controller.liftAt(be.getBlockPos()) * half);
         return new BntSuspension.Arm(arm.across(), arm.side(), arm.reachAcross(), arm.reachUp(), arm.length(), arm.upCap(), arm.downCap(), shifted);
     }
 }

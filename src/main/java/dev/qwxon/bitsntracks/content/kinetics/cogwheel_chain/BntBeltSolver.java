@@ -171,7 +171,7 @@ public final class BntBeltSolver {
         return coverer;
     }
 
-    static int[] hullOrder(double[] xs, double[] ys, double[] radii, boolean[] touched) {
+    static List<Integer> hullOwners(double[] xs, double[] ys, double[] radii, boolean[] touched) {
         int count = xs.length;
         if (count < 3) {
             return null;
@@ -230,7 +230,13 @@ public final class BntBeltSolver {
         while (owners.size() > 1 && owners.get(0).equals(owners.get(owners.size() - 1))) {
             owners.remove(owners.size() - 1);
         }
-        if (owners.size() < 2) {
+        return owners;
+    }
+
+    static int[] hullOrder(double[] xs, double[] ys, double[] radii, boolean[] touched) {
+        int count = xs.length;
+        List<Integer> owners = hullOwners(xs, ys, radii, touched);
+        if (owners == null || owners.size() < 2) {
             return null;
         }
 
@@ -422,7 +428,7 @@ public final class BntBeltSolver {
         return indices;
     }
 
-    private static boolean insertClippedCog(double[] xs, double[] ys, double[] radii, int[] sides, List<Integer> sequence, int[] coverer) {
+    static boolean insertClippedCog(double[] xs, double[] ys, double[] radii, int[] sides, List<Integer> sequence, int[] coverer) {
         int size = sequence.size();
         for (int position = 0; position < size; position++) {
             int from = sequence.get(position);

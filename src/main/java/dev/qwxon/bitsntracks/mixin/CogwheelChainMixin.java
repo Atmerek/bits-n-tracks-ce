@@ -157,6 +157,9 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
     private long bnt$latchedAt = Long.MIN_VALUE;
 
     @Unique
+    private long bnt$dwell = BntChainEngagement.LATCH_DWELL_TICKS;
+
+    @Unique
     private long bnt$holdsCheckedAt = Long.MIN_VALUE;
 
     @Unique
@@ -213,6 +216,9 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
             previous = null;
         }
         this.bnt$latch(level, BntChainEngagement.layout(level, controllerPos, nodes, previous));
+        if (bnt$hidesOnly(level, controllerPos, nodes, previous, this.bnt$latched)) {
+            this.bnt$dwell = BntChainEngagement.ROUTE_DWELL_TICKS;
+        }
         if (BntDebug.BELTS.on() && !bnt$sameLayout(previous, this.bnt$latched)) {
             BntDebug.BELTS.log("{} chain {} relatched from {} to {}", BntDebug.side(level), controllerPos,
                 BntChainGeometry.describe(nodes, previous), BntChainGeometry.describe(nodes, this.bnt$latched));
@@ -231,6 +237,9 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
 
     @Unique
     private void bnt$latch(Level level, BntChainGeometry.Layout layout) {
+        this.bnt$dwell = level != null && level.isClientSide || bnt$sameDrive(this.bnt$latched, layout)
+            ? BntChainEngagement.ROUTE_DWELL_TICKS
+            : BntChainEngagement.LATCH_DWELL_TICKS;
         this.bnt$latched = layout;
         this.bnt$latchedAt = level == null ? Long.MIN_VALUE : level.getGameTime();
         this.bnt$holdsCheckedAt = Long.MIN_VALUE;
@@ -250,7 +259,27 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
     private boolean bnt$withinDwell(Level level) {
         return level != null
             && this.bnt$latchedAt != Long.MIN_VALUE
-            && level.getGameTime() - this.bnt$latchedAt < BntChainEngagement.LATCH_DWELL_TICKS;
+            && level.getGameTime() - this.bnt$latchedAt < this.bnt$dwell;
+    }
+
+    @Unique
+    private static boolean bnt$hidesOnly(Level level, BlockPos controllerPos, List<PathedCogwheelNode> nodes,
+                                         BntChainGeometry.Layout before, BntChainGeometry.Layout after) {
+        return level != null && before != null && after != null
+            && before.sides().length == nodes.size() && after.sides().length == nodes.size()
+            && Arrays.equals(before.sides(), after.sides())
+            && Arrays.equals(BntChainEngagement.engagement(before, nodes.size()),
+                BntChainEngagement.engagement(level, controllerPos, after, nodes));
+    }
+
+    @Unique
+    private static boolean bnt$sameDrive(BntChainGeometry.Layout first, BntChainGeometry.Layout second) {
+        if (first == null || second == null || first.sides().length != second.sides().length) {
+            return false;
+        }
+        int count = first.sides().length;
+        return Arrays.equals(first.sides(), second.sides())
+            && Arrays.equals(BntChainEngagement.engagement(first, count), BntChainEngagement.engagement(second, count));
     }
 
     @Unique
@@ -555,15 +584,16 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
 
         double[] displacements = BntChainMotion.displacementSignature(nodes);
         double[] surface = BntBeltDrape.surfaceKey(level, controllerPos);
-        double[] signature = Arrays.copyOf(displacements, displacements.length + 3 + nodes.size() + surface.length);
+        double[] signature = Arrays.copyOf(displacements, displacements.length + 4 + nodes.size() + surface.length);
         signature[displacements.length] = BntBeltTension.at(level, controllerPos);
         BntPonderPhysics.Stage stage = BntPonderPhysics.stage(level);
         signature[displacements.length + 1] = stage == null ? 0.0 : stage.epoch();
         signature[displacements.length + 2] = BntBeltLinks.at(level, controllerPos);
+        signature[displacements.length + 3] = BntBeltLinks.steerKey(level, controllerPos);
         for (int i = 0; i < nodes.size(); i++) {
-            signature[displacements.length + 3 + i] = nodes.get(i).side();
+            signature[displacements.length + 4 + i] = nodes.get(i).side();
         }
-        System.arraycopy(surface, 0, signature, displacements.length + 3 + nodes.size(), surface.length);
+        System.arraycopy(surface, 0, signature, displacements.length + 4 + nodes.size(), surface.length);
         if (Arrays.equals(signature, this.bnt$builtDisplacements) && bnt$sameLayout(this.bnt$latched, this.bnt$builtLayout)) {
             return;
         }

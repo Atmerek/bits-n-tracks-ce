@@ -1,6 +1,7 @@
 package dev.qwxon.bitsntracks.client.ponder;
 
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
+import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlockEntity;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.physics.BntBeltHold;
@@ -106,6 +107,7 @@ final class BntBobRig implements BntPonderPhysics.Stage, BntBobBody.Ground {
     private int arcUntil = -1;
     private double arcFace;
     private AABB outlined;
+    private BlockPos controller;
 
     BntBobRig(SceneBuildingUtil util, Vec3 seat, double rest) {
         this.seat = seat;
@@ -276,6 +278,33 @@ final class BntBobRig implements BntPonderPhysics.Stage, BntBobBody.Ground {
         });
     }
 
+    PonderInstruction control(BlockPos pos) {
+        return PonderInstruction.simple(scene -> {
+            if (scene.getWorld().getBlockEntity(pos) instanceof BntSuspensionControllerBlockEntity be) {
+                be.span(List.copyOf(wheels.keySet()));
+                controller = pos;
+            }
+        });
+    }
+
+    @Override
+    public BlockPos rideController() {
+        return controller;
+    }
+
+    private void readRides(PonderLevel level) {
+        if (controller == null) {
+            return;
+        }
+        for (BntBobBody.Wheel wheel : wheels.values()) {
+            BlockEntity be = level.getBlockEntity(wheel.pos);
+            BntSuspension.Arm arm = wheel.arm == null || be == null ? null : BntSuspension.arm(be);
+            if (arm != null) {
+                wheel.ride = arm.ride();
+            }
+        }
+    }
+
     PonderInstruction settle() {
         return PonderInstruction.simple(scene -> {
             ticking = true;
@@ -323,6 +352,7 @@ final class BntBobRig implements BntPonderPhysics.Stage, BntBobBody.Ground {
         sweepStart = -1;
         arcUntil = -1;
         outlined = null;
+        controller = null;
         arcs.clear();
         for (BntBobBody.Wheel wheel : wheels.values()) {
             wheel.arm = null;
@@ -391,6 +421,7 @@ final class BntBobRig implements BntPonderPhysics.Stage, BntBobBody.Ground {
     private void step(PonderScene scene) {
         tick++;
         ticking = true;
+        readRides(scene.getWorld());
         readHolds(scene.getWorld());
         travelledBefore = travelled;
         heaveBefore = body.heave();

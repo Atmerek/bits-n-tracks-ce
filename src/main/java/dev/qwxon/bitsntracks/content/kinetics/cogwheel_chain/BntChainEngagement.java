@@ -50,6 +50,7 @@ public final class BntChainEngagement {
     private static final double DROP_STEP = 1.0 / 16.0;
 
     public static final long LATCH_DWELL_TICKS = 20L;
+    public static final long ROUTE_DWELL_TICKS = 2L;
 
     private BntChainEngagement() {
     }

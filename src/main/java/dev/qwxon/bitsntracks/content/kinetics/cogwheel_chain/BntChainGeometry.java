@@ -20,7 +20,6 @@ import net.minecraft.world.phys.Vec3;
 public final class BntChainGeometry {
     private static final double ORIENTATION_TOLERANCE = 1.0E-6;
     private static final double GRAZE_TOLERANCE = 1.0E-4;
-    private static final double LEAVE_SLACK = 0.25;
     private static final double LOOPED_WRAP = Math.PI * 1.5;
     private static final double ROUTE_REACH = Math.cos(Math.PI / 4.0);
     private static final double STRAIGHT_BEND = Math.toRadians(2.0);
@@ -210,7 +209,7 @@ public final class BntChainGeometry {
             if (sides[i] != chirality || previous == next) {
                 continue;
             }
-            grazed[i] = clearance(xs, ys, radii, sides, previous, next, i) < GRAZE_TOLERANCE;
+            grazed[i] = BntBeltRoute.clearance(xs, ys, radii, sides, previous, next, i) < GRAZE_TOLERANCE;
         }
         return grazed;
     }
@@ -230,6 +229,11 @@ public final class BntChainGeometry {
         double[] ys = new double[count];
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
+
+        Layout settled = settled(xs, ys, radii, axis, pathNodes, previous);
+        if (settled != null) {
+            return settled;
+        }
 
         boolean[] held = previous == null || previous.sides().length != count ? null : new boolean[count];
         if (held != null) {
@@ -652,84 +656,55 @@ public final class BntChainGeometry {
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
 
-        int[] sequence = layout.sequence();
-        int[] sides = layout.sides();
-        int[] coverer = BntBeltSolver.coverers(xs, ys, radii, BntBeltSolver.COVER_TOLERANCE);
-        boolean[] onPath = new boolean[count];
-        for (int node : sequence) {
-            onPath[node] = true;
+        double[] up = planarUp(axis);
+        BntBeltRoute.Break broken = BntBeltRoute.broken(xs, ys, radii, layout.sides(), layout.sequence(),
+            up[0], up[1], routes(pathNodes) != null);
+        if (broken == null) {
+            return true;
+        }
+        if (BntDebug.BELTS.on()) {
+            BntDebug.BELTS.log("belt no longer holds: {} {} between {} and {}, by {}",
+                pathNodes.get(broken.node()).localPos().toShortString(), broken.reason(),
+                pathNodes.get(broken.from()).localPos().toShortString(), pathNodes.get(broken.to()).localPos().toShortString(),
+                String.format("%.3f", broken.amount()));
+        }
+        return false;
+    }
+
+    private static Layout settled(double[] xs, double[] ys, double[] radii, Axis axis,
+                                  List<PathedCogwheelNode> pathNodes, Layout previous) {
+        int count = xs.length;
+        if (axis == Axis.Y || previous == null || previous.sides().length != count || previous.sequence().length < 2
+            || routes(pathNodes) != null) {
+            return null;
+        }
+        for (int node : previous.sequence()) {
+            if (node < 0 || node >= count) {
+                return null;
+            }
+        }
+        if (!BntBeltRoute.uniform(previous.sides(), previous.sequence())) {
+            return null;
         }
 
-        int chirality = 0;
-        for (int node : sequence) {
-            chirality += sides[node];
+        boolean[] kept = new boolean[count];
+        for (int node : previous.sequence()) {
+            kept[node] = true;
         }
-        chirality = chirality >= 0 ? 1 : -1;
+        double[] up = planarUp(axis);
+        int side = previous.sides()[previous.sequence()[0]];
+        boolean[] under = BntBeltRoute.undersides(xs, ys, radii, previous.sides(), previous.sequence(), up[0], up[1]);
+        int[] sequence = BntBeltRoute.settle(xs, ys, radii, side, under, kept, up[0], up[1]);
+        if (sequence == null) {
+            return null;
+        }
+        int[] sides = new int[count];
+        Arrays.fill(sides, side);
+        return new Layout(sequence, sides);
+    }
 
-        double averageY = 0.0;
-        for (int node : sequence) {
-            averageY += pathNodes.get(node).center().y;
-        }
-        averageY /= sequence.length;
-
-        for (int position = 0; position < sequence.length; position++) {
-            int node = sequence[position];
-            int previous = sequence[(position - 1 + sequence.length) % sequence.length];
-            int next = sequence[(position + 1) % sequence.length];
-            if (previous == node || next == node || previous == next || sides[node] != chirality
-                || axis != Axis.Y && pathNodes.get(node).center().y <= averageY) {
-                continue;
-            }
-            double clearance = clearance(xs, ys, radii, sides, previous, next, node);
-            if (clearance < -LEAVE_SLACK) {
-                BntDebug.BELTS.log("belt no longer holds: {} lifts off between {} and {}, clearance {}",
-                    pathNodes.get(node).localPos().toShortString(), pathNodes.get(previous).localPos().toShortString(),
-                    pathNodes.get(next).localPos().toShortString(), String.format("%.3f", clearance));
-                return false;
-            }
-        }
-
-        for (int position = 0; position < sequence.length; position++) {
-            int from = sequence[position];
-            int to = sequence[(position + 1) % sequence.length];
-            if (from == to) {
-                continue;
-            }
-            double[] run = BntBeltSolver.tangent(xs[from], ys[from], sides[from] * radii[from],
-                xs[to], ys[to], sides[to] * radii[to]);
-            if (run == null) {
-                BntDebug.BELTS.log("belt no longer holds: no run between {} and {}",
-                    pathNodes.get(from).localPos().toShortString(), pathNodes.get(to).localPos().toShortString());
-                return false;
-            }
-            double startX = xs[from] + run[1];
-            double startY = ys[from] + run[2];
-            double dx = xs[to] + run[3] - startX;
-            double dy = ys[to] + run[4] - startY;
-            double lengthSquared = dx * dx + dy * dy;
-            if (lengthSquared < 1.0E-12) {
-                continue;
-            }
-            for (int candidate = 0; candidate < count; candidate++) {
-                if (candidate == from || candidate == to || coverer[candidate] >= 0 && !onPath[candidate]) {
-                    continue;
-                }
-                double along = ((xs[candidate] - startX) * dx + (ys[candidate] - startY) * dy) / lengthSquared;
-                if (along <= 0.0 || along >= 1.0) {
-                    continue;
-                }
-                double offsetX = xs[candidate] - (startX + dx * along);
-                double offsetY = ys[candidate] - (startY + dy * along);
-                double reach = onPath[candidate] ? -BntBeltSolver.CONTACT_REACH : BntBeltSolver.CONTACT_REACH;
-                if (radii[candidate] - Math.sqrt(offsetX * offsetX + offsetY * offsetY) > -reach) {
-                    BntDebug.BELTS.log("belt no longer holds: {} touches the run from {} to {}",
-                        pathNodes.get(candidate).localPos().toShortString(), pathNodes.get(from).localPos().toShortString(),
-                        pathNodes.get(to).localPos().toShortString());
-                    return false;
-                }
-            }
-        }
-        return true;
+    private static double[] planarUp(Axis axis) {
+        return planarDirection(Direction.UP, axis);
     }
 
     public static boolean tangled(List<PathedCogwheelNode> pathNodes, Layout layout) {
@@ -744,33 +719,6 @@ public final class BntChainGeometry {
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
         return BntBeltSolver.tangled(xs, ys, radii, layout.sides(), layout.sequence());
-    }
-
-    private static double clearance(double[] xs, double[] ys, double[] radii, int[] sides,
-                                    int from, int to, int node) {
-        double[] run = BntBeltSolver.tangent(xs[from], ys[from], sides[from] * radii[from],
-            xs[to], ys[to], sides[to] * radii[to]);
-        if (run == null) {
-            return Double.NaN;
-        }
-
-        double startX = xs[from] + run[1];
-        double startY = ys[from] + run[2];
-        double dx = xs[to] + run[3] - startX;
-        double dy = ys[to] + run[4] - startY;
-        double lengthSquared = dx * dx + dy * dy;
-        if (lengthSquared < 1.0E-12) {
-            return Double.NaN;
-        }
-
-        double along = ((xs[node] - startX) * dx + (ys[node] - startY) * dy) / lengthSquared;
-        if (along <= 0.0 || along >= 1.0) {
-            return Double.NaN;
-        }
-
-        double offsetX = xs[node] - (startX + dx * along);
-        double offsetY = ys[node] - (startY + dy * along);
-        return radii[node] + sides[node] * sides[from] * (offsetX * run[1] + offsetY * run[2]) / radii[from];
     }
 
     private static double[] planarDirection(Direction route, Axis axis) {

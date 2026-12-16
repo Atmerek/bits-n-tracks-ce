@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.compat.BntDriveBySable;
+import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.interaction.BntControllerSliderPayload;
 import dev.simulated_team.simulated.content.blocks.behaviour.HoldTipBehaviour;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
@@ -41,6 +42,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     public static final int NEUTRAL = 8;
     public static final int MAX_SETTING = 16;
     public static final int NEUTRAL_SETTING = MAX_SETTING / 2;
+    public static final int DEFAULT_HEIGHT = MAX_SETTING;
     public static final float SLIDER_TRAVEL_PX = 3.5F;
     private static final double CHASE_SPEED = 0.25;
     private static final double SLOT_HALF_WIDTH = 1.5 / 16.0;
@@ -55,10 +57,13 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     private static final double MIN_HALF_SPAN = 0.5;
     private static final float STRESS_PER_COG = 0.5F;
     private static final int FIGHT_HOLD_TICKS = 40;
+    private static final int BELT_WAIT_TICKS = 15;
+    private static final double BELT_HOLD_STEP = 1.0 / 5.0;
+    private static final double BELT_RELEASE_STEP = 1.0 / 40.0;
 
     private final int[] signals = new int[Channel.COUNT];
     private final boolean[] wired = new boolean[Channel.COUNT];
-    private final int[] settings = new int[] {NEUTRAL_SETTING, NEUTRAL_SETTING, NEUTRAL_SETTING};
+    private final int[] settings = new int[] {DEFAULT_HEIGHT, NEUTRAL_SETTING, NEUTRAL_SETTING};
     private final double[] actuators = new double[Channel.COUNT];
     private final LerpedFloat[] shownValue = new LerpedFloat[Channel.COUNT];
     private final LerpedFloat[] shownSignal = new LerpedFloat[Channel.COUNT];
@@ -72,6 +77,11 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     private int geometryAge;
     private int movingTicks;
     private boolean moving;
+    private boolean steered;
+    private boolean steering;
+    private double engaged;
+    private double beltFollow = 1.0;
+    private int stillTicks;
     private int fightHold;
     private float chargedImpact;
     @Nullable
@@ -80,7 +90,8 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     public BntSuspensionControllerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         for (int i = 0; i < Channel.COUNT; i++) {
-            this.shownValue[i] = LerpedFloat.linear().startWithValue(0.0);
+            this.actuators[i] = this.value(Channel.values()[i]);
+            this.shownValue[i] = LerpedFloat.linear().startWithValue(this.actuators[i]);
             this.shownSignal[i] = LerpedFloat.linear().startWithValue(0.0);
         }
     }
@@ -205,6 +216,11 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         this.sendData();
     }
 
+    public void wire(Channel channel, int signal) {
+        this.signals[channel.ordinal()] = Math.clamp(signal, 0, 15);
+        this.wired[channel.ordinal()] = true;
+    }
+
     @Override
     public void transform(BlockEntity be, StructureTransform transform) {
         if (transform.mirror == null || transform.mirror == Mirror.NONE) {
@@ -231,11 +247,15 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         }
     }
 
-    public double height() {
-        return this.actuators[Channel.HEIGHT.ordinal()];
+    public double engaged() {
+        return this.engaged;
     }
 
-    public double tiltAt(BlockPos pos) {
+    public double beltFollow() {
+        return this.beltFollow;
+    }
+
+    public double liftAt(BlockPos pos) {
         BlockState state = this.getBlockState();
         if (!state.hasProperty(BntSuspensionControllerBlock.FACING)) {
             return 0.0;
@@ -246,14 +266,12 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         double dz = pos.getZ() + 0.5 - this.centreZ;
         double along = (dx * forward.getStepX() + dz * forward.getStepZ()) / this.halfLength;
         double across = (dx * right.getStepX() + dz * right.getStepZ()) / this.halfWidth;
+        double height = this.actuators[Channel.HEIGHT.ordinal()];
         double pitch = this.actuators[Channel.PITCH.ordinal()];
         double roll = this.actuators[Channel.ROLL.ordinal()];
-        double tilt = (pitch * along + roll * across) / Math.max(1.0, Math.abs(pitch) + Math.abs(roll));
-        return Mth.clamp(tilt, -1.0, 1.0);
-    }
-
-    public double tiltAmount() {
-        return Math.min(1.0, Math.abs(this.actuators[Channel.PITCH.ordinal()]) + Math.abs(this.actuators[Channel.ROLL.ordinal()]));
+        double tilt = Math.abs(pitch) + Math.abs(roll);
+        double leaning = (pitch * along + roll * across) / Math.max(1.0, tilt);
+        return Mth.clamp(height * (1.0 - Math.min(1.0, tilt)) + leaning, -1.0, 1.0);
     }
 
     public double actuator(Channel channel) {
@@ -281,16 +299,24 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         if (rate <= 0.0) {
             return false;
         }
-        boolean moved = false;
+        this.steered = false;
         for (Channel channel : Channel.values()) {
             int i = channel.ordinal();
             double gap = this.value(channel) - this.actuators[i];
             if (Math.abs(gap) > SETTLED) {
                 this.actuators[i] += Mth.clamp(gap, -rate, rate);
-                moved = true;
+                this.steered = true;
             }
         }
-        return moved;
+        boolean engaging = this.engaged < 1.0;
+        this.engaged = Math.min(1.0, this.engaged + rate);
+        return this.steered || engaging;
+    }
+
+    private void followBelt(boolean moved) {
+        this.stillTicks = moved ? 0 : Math.min(this.stillTicks + 1, BELT_WAIT_TICKS);
+        double step = moved ? -BELT_HOLD_STEP : this.stillTicks < BELT_WAIT_TICKS ? 0.0 : BELT_RELEASE_STEP;
+        this.beltFollow = Mth.clamp(this.beltFollow + step, 0.0, 1.0);
     }
 
     private void refreshGeometry() {
@@ -302,21 +328,25 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
                 }
             }
         }
+        this.span(this.controlled);
+    }
+
+    public void span(List<BlockPos> cogs) {
         double centreX = 0.0;
         double centreZ = 0.0;
-        for (BlockPos pos : this.controlled) {
+        for (BlockPos pos : cogs) {
             centreX += pos.getX() + 0.5;
             centreZ += pos.getZ() + 0.5;
         }
-        if (!this.controlled.isEmpty()) {
-            centreX /= this.controlled.size();
-            centreZ /= this.controlled.size();
+        if (!cogs.isEmpty()) {
+            centreX /= cogs.size();
+            centreZ /= cogs.size();
         }
         Direction forward = this.getBlockState().getValue(BntSuspensionControllerBlock.FACING).getOpposite();
         Direction right = forward.getClockWise();
         double halfLength = MIN_HALF_SPAN;
         double halfWidth = MIN_HALF_SPAN;
-        for (BlockPos pos : this.controlled) {
+        for (BlockPos pos : cogs) {
             double dx = pos.getX() + 0.5 - centreX;
             double dz = pos.getZ() + 0.5 - centreZ;
             halfLength = Math.max(halfLength, Math.abs(dx * forward.getStepX() + dz * forward.getStepZ()));
@@ -372,11 +402,11 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
                 continue;
             }
             double travel = BntSuspension.travel(cog);
-            line.append(String.format(" [%s tilt%.2f ride%.3f up%.3f down%.3f]", pos.toShortString(), this.tiltAt(pos),
+            line.append(String.format(" [%s lift%.2f ride%.3f up%.3f down%.3f]", pos.toShortString(), this.liftAt(pos),
                 arm.ride(), arm.upTravel(travel), arm.downTravel(travel)));
         }
-        BntDebug.VEHICLES.log("controller {} height{} pitch{} roll{} centre {} {} half {} {}{}", this.worldPosition.toShortString(),
-            String.format("%.2f", this.actuators[0]), String.format("%.2f", this.actuators[1]), String.format("%.2f", this.actuators[2]),
+        BntDebug.VEHICLES.log("controller {} engaged{} height{} pitch{} roll{} centre {} {} half {} {}{}", this.worldPosition.toShortString(),
+            String.format("%.2f", this.engaged), String.format("%.2f", this.actuators[0]), String.format("%.2f", this.actuators[1]), String.format("%.2f", this.actuators[2]),
             String.format("%.2f", this.centreX), String.format("%.2f", this.centreZ),
             String.format("%.2f", this.halfLength), String.format("%.2f", this.halfWidth), line);
     }
@@ -421,6 +451,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         }
         if (this.level.isClientSide) {
             this.moving = this.chaseActuators();
+            this.followBelt(this.moving);
             for (Channel channel : Channel.values()) {
                 int i = channel.ordinal();
                 this.shownValue[i].chase(this.value(channel), CHASE_SPEED, LerpedFloat.Chaser.EXP);
@@ -435,6 +466,11 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             this.refreshGeometry();
         }
         boolean moved = this.chaseActuators();
+        this.followBelt(moved);
+        if (moved && this.steered && !this.steering && !this.controlled.isEmpty()) {
+            BitsNTracksAdvancements.RIDE_CONTROL.awardNearby(this.level, this.worldPosition);
+        }
+        this.steering = moved && this.steered;
         if (moved && !this.moving) {
             this.holdEngagement();
             this.movingTicks = 0;
@@ -479,6 +515,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         tag.putDouble("LiftHeight", this.actuators[Channel.HEIGHT.ordinal()]);
         tag.putDouble("LiftPitch", this.actuators[Channel.PITCH.ordinal()]);
         tag.putDouble("LiftRoll", this.actuators[Channel.ROLL.ordinal()]);
+        tag.putDouble("LiftEngaged", this.engaged);
         if (clientPacket) {
             tag.putDouble("CentreX", this.centreX);
             tag.putDouble("CentreZ", this.centreZ);
@@ -518,6 +555,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             this.actuators[Channel.HEIGHT.ordinal()] = Mth.clamp(tag.getDouble("LiftHeight"), -1.0, 1.0);
             this.actuators[Channel.PITCH.ordinal()] = Mth.clamp(tag.getDouble("LiftPitch"), -1.0, 1.0);
             this.actuators[Channel.ROLL.ordinal()] = Mth.clamp(tag.getDouble("LiftRoll"), -1.0, 1.0);
+            this.engaged = Mth.clamp(tag.getDouble("LiftEngaged"), 0.0, 1.0);
         }
         if (clientPacket && tag.contains("HalfLength")) {
             this.centreX = tag.getDouble("CentreX");

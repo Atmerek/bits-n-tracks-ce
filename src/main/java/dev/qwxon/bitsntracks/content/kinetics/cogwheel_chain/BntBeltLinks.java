@@ -2,12 +2,15 @@ package dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.suspension.BntRideControl;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
+import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlockEntity;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
 import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
+import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -36,6 +39,8 @@ public final class BntBeltLinks {
     private static final ThreadLocal<Map<Vec3, double[]>> LOOP_SPANS = ThreadLocal.withInitial(IdentityHashMap::new);
     private static final Map<Level, Map<BlockPos, double[]>> STEER = Collections.synchronizedMap(new WeakHashMap<>());
     private static final int STEER_CACHE_LIMIT = 512;
+    private static final double STEER_STEPS = 256.0;
+    private static final long DEBUG_TICKS = 5L;
 
     private BntBeltLinks() {
     }
@@ -83,7 +88,7 @@ public final class BntBeltLinks {
             sides[i] = nodes.get(i).side();
         }
 
-        double length = BntBeltSolver.tautLength(xs, ys, radii, sides);
+        double length = BntBeltRoute.exposedLength(xs, ys, radii, sides);
         return Double.isFinite(length) && length < Double.MAX_VALUE ? length : 0.0;
     }
 
@@ -221,7 +226,7 @@ public final class BntBeltLinks {
         if (fit <= 0.0 || BntRideControl.controllerOf(be) == null) {
             return 0.0;
         }
-        long now = level.getGameTime();
+        long now = BntPonderPhysics.clock(level);
         Map<BlockPos, double[]> cache = STEER.computeIfAbsent(level, ignored -> new ConcurrentHashMap<>());
         double[] cached = cache.get(controllerPos);
         if (cached != null && cached[0] == now && cached[1] == fit) {
@@ -229,6 +234,9 @@ public final class BntBeltLinks {
         }
         double parked = fitLength(level, controllerPos);
         double steer = parked > 0.0 ? parked - fit : 0.0;
+        if (BntDebug.BELTS.on() && now % DEBUG_TICKS == 0L) {
+            reportSteer(level, controllerPos, fit, steer);
+        }
         if (cache.size() >= STEER_CACHE_LIMIT) {
             cache.clear();
         }
@@ -236,8 +244,44 @@ public final class BntBeltLinks {
         return steer;
     }
 
-    public static double contextSteer() {
-        return steer(BntRadiusProvider.level(), BntRadiusProvider.origin());
+    private static void reportSteer(Level level, BlockPos controllerPos, double fit, double steer) {
+        BntSuspensionControllerBlockEntity controller = BntRideControl.controllerOf(level.getBlockEntity(controllerPos));
+        if (controller == null || controller.beltFollow() >= 1.0) {
+            return;
+        }
+        try (BntRadiusProvider.Scope ignored = BntRadiusProvider.at(level, controllerPos)) {
+            double live = drawnTautLength(level, controllerPos, BntChains.beltOrder(level, controllerPos));
+            int links = at(level, controllerPos);
+            float tension = BntBeltTension.at(level, controllerPos);
+            BntDebug.BELTS.log("{} chain {} steered: fit {} live {} steer {} follow {} slack {} of {}", BntDebug.side(level),
+                controllerPos.toShortString(), String.format("%.3f", fit), String.format("%.3f", live), String.format("%.3f", steer),
+                String.format("%.2f", controller.beltFollow()), String.format("%.3f", Mth.lerp(controller.beltFollow(),
+                    surplus(links, tension, fit), surplus(links, tension, live - steer))),
+                String.format("%.3f", surplus(links, tension, live - steer)));
+        }
+    }
+
+    public static double liveSurplus(Level level, BlockPos controllerPos, int links, float tension, double clearing) {
+        double surplus = surplus(links, tension, clearing - steer(level, controllerPos));
+        if (level == null || controllerPos == null) {
+            return surplus;
+        }
+        double fit = fitAt(level, controllerPos);
+        BlockEntity be = level.getBlockEntity(controllerPos);
+        BntSuspensionControllerBlockEntity controller = fit <= 0.0 || be == null ? null : BntRideControl.controllerOf(be);
+        double follow = controller == null ? 1.0 : controller.beltFollow();
+        return follow >= 1.0 ? surplus : Mth.lerp(follow, surplus(links, tension, fit), surplus);
+    }
+
+    public static double steerKey(Level level, BlockPos controllerPos) {
+        BlockEntity be = level == null || controllerPos == null ? null : level.getBlockEntity(controllerPos);
+        BntSuspensionControllerBlockEntity controller = be == null ? null : BntRideControl.controllerOf(be);
+        return controller == null ? 0.0
+            : Math.round(steer(level, controllerPos) * STEER_STEPS) + 0.5 * controller.beltFollow();
+    }
+
+    public static double contextSurplus(int links, float tension, double clearing) {
+        return liveSurplus(BntRadiusProvider.level(), BntRadiusProvider.origin(), links, tension, clearing);
     }
 
     public static int relatch(Level level, BlockPos controllerPos, float tension) {
@@ -298,7 +342,7 @@ public final class BntBeltLinks {
             sides[i] = nodes.get(i).side();
         }
 
-        double length = BntBeltSolver.tautLength(xs, ys, radii, sides);
+        double length = BntBeltRoute.exposedLength(xs, ys, radii, sides);
         return Double.isFinite(length) && length < Double.MAX_VALUE ? length : 0.0;
     }
 

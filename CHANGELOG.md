@@ -8,6 +8,8 @@
 - A Ponder scene for tires, with Bob driving a rover on them.
 - Flanged cogwheels can be dyed: right-click one with any dye to paint its flanges, or with a water bottle to wash the paint off. A dyed cogwheel keeps its colour when broken, and dyes from other mods work too.
 - A Ponder scene for dyeing cogwheels.
+- Suspension Controller: raises, lowers and tilts a vehicle on its Suspension Pieces while driving. Set Ride Height, Pitch and Roll with its three sliders or with redstone, and give it rotation to move.
+- A Ponder scene and an advancement for the Suspension Controller.
 - The Cog Alignment Lever's Offset mode on a wheel mount has a Moves row that moves the arm and spring together with the wheel instead of stretching them from the housing.
 
 ### Changed

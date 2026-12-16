@@ -25,6 +25,10 @@ public final class BntPonderPhysics {
         double epoch();
 
         long tick();
+
+        default BlockPos rideController() {
+            return null;
+        }
     }
 
     public static void setStage(Level level, Stage stage) {

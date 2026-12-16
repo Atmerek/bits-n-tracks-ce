@@ -110,8 +110,8 @@ public final class BntTrackFloor {
         if (!Double.isFinite(path) || path >= Double.MAX_VALUE || path < FLAT) {
             return;
         }
-        double surplus = BntBeltLinks.surplus(
-            BntBeltLinks.at(level, controllerPos), BntBeltTension.at(level, controllerPos), path - BntBeltLinks.steer(level, controllerPos));
+        double surplus = BntBeltLinks.liveSurplus(level, controllerPos,
+            BntBeltLinks.at(level, controllerPos), BntBeltTension.at(level, controllerPos), path);
 
         Vec3 base = Vec3.atLowerCornerOf(controllerPos);
         double[] lifts = new double[count];

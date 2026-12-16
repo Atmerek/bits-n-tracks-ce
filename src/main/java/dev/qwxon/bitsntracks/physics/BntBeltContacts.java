@@ -286,8 +286,8 @@ public final class BntBeltContacts {
         }
 
         int links = BntBeltLinks.resolve(level, controllerPos, tension);
-        double surplus = BntBeltLinks.surplus(links, tension,
-            BntBeltLinks.drawnTautLength(level, controllerPos, nodes) - BntBeltLinks.steer(level, controllerPos));
+        double surplus = BntBeltLinks.liveSurplus(level, controllerPos, links, tension,
+            BntBeltLinks.drawnTautLength(level, controllerPos, nodes));
         double[] slack = BntBeltSlack.distribute(
             runLengths, surplus, BntBeltSlack.tightRun(nodes, speed), speed);
         double massPerBlock = BntPhysicsTuning.getBeltMassPerBlock();

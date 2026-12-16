@@ -35,6 +35,7 @@ public enum BitsNTracksAdvancements {
     SUSPENSION_ARM("suspension_arm"),
     BOGIE("bogie"),
     TUNING("tuning"),
+    RIDE_CONTROL("ride_control"),
     CLOSE_SHAVE("close_shave"),
     SPUN_OUT("spun_out"),
     ROLLING_THUNDER("rolling_thunder");

@@ -1,0 +1,24 @@
+{
+  "parent": "bits_n_tracks:suspension_arm",
+  "display": {
+    "icon": {
+      "id": "bits_n_tracks:suspension_controller"
+    },
+    "title": {
+      "translate": "advancement.bits_n_tracks.ride_control"
+    },
+    "description": {
+      "translate": "advancement.bits_n_tracks.ride_control.desc",
+      "color": "#DBA213"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "bits_n_tracks:action",
+      "conditions": {
+        "action": "ride_control"
+      }
+    }
+  }
+}

@@ -65,10 +65,14 @@ public final class BntPonderScenes {
         helper.forComponents(BitsNTracksItems.SUSPENSION_PIECE.getId())
             .addStoryBoard("bob_obstacle", BntSuspensionScenes::singleArm)
             .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie)
-            .addStoryBoard("bob_bogie", BntSuspensionScenes::pivot);
+            .addStoryBoard("bob_bogie", BntSuspensionScenes::pivot)
+            .addStoryBoard("suspension_controller/bob", BntControllerScenes::riding);
 
         helper.forComponents(BitsNTracksItems.SUSPENSION_TOOL.getId())
             .addStoryBoard("bob_bogie", BntSuspensionScenes::configuring)
             .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
+
+        helper.forComponents(BitsNTracksBlocks.SUSPENSION_CONTROLLER.getId())
+            .addStoryBoard("suspension_controller/bob", BntControllerScenes::riding);
     }
 }
