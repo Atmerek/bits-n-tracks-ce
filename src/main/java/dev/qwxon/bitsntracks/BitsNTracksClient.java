@@ -7,6 +7,7 @@ import dev.qwxon.bitsntracks.client.BntControllerSliderHandler;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntSimulatedTab;
 import dev.qwxon.bitsntracks.client.BntBrakeSmokeParticle;
+import dev.qwxon.bitsntracks.client.BntDevBuild;
 import dev.qwxon.bitsntracks.client.BntHousingModel;
 import dev.qwxon.bitsntracks.client.BntPaintableModel;
 import dev.qwxon.bitsntracks.client.BntSparkParticle;
@@ -50,6 +51,7 @@ import net.neoforged.neoforge.common.NeoForge;
 public class BitsNTracksClient {
     public BitsNTracksClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        BntDevBuild.init(modContainer);
         BntWheelMountModels.init();
         BntSuspensionControllerModels.init();
         modEventBus.addListener(BitsNTracksClient::onClientSetup);

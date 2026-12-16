@@ -265,7 +265,8 @@ With Iris, add [Colorwheel](https://modrinth.com/mod/colorwheel) to keep Flywhee
 ## Help and feedback
 
 Report bugs on the [issue tracker](https://github.com/Atmerek/bits-n-tracks-ce/issues), and ask questions or share builds on [Discord](https://discord.gg/CxTmpvp6gs).
-Development builds, when one is out ahead of the latest release, are listed as pre-releases on the [releases](https://github.com/Atmerek/bits-n-tracks-ce/releases) page.
+Development builds, when one is out ahead of the latest release, are listed as alphas on Modrinth and CurseForge and as a pre-release on the [releases](https://github.com/Atmerek/bits-n-tracks-ce/releases) page.
+They are meant for testing, not for normal play.
 
 ## Building from source
 

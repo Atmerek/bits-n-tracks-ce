@@ -92,6 +92,12 @@ jobs:
       - name: Retire the dev build
         env:
           GH_TOKEN: ${{ github.token }}
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
+          curseforge="$(bash .github/ci/alphas.sh last_curseforge)"
+          bash .github/ci/alphas.sh outdate_curseforge $curseforge
           gh release delete dev --yes --cleanup-tag || true
           git push origin :refs/tags/dev || true
+          modrinth="$(bash .github/ci/alphas.sh list_modrinth)"
+          bash .github/ci/alphas.sh delete_modrinth $modrinth

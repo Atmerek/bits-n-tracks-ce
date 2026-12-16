@@ -2,13 +2,22 @@ name: Dev build
 
 on:
   workflow_dispatch:
+    inputs:
+      curseforge:
+        description: Upload to CurseForge too (the old alpha there has to be archived by hand)
+        type: boolean
+        default: true
+      dry_run:
+        description: Build and check both uploads without publishing anything
+        type: boolean
+        default: false
 
 permissions:
   contents: write
 
 concurrency:
   group: dev-build
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   dev:
@@ -27,7 +36,41 @@ jobs:
             echo "::error::mod_version not found in gradle.properties"
             exit 1
           fi
-          echo "version=${base}-dev.${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/v$base" >/dev/null; then
+            echo "::error::$base is already released, set mod_version in gradle.properties to the next version first"
+            exit 1
+          fi
+          last="$(git describe --tags --abbrev=0 --match 'v*')"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          echo "version=${base}-alpha.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "changes=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/${last}...${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        env:
+          BASE: ${{ steps.version.outputs.base }}
+          LAST: ${{ steps.version.outputs.last }}
+          CHANGES: ${{ steps.version.outputs.changes }}
+        run: |
+          repo="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          awk -v version="$BASE" '
+            $0 == "## " version { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md > changelog-section.md
+          {
+            echo "**This is a development build, not a release. It is not recommended for normal play.**"
+            echo "Back up your world before loading it, and report anything you find on the [issue tracker](${repo}/issues)."
+            echo
+            echo "- [README for this build](${repo}/blob/${GITHUB_SHA}/README.md)"
+            echo "- [All commits and changes since ${LAST#v}](${CHANGES})"
+            if [ -s changelog-section.md ]; then
+              echo
+              echo "## Planned for ${BASE}, so far"
+              cat changelog-section.md
+            fi
+          } > dev-notes.md
+          cat dev-notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validate Gradle wrapper
         uses: gradle/actions/wrapper-validation@v5
@@ -42,36 +85,62 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
 
       - name: Build
-        run: ./gradlew build -Pmod_version=${{ steps.version.outputs.version }}
+        run: ./gradlew build -Pmod_version=${{ steps.version.outputs.version }} -Pchanges_url=${{ steps.version.outputs.changes }}
 
-      - name: Write release notes
-        run: |
-          {
-            echo "A development build, not a release. It is less stable than a release and is meant for play testing, so back up your world before loading it. Report anything you find on the issue tracker."
-            echo
-            echo "Built from [\`${GITHUB_SHA:0:7}\`](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}) on \`${GITHUB_REF_NAME}\`."
-            echo
-            last="$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)"
-            if [ -n "$last" ]; then
-              echo "Changes since $last:"
-              echo
-              git log --pretty='- %s (%h)' "${last}..HEAD"
-            else
-              echo "Recent changes:"
-              echo
-              git log --pretty='- %s (%h)' -20
-            fi
-          } > dev-notes.md
-
-      - name: Publish rolling dev release
+      - name: Find the previous alphas
+        id: previous
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          modrinth="$(bash .github/ci/alphas.sh list_modrinth)"
+          curseforge="$(bash .github/ci/alphas.sh last_curseforge)"
+          echo "modrinth=${modrinth//$'\n'/ }" >> "$GITHUB_OUTPUT"
+          echo "curseforge=$curseforge" >> "$GITHUB_OUTPUT"
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: ./gradlew modrinth -Pmod_version=${{ steps.version.outputs.version }} -Pchanges_url=${{ steps.version.outputs.changes }} -Prelease_notes=dev-notes.md ${{ inputs.dry_run && '-PmodrinthDryRun' || '' }}
+
+      - name: Publish to CurseForge
+        if: ${{ inputs.curseforge }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: ./gradlew curseforge -Pmod_version=${{ steps.version.outputs.version }} -Pchanges_url=${{ steps.version.outputs.changes }} -Prelease_notes=dev-notes.md ${{ inputs.dry_run && '-PcurseforgeDryRun' || '' }}
+
+      - name: Publish rolling dev release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.previous.outputs.curseforge }}
+        run: |
+          if [ -s build/curseforge-file-id.txt ]; then
+            current="$(cat build/curseforge-file-id.txt) $VERSION"
+          else
+            current="$PREVIOUS"
+          fi
+          if [ -n "$current" ]; then
+            printf '\n\n<!-- curseforge %s -->\n' "$current" >> dev-notes.md
+          fi
           gh release delete dev --yes --cleanup-tag || true
           git push origin :refs/tags/dev || true
           gh release create dev \
             --target "$GITHUB_SHA" \
-            --title "Dev build ${{ steps.version.outputs.version }}" \
+            --title "Dev build $VERSION" \
             --notes-file dev-notes.md \
             --prerelease \
-            "build/libs/bits_n_tracks-${{ steps.version.outputs.version }}.jar"
+            "build/libs/bits_n_tracks-$VERSION.jar" \
+            "build/libs/bits_n_tracks-$VERSION-sources.jar"
+
+      - name: Mark the previous CurseForge alpha as outdated
+        if: ${{ inputs.curseforge && !inputs.dry_run }}
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+        run: bash .github/ci/alphas.sh outdate_curseforge ${{ steps.previous.outputs.curseforge }}
+
+      - name: Delete the previous Modrinth alphas
+        if: ${{ !inputs.dry_run }}
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: bash .github/ci/alphas.sh delete_modrinth ${{ steps.previous.outputs.modrinth }}

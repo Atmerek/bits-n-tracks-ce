@@ -12,6 +12,9 @@ credits="${mod_credits}"
 logoFile="icon.png"
 description='''${mod_description}'''
 
+[modproperties.${mod_id}]
+changesUrl="${changes_url}"
+
 [[mixins]]
     config = "${mod_id}.mixins.json"
 
