@@ -98,6 +98,7 @@ public final class BntPhysicsEvents {
     private static final double RIGID_SLOP = 0.005;
     private static final double RIGID_BIAS = 0.2;
     private static final double WALL_RECOVERY = 0.5;
+    private static final double WALL_PULL = 1.25;
     private static final double ARM_SPRING_RATE = 0.15;
     private static final double SHARE_MEMORY = 3.0;
     private static final double WAKE_SHARE = 0.05;
@@ -1478,11 +1479,7 @@ public final class BntPhysicsEvents {
         for (BntPhysicsEvents.WheelContact contact : contacts) {
             if (contact.hasTraction) {
                 double[] tread = treads.computeIfAbsent(contact.tread, ignored -> new double[7]);
-                if (contact.wall) {
-                    if (contact.penetration > 0.0) {
-                        tread[6]++;
-                    }
-                } else {
+                if (!contact.wall) {
                     tread[0] += Math.max(0.0, contact.push);
                     tread[1]++;
                     tread[3] += contact.patch * contact.width;
@@ -1522,7 +1519,7 @@ public final class BntPhysicsEvents {
             contact.friction = trackGrip * contact.touchingFriction * spread;
             contact.grip = contact.friction * contact.load;
             contact.driveCap = contact.isDriven && Double.isFinite(contact.driveForce)
-                ? contact.driveForce * timeStep * (contact.wall ? 1.0 / Math.max(1.0, tread[6]) : share)
+                ? contact.driveForce * timeStep * (contact.wall ? 1.0 : share)
                 : Double.MAX_VALUE;
 
             Vector3d angular = contact.lever.cross(contact.normalD, new Vector3d());
@@ -1616,6 +1613,13 @@ public final class BntPhysicsEvents {
         Vector3d pointVelocity = new Vector3d();
         double[] change = articulation == null ? null : kick.general != null ? kick.general.clone() : articulation.rest();
 
+        Set<BlockPos> walled = new HashSet<>();
+        for (BntPhysicsEvents.WheelContact contact : contacts) {
+            if (contact.wall && contact.hasTraction) {
+                walled.add(contact.tread);
+            }
+        }
+        double wallLimit = WALL_PULL * massData.getMass() * gravity * timeStep / Math.max(2, walled.size());
         for (int iteration = 0; iteration < TRACTION_ITERATIONS; iteration++) {
             for (BntPhysicsEvents.WheelContact contact : contacts) {
                 if (contact.normalInverseMass > 0.0) {
@@ -1632,10 +1636,19 @@ public final class BntPhysicsEvents {
                 if (!contact.hasTraction) {
                     continue;
                 }
+                double[] wallDrive = contact.wall && contact.isDriven && Double.isFinite(contact.driveForce) ? treads.get(contact.tread) : null;
+                if (wallDrive != null) {
+                    double limit = Math.min(contact.driveForce * timeStep, wallLimit);
+                    wallDrive[6] -= drivingImpulse(contact);
+                    contact.driveCap = Math.max(0.0, limit - wallDrive[6]);
+                }
                 if (change != null) {
                     solveGrip(contact, change);
                 } else {
                     solveGrip(contact, inverseMass, deltaVelocity, deltaAngularVelocity, pointVelocity);
+                }
+                if (wallDrive != null) {
+                    wallDrive[6] += drivingImpulse(contact);
                 }
             }
         }
@@ -1651,6 +1664,10 @@ public final class BntPhysicsEvents {
                 }
             }
         }
+    }
+
+    private static double drivingImpulse(BntPhysicsEvents.WheelContact contact) {
+        return Math.max(0.0, contact.targetSpeed < 0.0 ? -contact.longitudinalImpulse : contact.longitudinalImpulse);
     }
 
     private static void bound(BntPhysicsEvents.WheelContact contact, double rollingResistance, boolean corner) {
