@@ -1917,7 +1917,7 @@ public final class BntPhysicsEvents {
             if (!contact.hasTraction) {
                 continue;
             }
-            line.append(String.format(" [%s at %.2f %.2f %.2f n %.2f %.2f %.2f d %.2f %.2f %.2f pen%.3f push%.2f load%.2f grip%.2f cap%.2f drive%.2f lon%.2f lat%.2f vlon%.2f vlat%.2f glon%.2f glat%.2f tgt%.2f str%.2f]",
+            line.append(String.format(" [%s at %.2f %.2f %.2f n %.2f %.2f %.2f d %.2f %.2f %.2f pen%.3f push%.2f load%.2f grip%.2f cap%.2f drive%.2f lon%.2f lat%.2f vlon%.2f vlat%.2f glon%.2f glat%.2f tgt%.2f str%.2f vup%.2f rise%.2f climb%.2f used%.2f]",
                 contact.wall ? "WALL" : contact.belt ? "belt" : "wheel",
                 contact.forcePoint.x, contact.forcePoint.y, contact.forcePoint.z,
                 contact.normal.x(), contact.normal.y(), contact.normal.z(),
@@ -1926,7 +1926,8 @@ public final class BntPhysicsEvents {
                 contact.driveCap == Double.MAX_VALUE ? -1.0 : contact.driveCap,
                 contact.longitudinalImpulse, contact.lateralImpulse,
                 contact.localVelocity.dot(contact.normalD), contact.localVelocity.dot(contact.sideD),
-                contact.goalLongitudinal, contact.goalLateral, contact.targetSpeed, contact.straighten));
+                contact.goalLongitudinal, contact.goalLateral, contact.targetSpeed, contact.straighten,
+                contact.localVelocity.dot(contact.normal), contact.rise, contact.climbRate, contact.travelUsed));
         }
         BntDebug.WALLS.log("step {} mass {}{}", level.getGameTime(), String.format("%.1f", mass), line);
     }

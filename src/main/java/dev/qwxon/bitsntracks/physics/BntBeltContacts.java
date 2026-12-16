@@ -19,6 +19,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
+import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.math.OrientedBoundingBox3d;
 import dev.ryanhcode.sable.api.physics.force.ForceTotal;
@@ -253,6 +254,7 @@ public final class BntBeltContacts {
         double[] radii = new double[count];
         int[] sides = new int[count];
         double[] support = new double[count];
+        double[] room = new double[count];
         float tension = BntBeltTension.at(level, controllerPos);
         double averageY = 0.0;
 
@@ -263,6 +265,7 @@ public final class BntBeltContacts {
             Vec3 centre = BntBeltLinks.drawnCentre(level, controllerPos, node)
                 .add(0.0, nodeBe instanceof KineticBlockEntity wheel ? BntTrackFloor.at(level, wheel) : 0.0, 0.0);
             support[i] = BntTuning.SUPPORT.scale(nodeBe);
+            room[i] = nodeBe instanceof KineticBlockEntity wheel ? liftRoom(wheel) : 0.0;
             planarU[i] = BntChainGeometry.planarX(centre, axis);
             planarV[i] = BntChainGeometry.planarY(centre, axis);
             alongAxis[i] = BntBeltPath.axisCoord(centre, axis);
@@ -365,15 +368,32 @@ public final class BntBeltContacts {
         }
 
         if (probeGround) {
-            walls(loads, level, subLevel, pose, massData, controllerPos, axis, runs, planarU, planarV, alongAxis, radii, sides, support, scale,
-                assembly);
+            walls(loads, level, subLevel, pose, massData, controllerPos, axis, runs, planarU, planarV, alongAxis, radii, sides, support, room,
+                scale, assembly);
         }
+    }
+
+    private static double liftRoom(KineticBlockEntity wheel) {
+        BntSuspension.Arm arm = BntSuspension.arm(wheel);
+        return arm == null
+            ? 0.0
+            : Math.max(0.0, arm.upTravel(BntSuspension.travel(wheel)) + BntPhysicsEvents.getRawRenderExtension(wheel, 1.0F));
+    }
+
+    private static boolean swingsOver(Vec3 corner, Vec3 centre, Vector3d up, double radius, double room) {
+        Vec3 toCentre = centre.subtract(corner);
+        double below = toCentre.x * up.x + toCentre.y * up.y + toCentre.z * up.z;
+        if (room <= 0.0 || below <= 0.0) {
+            return false;
+        }
+        double ahead = toCentre.lengthSqr() - below * below;
+        return Math.sqrt(Math.max(0.0, radius * radius - ahead)) - below <= room;
     }
 
     private static void walls(
         BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, BlockPos controllerPos,
         Axis axis, double[][] runs, double[] planarU, double[] planarV, double[] alongAxis, double[] radii, int[] sides,
-        double[] support, double scale, List<ServerSubLevel> assembly
+        double[] support, double[] room, double scale, List<ServerSubLevel> assembly
     ) {
         int count = runs.length;
         double area = 0.0;
@@ -412,12 +432,13 @@ public final class BntBeltContacts {
             double endV = planarV[next] + run[4];
             double fromAxis = alongAxis[i];
             double toAxis = alongAxis[next];
+            double lift = Math.min(room[i], room[next]);
             DoubleFunction<BntBeltContact> probe = along -> {
                 Vec3 surface = BntBeltPath.fromPlanar(
                     Mth.lerp(along, startU, endU), Mth.lerp(along, startV, endV), Mth.lerp(along, fromAxis, toAxis), axis)
                     .add(outward.scale(half));
                 return wallSample(level, subLevel, pose, massData, surface.subtract(outward.scale(half + WALL_HEADROOM)), surface, outward,
-                    assembly, true);
+                    assembly, true, lift);
             };
             faces(loads, probe, BntBeltDrape.probeCount(run[0]), run[0], scale * (support[i] + support[next]) * 0.5, axis, controllerPos);
         }
@@ -440,11 +461,12 @@ public final class BntBeltContacts {
             double radius = radii[i] + half;
             double length = radius * sweep;
             double turned = turn * sweep;
+            double lift = room[i];
             Vec3 centre = BntBeltPath.fromPlanar(planarU[i], planarV[i], alongAxis[i], axis);
             DoubleFunction<BntBeltContact> probe = along -> {
                 double angle = from + turned * along;
                 Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
-                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false);
+                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
             };
             faces(loads, probe, BntBeltDrape.probeCount(length), length, scale * support[i], axis, controllerPos);
         }
@@ -477,7 +499,7 @@ public final class BntBeltContacts {
     @Nullable
     private static BntBeltContact wallSample(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 from, Vec3 surface, Vec3 outward,
-        List<ServerSubLevel> assembly, boolean run
+        List<ServerSubLevel> assembly, boolean run, double room
     ) {
         ClipContext clipContext = new ClipContext(
             pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(WALL_REACH))),
@@ -509,6 +531,9 @@ public final class BntBeltContacts {
             Vec3 worldCentre = pose.transformPosition(from);
             Vec3 corner = corner(level, worldHit, normal, worldCentre, subLevel, assembly);
             if (corner != null) {
+                if (swingsOver(corner, worldCentre, up, surface.subtract(from).length(), room)) {
+                    return null;
+                }
                 Vec3 toCentre = worldCentre.subtract(corner);
                 double distance = toCentre.length();
                 double depth = surface.subtract(from).length() - distance;
@@ -540,6 +565,10 @@ public final class BntBeltContacts {
         double depth = surface.subtract(localHit).dot(outward)
             * -(normal.x * worldOutward.x + normal.y * worldOutward.y + normal.z * worldOutward.z);
         if (depth <= (lying ? ENGAGE - WALL_REACH : ENGAGE)) {
+            return null;
+        }
+        double downward = -(up.x * worldOutward.x + up.y * worldOutward.y + up.z * worldOutward.z);
+        if (!lying && downward > FACING_LEVEL && depth <= room * downward) {
             return null;
         }
         return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit.getBlockPos(), outward);
