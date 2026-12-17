@@ -28,6 +28,7 @@
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 - Tracks and cogwheels draw faster, most of all when Flywheel is off.
+- Vehicles standing still use less server time.
 
 ### Fixed
 
@@ -42,6 +43,7 @@
 - Slack tracks on a vehicle that is upside down or on its side sag toward the ground instead of toward the vehicle's own underside.
 - Cogwheels, tires and tracks pushed into the ground, for example with a staff or by a hard landing, climb back out instead of staying stuck inside it.
 - Bare cogwheels and tires are solid on every side except the one their suspension presses with. They stop against walls, such as the side of a hole, instead of driving into them, and a vehicle lying on its side rests on them instead of sinking into the ground, without sliding away or bouncing when it falls.
+- Vehicles no longer sag and rock when a world loads, which could tip some of them over.
 
 ## 3.1.0
 

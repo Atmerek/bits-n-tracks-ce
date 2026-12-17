@@ -386,6 +386,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     public void clearRemoved() {
         super.clearRemoved();
         BntCogwheelCollision.track(this);
+        if (this.bnt$isPhysicsEnabled()) {
+            BntPhysicsRegistry.add(this);
+        }
     }
 
     @Override

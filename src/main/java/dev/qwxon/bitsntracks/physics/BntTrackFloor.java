@@ -137,7 +137,7 @@ public final class BntTrackFloor {
 
             int probes = Mth.clamp((int)Math.round(span / BntPhysicsTuning.getBeltNodeSpacing()), 2, MAX_PROBES);
             double sag = BntBeltTension.sagFromSurplus(span, surplus * span / path);
-            double[] shape = BntBeltDrape.profile(from.subtract(base), along, probes, sag, true);
+            double[] shape = BntBeltDrape.profile(from.subtract(base), along, probes, sag, true, false);
 
             double sample = reach * probes;
             int lower = Mth.clamp((int)Math.floor(sample), 0, probes);

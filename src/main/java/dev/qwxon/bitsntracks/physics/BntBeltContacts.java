@@ -56,6 +56,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3d;
+import org.joml.Vector3dc;
 
 public final class BntBeltContacts {
     private static final double CAST_HEADROOM = 0.75;
@@ -146,6 +147,18 @@ public final class BntBeltContacts {
         private ServerSubLevel subLevel;
         private Vector3d forcePoint;
         private double mass;
+
+        public ServerSubLevel subLevel() {
+            return this.subLevel;
+        }
+
+        public Vector3dc forcePoint() {
+            return this.forcePoint;
+        }
+
+        public double mass() {
+            return this.mass;
+        }
     }
 
     public static final class BntBeltPaddle {
