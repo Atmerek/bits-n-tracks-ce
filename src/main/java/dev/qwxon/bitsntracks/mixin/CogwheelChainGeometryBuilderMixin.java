@@ -312,8 +312,8 @@ public class CogwheelChainGeometryBuilderMixin {
         double span = along.length();
         double sag = BntBeltTension.sagFromSurplus(span, surplus);
         int probes = BntBeltDrape.probeCount(Math.sqrt(owner.localPos().distSqr(next.localPos())));
-        boolean underside = (runStart.y + runEnd.y) * 0.5
-            <= (BntChainMotion.liveCenter(owner).y + BntChainMotion.liveCenter(next).y) * 0.5;
+        boolean underside = owner.rotationAxis() != Direction.Axis.Y
+            && (runStart.y + runEnd.y) * 0.5 <= (BntChainMotion.liveCenter(owner).y + BntChainMotion.liveCenter(next).y) * 0.5;
         double[] supports = sag > 0.0 ? bnt$restingOn(pathNodes, owner, next, runStart, runEnd) : null;
         double[] offsets = BntBeltDrape.profile(seamRunStart, seamAlong, probes, sag, underside, true, supports);
         int emitted = 0;
