@@ -39,6 +39,7 @@ import java.util.function.DoubleFunction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Vec3i;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
@@ -60,7 +61,10 @@ public final class BntBeltContacts {
     private static final double CAST_HEADROOM = 0.75;
     private static final double BURIED_HEADROOM = 2.0;
     private static final double WHEEL_SWEEP = Math.PI / 2.0;
-    private static final Vec3 UPWARD = new Vec3(0.0, 1.0, 0.0);
+    private static final double FLANGE_LIP = 1.0 / 16.0;
+    private static final int SIDE_SPOKES = 6;
+    private static final double SIDE_RING = 0.6;
+    private static final double SIDE_FACING = 0.5;
     private static final double CAST_DROP = 2.0;
     private static final double ENGAGE = 1.0 / 64.0;
     private static final double WET_DEPTH = 0.25;
@@ -96,6 +100,7 @@ public final class BntBeltContacts {
         Axis axis;
         BlockPos tread;
         boolean wall;
+        boolean flange;
         @Nullable
         Vector3d outward;
     }
@@ -219,26 +224,79 @@ public final class BntBeltContacts {
     ) {
         BlockState state = wheel.getBlockState();
         CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
-        if (behaviour != null && behaviour.isPartOfChain() || !state.hasProperty(BlockStateProperties.AXIS)
-            || BntSuspension.up(wheel) != Direction.UP) {
+        if (behaviour != null && behaviour.isPartOfChain() || !state.hasProperty(BlockStateProperties.AXIS)) {
             return;
         }
         Axis axis = state.getValue(BlockStateProperties.AXIS);
-        if (axis == Axis.Y) {
-            return;
-        }
+        Direction up = BntSuspension.up(wheel);
         Vec3 centre = BntPhysicsEvents.wheelCentre(wheel);
         double radius = BntPhysicsEvents.wheelRadius(wheel);
-        double lift = liftRoom(wheel);
-        double from = Math.atan2(BntChainGeometry.planarY(UPWARD, axis), BntChainGeometry.planarX(UPWARD, axis)) - WHEEL_SWEEP;
-        double sweep = WHEEL_SWEEP * 2.0;
-        double length = radius * sweep;
-        DoubleFunction<BntBeltContact> probe = along -> {
-            double angle = from + sweep * along;
-            Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
-            return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
-        };
-        faces(loads, probe, BntBeltDrape.probeCount(length), length, BntTuning.SUPPORT.scale(wheel), axis, wheel.getBlockPos());
+        double support = BntTuning.SUPPORT.scale(wheel);
+        if (up.getAxis() != axis) {
+            Vec3 upward = BntSuspension.vector(up);
+            double lift = up == Direction.UP ? liftRoom(wheel) : 0.0;
+            double from = Math.atan2(BntChainGeometry.planarY(upward, axis), BntChainGeometry.planarX(upward, axis)) - WHEEL_SWEEP;
+            double sweep = WHEEL_SWEEP * 2.0;
+            double length = radius * sweep;
+            DoubleFunction<BntBeltContact> probe = along -> {
+                double angle = from + sweep * along;
+                Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
+                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
+            };
+            faces(loads, probe, BntBeltDrape.probeCount(length), length, support, axis, wheel.getBlockPos());
+        }
+        double half = BntCogwheelWidth.trackPixels(BntCogwheelWidth.quarters(state)) / 32.0 + FLANGE_LIP;
+        Vec3i step = Direction.get(Direction.AxisDirection.POSITIVE, axis).getNormal();
+        Vec3 across = new Vec3(step.getX(), step.getY(), step.getZ());
+        int points = SIDE_SPOKES + 1;
+        for (int sign = -1; sign <= 1; sign += 2) {
+            Vec3 outward = across.scale(sign);
+            for (int spoke = 0; spoke < points; spoke++) {
+                double angle = TAU * spoke / SIDE_SPOKES;
+                Vec3 at = spoke == SIDE_SPOKES
+                    ? centre
+                    : centre.add(BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis).scale(radius * SIDE_RING));
+                BntBeltContact contact = sideSample(level, subLevel, pose, massData, at, at.add(outward.scale(half)), outward, assembly);
+                if (contact != null) {
+                    contact.flange = true;
+                    add(loads, contact, 1.0 / points, support * (BntCogwheelPairing.isWide(state) ? 0.5 : 1.0), radius * 2.0, axis,
+                        wheel.getBlockPos());
+                }
+            }
+        }
+    }
+
+    @Nullable
+    private static BntBeltContact sideSample(
+        Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 from, Vec3 surface, Vec3 outward,
+        List<ServerSubLevel> assembly
+    ) {
+        ClipContext clipContext = new ClipContext(
+            pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(WALL_REACH))),
+            ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        BlockHitResult hit = level.clip(clipContext);
+        if (hit.getType() == Type.MISS || hit.isInside()) {
+            return null;
+        }
+        SubLevel hitSubLevel = Sable.HELPER.getContaining(level, hit.getLocation());
+        Vec3i face = hit.getDirection().getNormal();
+        Vector3d normal = new Vector3d(face.getX(), face.getY(), face.getZ());
+        if (hitSubLevel != null) {
+            hitSubLevel.logicalPose().transformNormal(normal);
+        }
+        Vec3 worldOutward = pose.transformNormal(outward);
+        double facing = -(normal.x * worldOutward.x + normal.y * worldOutward.y + normal.z * worldOutward.z);
+        if (facing < SIDE_FACING) {
+            return null;
+        }
+        Vec3 worldHit = hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation());
+        Vec3 localHit = pose.transformPositionInverse(worldHit);
+        double depth = surface.subtract(localHit).dot(outward) * facing;
+        if (depth <= ENGAGE - WALL_REACH) {
+            return null;
+        }
+        return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit.getBlockPos(), outward);
     }
 
     private static BntTread tread(

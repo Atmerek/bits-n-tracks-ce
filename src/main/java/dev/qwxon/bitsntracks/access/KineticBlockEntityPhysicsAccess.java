@@ -13,9 +13,9 @@ public interface KineticBlockEntityPhysicsAccess {
 
     double bnt$getLerpedExtension(float partialTick);
 
-    double bnt$getLastTerrainExtension();
+    Object bnt$getHeldTerrain();
 
-    void bnt$setLastTerrainExtension(double extension);
+    void bnt$setHeldTerrain(Object held);
 
     long bnt$getGroundDropTick();
 

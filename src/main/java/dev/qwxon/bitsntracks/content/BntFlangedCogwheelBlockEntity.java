@@ -96,7 +96,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private final int[] tuning = BntTuning.defaults();
     private double extension;
     private double lastExtension;
-    private double lastTerrainExtension = Double.NaN;
+    private Object heldTerrain;
     private long groundDropTick = Long.MIN_VALUE;
     private double groundDrop;
     private long rawDropTick = Long.MIN_VALUE;
@@ -593,13 +593,13 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     }
 
     @Override
-    public double bnt$getLastTerrainExtension() {
-        return this.lastTerrainExtension;
+    public Object bnt$getHeldTerrain() {
+        return this.heldTerrain;
     }
 
     @Override
-    public void bnt$setLastTerrainExtension(double extension) {
-        this.lastTerrainExtension = extension;
+    public void bnt$setHeldTerrain(Object held) {
+        this.heldTerrain = held;
     }
 
     @Override

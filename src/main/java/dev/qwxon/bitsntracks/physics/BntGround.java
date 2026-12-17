@@ -107,6 +107,9 @@ public final class BntGround {
     }
 
     public static boolean embedded(Level level, Vec3 point, Vector3dc up, Predicate<SubLevel> ignored) {
+        if (up.y() < FACING_UP) {
+            return false;
+        }
         ClipContext clipContext = new ClipContext(point, point.add(up.x() * EMBED_PROBE, up.y() * EMBED_PROBE, up.z() * EMBED_PROBE),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
         ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(ignored);

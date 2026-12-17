@@ -556,7 +556,9 @@ public final class BntPhysicsEvents {
         return true;
     }
 
-    private record Parked(double x, double y, double z, double qx, double qy, double qz, double qw, int signature, double timeStep, long since) {
+    private record Parked(
+        double x, double y, double z, double qx, double qy, double qz, double qw, int signature, double timeStep, long since, boolean settled
+    ) {
     }
 
     private static int signature(ServerLevel level, List<KineticBlockEntity> wheels) {
@@ -577,11 +579,14 @@ public final class BntPhysicsEvents {
 
     private static boolean parked(ServerLevel level, ServerSubLevel subLevel, int signature, double timeStep) {
         Parked last = PARKED.get(subLevel);
-        if (last == null || last.signature() != signature || last.timeStep() != timeStep
+        if (last == null || !last.settled() || last.signature() != signature || last.timeStep() != timeStep
             || level.getGameTime() - last.since() >= PARKED_REFRESH) {
             return false;
         }
-        Pose3d pose = subLevel.logicalPose();
+        return still(last, subLevel.logicalPose());
+    }
+
+    private static boolean still(Parked last, Pose3d pose) {
         Vector3dc position = pose.position();
         Quaterniondc orientation = pose.orientation();
         return Math.abs(position.x() - last.x()) < PARKED_DRIFT
@@ -597,8 +602,10 @@ public final class BntPhysicsEvents {
         Pose3d pose = subLevel.logicalPose();
         Vector3dc position = pose.position();
         Quaterniondc orientation = pose.orientation();
+        Parked last = PARKED.get(subLevel);
+        boolean settled = last != null && last.signature() == signature && last.timeStep() == timeStep && still(last, pose);
         PARKED.put(subLevel, new Parked(position.x(), position.y(), position.z(),
-            orientation.x(), orientation.y(), orientation.z(), orientation.w(), signature, timeStep, level.getGameTime()));
+            orientation.x(), orientation.y(), orientation.z(), orientation.w(), signature, timeStep, level.getGameTime(), settled));
     }
 
     private static void reapply(KineticBlockEntity wheel) {
@@ -1110,7 +1117,14 @@ public final class BntPhysicsEvents {
         contact.pose = pose;
         contact.forcePoint = belt.forcePoint;
         contact.normal = belt.normal;
-        if (belt.wall && belt.outward != null) {
+        if (belt.flange) {
+            contact.flange = true;
+            contact.normalD = groundAxis(getTravelDirection(belt.axis), belt.normal);
+            contact.sideD = new Vector3d(belt.normal).cross(contact.normalD).normalize();
+            contact.touchingFriction = BntGround.grip(belt.ground, null, false);
+            contact.brakeStrength = 1.0;
+            contact.width = 1.0;
+        } else if (belt.wall && belt.outward != null) {
             contact.normalD = groundAxis(new Vector3d(belt.outward).cross(side), belt.normal);
             contact.sideD = groundAxis(side, belt.normal);
         } else {
@@ -1132,7 +1146,7 @@ public final class BntPhysicsEvents {
     }
 
     private static void joinTread(BntPhysicsEvents.WheelContact contact, Map<BlockPos, BntBeltContacts.BntTread> treads) {
-        if (contact.bare) {
+        if (contact.bare || contact.flange) {
             return;
         }
         BntBeltContacts.BntTread tread = contact.tread == null ? null : treads.get(contact.tread);
@@ -2125,9 +2139,14 @@ public final class BntPhysicsEvents {
 
         if (shared && kbe instanceof KineticBlockEntityPhysicsAccess access) {
             if (minInteractingBlock != null) {
-                access.bnt$setLastTerrainExtension(minExtension);
-            } else if (blocked && Double.isFinite(access.bnt$getLastTerrainExtension())) {
-                minExtension = access.bnt$getLastTerrainExtension();
+                access.bnt$setHeldTerrain(new BntPhysicsEvents.TerrainCastResult(minExtension, minNormal, minHitSubLevel, null, minSide));
+            } else if (!blocked) {
+                access.bnt$setHeldTerrain(null);
+            } else if (access.bnt$getHeldTerrain() instanceof BntPhysicsEvents.TerrainCastResult held) {
+                minExtension = held.maxExtension;
+                minNormal = held.normal;
+                minHitSubLevel = held.subLevel;
+                minSide = held.side;
             }
         }
 
@@ -2186,9 +2205,7 @@ public final class BntPhysicsEvents {
                     ignoredSubLevels.add(hitSubLevel);
                     continue;
                 }
-                return buried
-                    ? new BntPhysicsEvents.GroundHit(centreHeight + maxCastHeight, clipResult.getDirection(), null, clipResult.getBlockPos(), false)
-                    : BLOCKED_GROUND;
+                return BLOCKED_GROUND;
             }
 
             Vec3 localHitPos = pose.transformPositionInverse(
@@ -2219,7 +2236,7 @@ public final class BntPhysicsEvents {
                 Vector3d up = pose.transformNormal(new Vector3d(upward.x, upward.y, upward.z));
                 if (up.y < FLOOR_FACING) {
                     if (hitNormal.dot(up) >= FLOOR_FACING
-                        && (buried || up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0)) {
+                        && up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0) {
                         return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
@@ -2366,6 +2383,7 @@ public final class BntPhysicsEvents {
         boolean loaded;
         boolean belt;
         boolean wall;
+        boolean flange;
         boolean arm;
 
         Vector3d ownPoint() {
