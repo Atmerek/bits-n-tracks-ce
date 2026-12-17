@@ -10,6 +10,7 @@
 - A Ponder scene for dyeing cogwheels.
 - Suspension Controller: raises, lowers and tilts a vehicle on its Suspension Pieces while driving. Set Ride Height, Pitch and Roll with its three sliders or with redstone, and give it rotation to move.
 - A Ponder scene and an advancement for the Suspension Controller.
+- Suspension arms on bare cogwheels and tires can mount upward or sideways as well as downward, so wheels can press against ceilings and walls. Cogwheels with an upright axle take arms on their sides.
 - The Cog Alignment Lever's Offset mode on a wheel mount has a Moves row that moves the arm and spring together with the wheel instead of stretching them from the housing.
 
 ### Changed
@@ -23,6 +24,7 @@
 - A vehicle's weight costs the same stress at the same speed whatever size its cogwheels are, so bigger cogwheels no longer make a vehicle cheaper to run.
 - Powered bare cogwheels share the vehicle's weight in stress and pull with spare capacity like tracks do, and they turn as weakly as they drive.
 - Unpowered bare cogwheels roll more freely than tracks, so a single powered bare cogwheel can move a vehicle on good ground.
+- After picking a cogwheel with a Suspension Piece, the arm goes to the hinge spot you look closest to, so it can be placed from any viewing angle. On cogwheels with an upright axle, aiming at the upper or lower half of the cogwheel picks the end the arm hangs from.
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 

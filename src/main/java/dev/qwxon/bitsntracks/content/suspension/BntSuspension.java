@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.content.suspension;
 
+import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
@@ -35,12 +36,50 @@ public final class BntSuspension {
     }
 
     public static boolean supports(BlockState state) {
-        return BntFlangedCogwheelBlock.physics(state) && state.getValue(BlockStateProperties.AXIS) != Axis.Y;
+        return BntFlangedCogwheelBlock.physics(state);
     }
 
     public static boolean needsPhysics(BlockState state) {
-        return state.getBlock() instanceof BntFlangedCogwheelBlock && !BntFlangedCogwheelBlock.physics(state)
-            && state.getValue(BlockStateProperties.AXIS) != Axis.Y;
+        return state.getBlock() instanceof BntFlangedCogwheelBlock && !BntFlangedCogwheelBlock.physics(state);
+    }
+
+    public static Direction up(BlockEntity be) {
+        return be instanceof KineticBlockEntityPhysicsAccess access && access.bnt$getSuspensionSide() != 0
+            ? access.bnt$getSuspensionUp()
+            : Direction.UP;
+    }
+
+    public static Vec3 vector(Direction direction) {
+        return Vec3.atLowerCornerOf(direction.getNormal());
+    }
+
+    public static boolean fits(Axis axis, Direction up) {
+        return up.getAxis() != axis;
+    }
+
+    public static List<Direction> ups(Level level, BlockPos pos, Axis axis) {
+        if (level.getBlockEntity(pos) instanceof KineticBlockEntity kinetic && inTrack(kinetic)) {
+            return axis == Axis.Y ? List.of() : List.of(Direction.UP);
+        }
+        return axis != Axis.Y ? List.of(Direction.UP, Direction.DOWN)
+            : List.of(Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST);
+    }
+
+    public static boolean backed(Level level, BlockPos pos, Axis axis, Direction up, int side, int facing) {
+        BlockPos end = armEnd(level, pos, axis, facing);
+        BlockPos over = end.offset(step(axis, up, side)).relative(up);
+        BlockPos own = end.relative(up);
+        return hangs(level, own) || hangs(level, over) || holds(level, own, axis, facing) || holds(level, over, axis, facing);
+    }
+
+    public static Vec3 hinge(Level level, BlockPos pos, Axis axis, Direction up, int side, int facing) {
+        return Vec3.atCenterOf(armEnd(level, pos, axis, facing)).add(vector(up).scale(PIVOT))
+            .add(across(axis, up).scale(side * PIVOT)).add(along(axis).scale(facing * PIVOT));
+    }
+
+    public static boolean inTrack(KineticBlockEntity kinetic) {
+        CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(kinetic).getBehaviour(CogwheelChainBehaviour.TYPE);
+        return behaviour != null && behaviour.isPartOfChain();
     }
 
     public static boolean supportsBogie(BlockState state) {
@@ -53,7 +92,7 @@ public final class BntSuspension {
 
     private static boolean pairable(BlockState state) {
         CogwheelSize size = CogwheelSize.of(state.getBlock());
-        return supports(state) && (size == CogwheelSize.SMALL || size == CogwheelSize.INTERMEDIATE || size == CogwheelSize.TINY);
+        return supports(state) && axis(state) != Axis.Y && (size == CogwheelSize.SMALL || size == CogwheelSize.INTERMEDIATE || size == CogwheelSize.TINY);
     }
 
     public static boolean hasPiece(BlockEntity be) {
@@ -90,37 +129,45 @@ public final class BntSuspension {
         return axis == Axis.X ? new Vec3(0.0, 0.0, -1.0) : new Vec3(1.0, 0.0, 0.0);
     }
 
+    public static Vec3 across(Axis axis, Direction up) {
+        return up == Direction.UP && axis != Axis.Y ? across(axis) : vector(up).cross(along(axis));
+    }
+
     public static Vec3 along(Axis axis) {
-        return axis == Axis.X ? new Vec3(1.0, 0.0, 0.0) : new Vec3(0.0, 0.0, 1.0);
+        return switch (axis) {
+            case X -> new Vec3(1.0, 0.0, 0.0);
+            case Y -> new Vec3(0.0, 1.0, 0.0);
+            case Z -> new Vec3(0.0, 0.0, 1.0);
+        };
     }
 
     private static BlockPos rest(BlockPos cell, Axis axis, int facing) {
         return cell.relative(Direction.get(facing > 0 ? Direction.AxisDirection.POSITIVE : Direction.AxisDirection.NEGATIVE, axis));
     }
 
-    public static int facingFor(Level level, BlockPos pos, BlockState state, int side, int preferred) {
-        if (side == 0 || !supports(state)) {
+    public static int facingFor(Level level, BlockPos pos, BlockState state, int side, int preferred, Direction up) {
+        if (side == 0 || !supports(state) || !fits(axis(state), up)) {
             return 0;
         }
         Axis axis = axis(state);
-        if (bogieBeside(level, pos, axis, side)) {
+        if (bogieBeside(level, pos, axis, up, side)) {
             return 0;
         }
         for (int facing : facingOrder(preferred)) {
             BlockPos end = armEnd(level, pos, axis, facing);
-            if (shaftAt(level, end, axis, facing) && mounted(level, end, axis, side, facing)) {
+            if (shaftAt(level, end, axis, facing) && mounted(level, end, axis, up, side, facing)) {
                 return facing;
             }
         }
         return 0;
     }
 
-    public static String armRefusal(Level level, BlockPos pos, BlockState state, int side) {
-        if (side == 0 || !supports(state)) {
+    public static String armRefusal(Level level, BlockPos pos, BlockState state, int side, Direction up) {
+        if (side == 0 || !supports(state) || !fits(axis(state), up)) {
             return null;
         }
         Axis axis = axis(state);
-        if (bogieBeside(level, pos, axis, side)) {
+        if (bogieBeside(level, pos, axis, up, side)) {
             return "arm.blocked";
         }
         return armShaftFacing(level, pos, state, 1) != 0 ? "arm.support" : "shaft";
@@ -136,10 +183,10 @@ public final class BntSuspension {
         return 0;
     }
 
-    private static boolean bogieBeside(Level level, BlockPos pos, Axis axis, int side) {
+    private static boolean bogieBeside(Level level, BlockPos pos, Axis axis, Direction up, int side) {
         BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, pos);
-        return isBogie(level.getBlockEntity(pos.offset(step(axis, side))))
-            || partnerPos != null && isBogie(level.getBlockEntity(partnerPos.offset(step(axis, side))));
+        return isBogie(level.getBlockEntity(pos.offset(step(axis, up, side))))
+            || partnerPos != null && isBogie(level.getBlockEntity(partnerPos.offset(step(axis, up, side))));
     }
 
     public static Direction shaftSide(Axis axis, int facing) {
@@ -174,9 +221,9 @@ public final class BntSuspension {
         return partnerPos != null && partnerPos.equals(rest(pos, axis, facing)) ? partnerPos : pos;
     }
 
-    private static boolean mounted(Level level, BlockPos pos, Axis axis, int side, int facing) {
-        BlockPos over = pos.offset(step(axis, side));
-        for (BlockPos cell : new BlockPos[]{pos, over, pos.above(), over.above()}) {
+    private static boolean mounted(Level level, BlockPos pos, Axis axis, Direction up, int side, int facing) {
+        BlockPos over = pos.offset(step(axis, up, side));
+        for (BlockPos cell : new BlockPos[]{pos, over, pos.relative(up), over.relative(up)}) {
             if (holds(level, cell, axis, facing)) {
                 return true;
             }
@@ -324,7 +371,11 @@ public final class BntSuspension {
                 : supportsBogie(be.getBlockState()) && partner != null;
             return whole && bogieMounted(level, pos, pos.offset(step(axis, side)), axis, facing);
         }
-        return mounted(level, armEnd(level, pos, axis, facing), axis, side, facing);
+        Direction up = access.bnt$getSuspensionUp();
+        if (!fits(axis, up) || up != Direction.UP && be instanceof KineticBlockEntity kinetic && inTrack(kinetic)) {
+            return false;
+        }
+        return mounted(level, armEnd(level, pos, axis, facing), axis, up, side, facing);
     }
 
     private static boolean sameStation(Level level, BlockPos pos, int side) {
@@ -333,8 +384,8 @@ public final class BntSuspension {
             && access.bnt$getSuspensionSide() == side;
     }
 
-    public static boolean sharesPivot(Level level, BlockPos pos, Axis axis, int side) {
-        return facingPiece(level, pos.offset(step(axis, side)), axis, -side);
+    public static boolean sharesPivot(Level level, BlockPos pos, Axis axis, Direction up, int side) {
+        return facingPiece(level, pos.offset(step(axis, up, side)), axis, up, -side);
     }
 
     public static KineticBlockEntity partner(Level level, BlockPos pos, BlockEntity be) {
@@ -349,13 +400,22 @@ public final class BntSuspension {
     }
 
     private static boolean facingPiece(Level level, BlockPos pos, Axis axis, int side) {
+        return facingPiece(level, pos, axis, Direction.UP, side);
+    }
+
+    private static boolean facingPiece(Level level, BlockPos pos, Axis axis, Direction up, int side) {
         BlockEntity be = level.getBlockEntity(pos);
-        return hasPiece(be) && axis(be.getBlockState()) == axis && ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide() == side;
+        return hasPiece(be) && axis(be.getBlockState()) == axis && up(be) == up
+            && ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide() == side;
     }
 
     private static BlockPos step(Axis axis, int side) {
-        Vec3 across = across(axis).scale(Integer.signum(side));
-        return new BlockPos((int)Math.round(across.x), 0, (int)Math.round(across.z));
+        return step(axis, Direction.UP, side);
+    }
+
+    private static BlockPos step(Axis axis, Direction up, int side) {
+        Vec3 across = across(axis, up).scale(Integer.signum(side));
+        return BlockPos.containing(Math.round(across.x), Math.round(across.y), Math.round(across.z));
     }
 
     private static boolean hangs(Level level, BlockPos cell) {
@@ -366,10 +426,11 @@ public final class BntSuspension {
         return hangs(level, rest(cell, axis, facing));
     }
 
-    public static void attach(KineticBlockEntity kinetic, int side, int facing) {
+    public static void attach(KineticBlockEntity kinetic, int side, int facing, Direction up) {
         for (KineticBlockEntity cog : withWidePartner(kinetic)) {
             if (cog instanceof KineticBlockEntityPhysicsAccess access) {
                 access.bnt$setSuspension(side, facing);
+                access.bnt$setSuspensionUp(up);
                 cog.setChanged();
                 cog.sendData();
             }
@@ -460,7 +521,9 @@ public final class BntSuspension {
         kinetic.sendData();
     }
 
-    public record Arm(Vec3 across, double side, double reachAcross, double reachUp, double length, double upCap, double downCap, double ride) {
+    public record Arm(
+        Vec3 across, double side, double reachAcross, double reachUp, double length, double upCap, double downCap, double ride, Vec3 up
+    ) {
         public double upTravel(double travel) {
             return Math.min(travel, this.upCap);
         }
@@ -474,7 +537,7 @@ public final class BntSuspension {
             double height = this.reachUp + up;
             double sign = Math.abs(this.reachAcross) < 1.0E-3 ? -this.side : Math.signum(this.reachAcross);
             double reach = sign * Math.sqrt(Math.max(0.0, this.length * this.length - height * height));
-            return this.across.scale(reach - this.reachAcross).add(0.0, up, 0.0);
+            return this.across.scale(reach - this.reachAcross).add(this.up.scale(up));
         }
     }
 
@@ -500,12 +563,14 @@ public final class BntSuspension {
     }
 
     public static Arm arm(BlockEntity be, int side) {
-        Vec3 across = across(axis(be.getBlockState()));
+        Direction direction = up(be);
+        Vec3 up = vector(direction);
+        Vec3 across = across(axis(be.getBlockState()), direction);
         KineticBlockEntityPhysicsAccess access = (KineticBlockEntityPhysicsAccess)be;
         Vec3 alignment = new Vec3(access.bnt$getAlignmentOffsetX(), access.bnt$getAlignmentOffsetY(), access.bnt$getAlignmentOffsetZ());
         Vec3 pivot = pivotOffset(be);
         double reachAcross = alignment.subtract(pivot).dot(across) - side * PIVOT;
-        double reachUp = alignment.y - pivot.y - PIVOT;
+        double reachUp = alignment.subtract(pivot).dot(up) - PIVOT;
         double length = Math.hypot(reachAcross, reachUp);
         double downCap = length + reachUp;
         double ride = 0.0;
@@ -516,7 +581,7 @@ public final class BntSuspension {
             downCap = Math.min(downCap, Math.sqrt(Math.max(0.0, length * length - spread * spread)) + reachUp);
             ride = Math.max(0.0, SAG - downCap);
         }
-        return new Arm(across, side, reachAcross, reachUp, length, -reachUp, downCap, ride);
+        return new Arm(across, side, reachAcross, reachUp, length, -reachUp, downCap, ride, up);
     }
 
     public static Vec3 pivotOffset(BlockEntity be) {
@@ -531,9 +596,10 @@ public final class BntSuspension {
             return 0.0;
         }
         Axis axis = axis(be.getBlockState());
+        Direction up = up(be);
         BlockPos end = armEnd(level, be.getBlockPos(), axis, ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionFacing());
         for (int cells = 1; cells <= 2; cells++) {
-            if (facingPiece(level, end.offset(step(axis, side).multiply(cells)), axis, -side)) {
+            if (facingPiece(level, end.offset(step(axis, up, side).multiply(cells)), axis, up, -side)) {
                 return cells * 0.5;
             }
         }
@@ -548,7 +614,7 @@ public final class BntSuspension {
         double length = Math.hypot(reachAcross, reachUp);
         double radius = drawnRadius(be.getBlockState());
         double droop = Math.max(0.0, Math.sqrt(Math.max(0.0, length * length - radius * radius)) + reachUp);
-        return new Arm(across, toward, reachAcross, reachUp, length, Math.max(0.0, BOGIE_RISE - reachUp), droop, SAG);
+        return new Arm(across, toward, reachAcross, reachUp, length, Math.max(0.0, BOGIE_RISE - reachUp), droop, SAG, new Vec3(0.0, 1.0, 0.0));
     }
 
     private static double drawnRadius(BlockState state) {

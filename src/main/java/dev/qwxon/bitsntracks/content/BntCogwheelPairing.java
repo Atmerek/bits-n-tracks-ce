@@ -99,6 +99,7 @@ public final class BntCogwheelPairing {
         }
         if (Math.abs(from.bnt$getSuspensionSide()) != BntSuspension.BOGIE && Math.abs(to.bnt$getSuspensionSide()) != BntSuspension.BOGIE) {
             to.bnt$setSuspension(from.bnt$getSuspensionSide(), from.bnt$getSuspensionFacing());
+            to.bnt$setSuspensionUp(from.bnt$getSuspensionUp());
         }
     }
 

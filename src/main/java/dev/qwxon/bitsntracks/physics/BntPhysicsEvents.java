@@ -620,7 +620,7 @@ public final class BntPhysicsEvents {
             Pose3dc pose = subLevel.logicalPose();
             Vector3d velocity = Sable.HELPER.getVelocity(level, new Vector3d(localPos.x, localPos.y, localPos.z));
             Vector3d localVelocity = pose.transformNormalInverse(new Vector3d(velocity)).div(20.0);
-            double translation = localVelocity.dot(getTravelDirection(axis));
+            double translation = localVelocity.dot(travelDirection(axis, pressUp(kbe)));
             double wheelRadius = BntTires.wrapped(level, kbe.getBlockPos())
                 ? BntTires.radius(state.getBlock())
                 : CogwheelSizeHelper.getChainRadius(state.getBlock());
@@ -655,12 +655,13 @@ public final class BntPhysicsEvents {
             return null;
         }
         Axis axis = state.getValue(BlockStateProperties.AXIS);
-        if (axis == Axis.Y) {
+        Vec3 up = pressUp(kbe);
+        if (!rolls(axis, up)) {
             return null;
         }
 
         Pose3dc pose = subLevel.logicalPose();
-        Vector3dc groundNormalD = groundAxis(getTravelDirection(axis), pose.transformNormalInverse(new Vector3d(0.0, 1.0, 0.0)));
+        Vector3dc groundNormalD = groundAxis(travelDirection(axis, up), pose.transformNormalInverse(new Vector3d(0.0, 1.0, 0.0)));
         Vector3d travelWorld = pose.transformNormal(new Vector3d(groundNormalD));
         Vec3i sideVec = Direction.get(AxisDirection.POSITIVE, axis).getNormal();
         Vector3d sideWorld = pose.transformNormal(new Vector3d(sideVec.getX(), sideVec.getY(), sideVec.getZ()));
@@ -693,14 +694,15 @@ public final class BntPhysicsEvents {
         double down = arm == null ? 0.0 : arm.downTravel(travel);
         Vec3 seat = getContactSeat(kbe, state);
         double radius = getContactRadius(block, inTrack);
-        Vector3dc normalD = getTravelDirection(axis);
+        Vec3 upward = pressUp(kbe);
+        Vector3dc normalD = travelDirection(axis, upward);
         BntPhysicsEvents.Reach reach = reachGround(kbe, normalD, pose, subLevel, seat, radius, arm, up, down, 0.0, false);
         boolean grounded = reach.grounded() && reach.cast().minInteractingBlock != null && !reach.cast().side
             && reach.rise() >= -down - (arm == null ? CONTACT_GAP : RIGID_SLOP);
 
         double settled = arm == null ? 0.0 : Mth.clamp(reach.rise(), -down, up);
         Vec3 centre = arm == null ? seat : seat.add(arm.displacement(settled));
-        Vec3 point = pose.transformPosition(centre.subtract(0.0, radius, 0.0));
+        Vec3 point = pose.transformPosition(centre.subtract(upward.scale(radius)));
         Vector3d velocity = Sable.HELPER.getVelocity(level, new Vector3d(centre.x, centre.y, centre.z));
         Vec3 worldVelocity = new Vec3(velocity.x, velocity.y, velocity.z);
         return new GroundContact(
@@ -804,7 +806,8 @@ public final class BntPhysicsEvents {
         Axis axis = state.getValue(BlockStateProperties.AXIS);
         Vec3i sideVec = Direction.get(AxisDirection.POSITIVE, axis).getNormal();
         Vector3dc sideD = new Vector3d(sideVec.getX(), sideVec.getY(), sideVec.getZ());
-        Vector3dc normalD = getTravelDirection(axis);
+        Vec3 upward = pressUp(kbe);
+        Vector3dc normalD = travelDirection(axis, upward);
         Pose3d pose = subLevel.logicalPose();
         KineticBlockEntity track = BntCogwheelPairing.beltTwin(kbe);
         CogwheelChainBehaviour behaviour = track.getBehaviour(CogwheelChainBehaviour.TYPE);
@@ -834,7 +837,7 @@ public final class BntPhysicsEvents {
         double settled = arm == null ? 0.0 : Mth.clamp(reach.rise(), -down, up);
         Vec3 centre = arm == null ? seat : seat.add(arm.displacement(settled));
         Vector3d forcePoint = new Vector3d(centre.x, centre.y, centre.z);
-        double inverseNormalMass = massData.getInverseNormalMass(forcePoint, OrientedBoundingBox3d.UP);
+        double inverseNormalMass = massData.getInverseNormalMass(forcePoint, new Vector3d(upward.x, upward.y, upward.z));
         if (!Double.isFinite(inverseNormalMass) || inverseNormalMass <= 0.0) {
             return null;
         }
@@ -868,7 +871,7 @@ public final class BntPhysicsEvents {
         contact.forcePoint = forcePoint;
         contact.normal = normal;
         Vector3d groundUp = pose.transformNormalInverse(new Vector3d(0.0, 1.0, 0.0));
-        Vector3dc flatUp = groundUp.y < FLOOR_FACING ? normal : groundUp;
+        Vector3dc flatUp = groundUp.dot(upward.x, upward.y, upward.z) < FLOOR_FACING ? normal : groundUp;
         contact.lean = Mth.clamp(normal.dot(groundUp) / FLOOR_FACING, 0.0, 1.0);
         contact.normalD = groundAxis(normalD, flatUp);
         contact.sideD = groundAxis(sideD, flatUp);
@@ -893,7 +896,7 @@ public final class BntPhysicsEvents {
                 contact.power.add(kbe);
             }
         }
-        contact.hasTraction = axis != Axis.Y && contact.tread != null;
+        contact.hasTraction = rolls(axis, upward) && contact.tread != null;
         contact.loaded = true;
         contact.verticalSpeed = verticalSpeed;
         contact.pos = kbe.getBlockPos();
@@ -984,10 +987,11 @@ public final class BntPhysicsEvents {
             cast.subLevel.logicalPose().transformNormal(normal);
         }
         pose.transformNormalInverse(normal);
-        if (normal.y < SETTLE_FACING || normal.y > SETTLE_LEVEL || up + down < 1.0E-6) {
+        double facing = normal.dot(arm.up().x, arm.up().y, arm.up().z);
+        if (facing < SETTLE_FACING || facing > SETTLE_LEVEL || up + down < 1.0E-6) {
             return rise;
         }
-        double target = clearance(normal, arm, at) + normal.y * (rise - at);
+        double target = clearance(normal, arm, at) + facing * (rise - at);
         double best = Double.NaN;
         double previous = -down;
         double before = clearance(normal, arm, previous) - target;
@@ -1024,13 +1028,13 @@ public final class BntPhysicsEvents {
         }
         double bottom = clearance(normal, arm, -down);
         if (bottom > target) {
-            double hanging = -down - (bottom - target) / normal.y;
+            double hanging = -down - (bottom - target) / facing;
             if (Double.isNaN(best) || Math.abs(hanging - at) < Math.abs(best - at)) {
                 best = hanging;
             }
         }
         if (Double.isNaN(best) && highest < 0.0) {
-            best = highestAt + Math.min(-highest / normal.y, SETTLE_BURIED);
+            best = highestAt + Math.min(-highest / facing, SETTLE_BURIED);
         }
         return Double.isNaN(best) ? rise : best;
     }
@@ -2015,7 +2019,7 @@ public final class BntPhysicsEvents {
         double up = arm.upTravel(travel);
         double down = arm.downTravel(travel);
         Axis axis = state.getValue(BlockStateProperties.AXIS);
-        BntPhysicsEvents.Reach reach = reachGround(kbe, getTravelDirection(axis), pose, subLevel, getContactSeat(kbe, state),
+        BntPhysicsEvents.Reach reach = reachGround(kbe, travelDirection(axis, arm.up()), pose, subLevel, getContactSeat(kbe, state),
             getContactRadius(state.getBlock(), isInTrack(kbe) || BntTires.wrapped(kbe.getLevel(), kbe.getBlockPos())), arm, up, down, 0.0, true, follow);
         return reach.grounded() ? -Mth.clamp(reach.rise(), -down, up) : down;
     }
@@ -2025,9 +2029,10 @@ public final class BntPhysicsEvents {
         Vector3dc normalD, Pose3dc pose, SubLevel containingSubLevel, boolean shared
     ) {
         Vec3 sampleAxis = JOMLConversion.toMojang(normalD).normalize();
+        Vec3 up = pressUp(kbe);
         long now = kbe.getLevel().getGameTime();
         Vec3 stood = pose.transformPosition(standing);
-        double[] castKey = castKey(pose, centre, sampleAxis, radius, above, below, stood);
+        double[] castKey = castKey(pose, centre, sampleAxis, up, radius, above, below, stood);
         if (shared && kbe instanceof KineticBlockEntityPhysicsAccess cached
             && cached.bnt$getTerrainCast() instanceof BntPhysicsEvents.TerrainCast cast
             && cast.matches(now, containingSubLevel, castKey)) {
@@ -2092,7 +2097,7 @@ public final class BntPhysicsEvents {
             }
             double offset = candidateOffsets[candidate];
             double bulge = radius - Math.sqrt(Math.max(0.0, radius * radius - offset * offset));
-            double dist = centre.y - hit.y() + bulge;
+            double dist = centre.dot(up) - hit.y() + bulge;
             if (dist < minExtension) {
                 minExtension = dist;
                 minNormal = hit.face();
@@ -2119,11 +2124,11 @@ public final class BntPhysicsEvents {
     }
 
     private static double[] castKey(
-        Pose3dc pose, Vec3 centre, Vec3 sampleAxis, double radius, double above, double below, Vec3 standing
+        Pose3dc pose, Vec3 centre, Vec3 sampleAxis, Vec3 upward, double radius, double above, double below, Vec3 standing
     ) {
         Vec3 origin = pose.transformPosition(centre);
         Vec3 along = pose.transformPosition(centre.add(sampleAxis));
-        Vec3 up = pose.transformPosition(centre.add(0.0, 1.0, 0.0));
+        Vec3 up = pose.transformPosition(centre.add(upward));
         return new double[]{
             centre.x, centre.y, centre.z, origin.x, origin.y, origin.z, along.x, along.y, along.z, up.x, up.y, up.z,
             radius, above, below, standing.x, standing.y, standing.z
@@ -2141,9 +2146,11 @@ public final class BntPhysicsEvents {
         KineticBlockEntity kbe, Vec3 centre, Vec3 standing, Vec3 sampleAxis, double sampleOffset, double radius, double maxCastHeight,
         double above, double below, Pose3dc pose, SubLevel containingSubLevel
     ) {
+        Vec3 upward = pressUp(kbe);
+        double centreHeight = centre.dot(upward);
         Vec3 localPosO = centre.add(sampleAxis.scale(sampleOffset));
-        Vec3 globalRayStart = pose.transformPosition(localPosO.add(0.0, maxCastHeight, 0.0));
-        Vec3 globalRayEnd = pose.transformPosition(localPosO.subtract(0.0, NO_GROUND, 0.0));
+        Vec3 globalRayStart = pose.transformPosition(localPosO.add(upward.scale(maxCastHeight)));
+        Vec3 globalRayEnd = pose.transformPosition(localPosO.subtract(upward.scale(NO_GROUND)));
         List<SubLevel> ignoredSubLevels = new ArrayList<>();
 
         for (int attempts = 0; attempts < 8; attempts++) {
@@ -2169,18 +2176,19 @@ public final class BntPhysicsEvents {
             Vec3 localHitPos = pose.transformPositionInverse(
                 hitSubLevel == null ? clipResult.getLocation() : hitSubLevel.logicalPose().transformPosition(clipResult.getLocation())
             );
-            if (localHitPos.y > centre.y + above) {
+            double hitHeight = localHitPos.dot(upward);
+            if (hitHeight > centreHeight + above) {
                 if (hitSubLevel == null || ignoredSubLevels.contains(hitSubLevel)) {
                     return null;
                 }
                 ignoredSubLevels.add(hitSubLevel);
-            } else if (hitSubLevel != null && hitSubLevel != containingSubLevel && localHitPos.y > centre.y + radius) {
+            } else if (hitSubLevel != null && hitSubLevel != containingSubLevel && hitHeight > centreHeight + radius) {
                 if (ignoredSubLevels.contains(hitSubLevel)) {
                     return null;
                 }
                 ignoredSubLevels.add(hitSubLevel);
             } else {
-                if (localHitPos.y < centre.y - below) {
+                if (hitHeight < centreHeight - below) {
                     return null;
                 }
 
@@ -2190,19 +2198,19 @@ public final class BntPhysicsEvents {
                     hitSubLevel.logicalPose().transformNormal(hitNormal);
                 }
                 Vec3 worldHit = pose.transformPosition(localHitPos);
-                Vector3d up = pose.transformNormal(new Vector3d(0.0, 1.0, 0.0));
+                Vector3d up = pose.transformNormal(new Vector3d(upward.x, upward.y, upward.z));
                 if (up.y < FLOOR_FACING) {
                     if (hitNormal.dot(up) >= FLOOR_FACING
                         && up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0) {
-                        return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), false);
+                        return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
                     if (worldHit.y < standing.y) {
-                        return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), false);
+                        return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (hitNormal.dot(up) >= 0.5
                     && hitNormal.dot(standing.x - worldHit.x, standing.y - worldHit.y, standing.z - worldHit.z) > 0.0) {
-                    return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), true);
+                    return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), true);
                 }
                 if (hitSubLevel == null || ignoredSubLevels.contains(hitSubLevel)) {
                     return null;
@@ -2234,6 +2242,19 @@ public final class BntPhysicsEvents {
         Vector3d flattened = new Vector3d(axis).fma(-axis.dot(up), up);
         double length = flattened.length();
         return length < 1.0E-4 ? axis : flattened.div(length);
+    }
+
+    private static Vec3 pressUp(KineticBlockEntity kbe) {
+        return BntSuspension.vector(BntSuspension.up(kbe));
+    }
+
+    private static boolean rolls(Axis axis, Vec3 up) {
+        return BntSuspension.along(axis).cross(up).lengthSqr() >= 0.25;
+    }
+
+    private static Vector3dc travelDirection(Axis axis, Vec3 up) {
+        Vec3 travel = BntSuspension.along(axis).cross(up);
+        return travel.lengthSqr() < 0.25 ? getTravelDirection(axis) : new Vector3d(travel.x, travel.y, travel.z);
     }
 
     private static Vector3dc getTravelDirection(Axis axis) {

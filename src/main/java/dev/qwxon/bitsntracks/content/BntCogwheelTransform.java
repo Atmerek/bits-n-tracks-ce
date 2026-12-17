@@ -38,10 +38,13 @@ public final class BntCogwheelTransform {
         if (side != 0) {
             Axis after = BntSuspension.axis(cogwheel.getBlockState());
             Axis before = before(transform, after);
+            Direction upBefore = access.bnt$getSuspensionUp();
+            Direction upAfter = moved(transform, upBefore);
             access.bnt$setSuspension(
-                turned(transform, BntSuspension.across(before), BntSuspension.across(after), side),
+                turned(transform, BntSuspension.across(before, upBefore), BntSuspension.across(after, upAfter), side),
                 turned(transform, BntSuspension.along(before), BntSuspension.along(after), access.bnt$getSuspensionFacing())
             );
+            access.bnt$setSuspensionUp(upAfter);
         }
     }
 

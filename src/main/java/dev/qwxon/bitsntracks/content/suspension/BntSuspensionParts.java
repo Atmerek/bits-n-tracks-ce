@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
@@ -46,21 +47,22 @@ public final class BntSuspensionParts {
             return;
         }
         Vec3 cog = CENTRE.add(BntCogwheels.getModelTranslation(be, partialTicks));
-        arm(be, cog, access.bnt$getSuspensionSide(), access.bnt$getSuspensionFacing(), sink);
+        arm(be, cog, access.bnt$getSuspensionSide(), access.bnt$getSuspensionFacing(), BntSuspension.up(be), sink);
     }
 
-    static void arm(KineticBlockEntity be, Vec3 cog, int side, int facing, Sink sink) {
+    static void arm(KineticBlockEntity be, Vec3 cog, int side, int facing, Direction up, Sink sink) {
         Axis axis = BntSuspension.axis(be.getBlockState());
-        Vec3 across = BntSuspension.across(axis);
+        Vec3 upward = BntSuspension.vector(up);
+        Vec3 across = BntSuspension.across(axis, up);
         BlockPos end = be.getLevel() == null ? be.getBlockPos() : BntSuspension.armEnd(be.getLevel(), be.getBlockPos(), axis, facing);
         Vec3 shift = Vec3.atLowerCornerOf(end.subtract(be.getBlockPos()));
-        Vec3 pivot = CENTRE.add(shift).add(0.0, BntSuspension.PIVOT, 0.0).add(across.scale(side * BntSuspension.PIVOT))
+        Vec3 pivot = CENTRE.add(shift).add(upward.scale(BntSuspension.PIVOT)).add(across.scale(side * BntSuspension.PIVOT))
             .add(BntSuspension.pivotOffset(be));
-        boolean holder = side > 0 || be.getLevel() == null || !BntSuspension.sharesPivot(be.getLevel(), end, axis, side);
-        arm(cog.add(shift), pivot, across, BntSuspension.along(axis), side, facing, holder, sink);
+        boolean holder = side > 0 || be.getLevel() == null || !BntSuspension.sharesPivot(be.getLevel(), end, axis, up, side);
+        arm(cog.add(shift), pivot, across, upward, BntSuspension.along(axis), side, facing, holder, sink);
     }
 
-    private static void arm(Vec3 cog, Vec3 pivot, Vec3 across, Vec3 along, int side, int facing, boolean holder, Sink sink) {
+    private static void arm(Vec3 cog, Vec3 pivot, Vec3 across, Vec3 upward, Vec3 along, int side, int facing, boolean holder, Sink sink) {
         Vec3 depth = along.scale(facing);
         Vec3 reach = pivot.subtract(cog);
         Vec3 inPlane = reach.subtract(along.scale(reach.dot(along)));
@@ -70,7 +72,7 @@ public final class BntSuspensionParts {
         }
         Vec3 armward = inPlane.scale(1.0 / length);
         double armAcross = armward.dot(across);
-        Vec3 normalward = across.scale(-side * armward.y).add(UP.scale(side * armAcross));
+        Vec3 normalward = across.scale(-side * armward.dot(upward)).add(upward.scale(side * armAcross));
         Vec3 offAxis = pivot.subtract(cog.add(armward.scale(length)));
         double stretch = length - ARM_LENGTH;
         double span = SHAFT_END - SHAFT_START;

@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -29,13 +30,13 @@ public final class BntSuspensionPieceRenderer {
     }
 
     public static void renderGhost(
-        KineticBlockEntity be, int side, int facing, boolean fits, float partialTicks, PoseStack ms, MultiBufferSource buffer
+        KineticBlockEntity be, int side, int facing, Direction up, boolean fits, float partialTicks, PoseStack ms, MultiBufferSource buffer
     ) {
         if (!BntSuspension.supports(be.getBlockState())) {
             return;
         }
         Vec3 cog = CENTRE.add(BntCogwheels.getModelTranslation(be, partialTicks));
-        BntSuspensionParts.arm(be, cog, side, facing,
+        BntSuspensionParts.arm(be, cog, side, facing, up,
             BntSuspensionParts.emitter(ms.last(), buffer, true, fits ? GHOST : REFUSED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY));
     }
 }

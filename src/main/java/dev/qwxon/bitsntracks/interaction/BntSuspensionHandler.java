@@ -9,6 +9,7 @@ import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -45,13 +46,17 @@ public final class BntSuspensionHandler {
             return;
         }
         int side = Integer.signum(payload.side());
-        int facing = BntSuspension.facingFor(level, pos, be.getBlockState(), side, Integer.signum(payload.facing()));
+        Direction up = payload.up();
+        if (up != Direction.UP && !BntSuspension.ups(level, pos, BntSuspension.axis(be.getBlockState())).contains(up)) {
+            return;
+        }
+        int facing = BntSuspension.facingFor(level, pos, be.getBlockState(), side, Integer.signum(payload.facing()), up);
         if (facing == 0) {
             return;
         }
 
         Map<BlockPos, Integer> engagementBefore = BntChainEngagement.snapshot(level, pos);
-        BntSuspension.attach(kinetic, side, facing);
+        BntSuspension.attach(kinetic, side, facing, up);
         BntChainEngagement.refresh(level, pos, engagementBefore);
         BntBeltRefit.refit(level, pos);
         if (!player.getAbilities().instabuild) {

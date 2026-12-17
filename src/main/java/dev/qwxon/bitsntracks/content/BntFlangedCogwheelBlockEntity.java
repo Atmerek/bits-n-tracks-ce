@@ -109,6 +109,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private double springImpulse;
     private int suspensionSide;
     private int suspensionFacing;
+    private Direction suspensionUp = Direction.UP;
     private final ForceTotal forceTotal = new ForceTotal();
     private boolean queuedForForceApplication;
     private boolean awaitingSupport;
@@ -425,6 +426,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.pivotOffsetY = tag.getFloat("BntPivotOffsetY");
         this.pivotOffsetZ = tag.getFloat("BntPivotOffsetZ");
         this.bnt$setSuspension(tag.getInt("BntSuspensionSide"), tag.getInt("BntSuspensionFacing"));
+        this.suspensionUp = tag.contains("BntSuspensionUp", Tag.TAG_INT) && this.suspensionSide != 0
+            ? Direction.from3DDataValue(tag.getInt("BntSuspensionUp"))
+            : Direction.UP;
         boolean current = tag.contains("BntTuningLevels");
         CompoundTag levels = tag.getCompound(current ? "BntTuningLevels" : "BntTuning");
         for (BntTuning setting : BntTuning.values()) {
@@ -510,6 +514,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         if (this.suspensionSide != 0) {
             tag.putInt("BntSuspensionSide", this.suspensionSide);
             tag.putInt("BntSuspensionFacing", this.suspensionFacing);
+            if (this.suspensionUp != Direction.UP) {
+                tag.putInt("BntSuspensionUp", this.suspensionUp.get3DDataValue());
+            }
         }
         CompoundTag levels = new CompoundTag();
         for (BntTuning setting : BntTuning.values()) {
@@ -682,6 +689,21 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         boolean attached = side != 0 && facing != 0;
         this.suspensionSide = attached ? Mth.clamp(side, -BntSuspension.WIDE_BOGIE, BntSuspension.WIDE_BOGIE) : 0;
         this.suspensionFacing = attached ? Integer.signum(facing) : 0;
+        if (!attached) {
+            this.suspensionUp = Direction.UP;
+        }
+        this.springImpulse = 0.0;
+        this.forgetArm();
+    }
+
+    @Override
+    public Direction bnt$getSuspensionUp() {
+        return this.suspensionUp;
+    }
+
+    @Override
+    public void bnt$setSuspensionUp(Direction up) {
+        this.suspensionUp = up == null ? Direction.UP : up;
         this.springImpulse = 0.0;
         this.forgetArm();
     }

@@ -77,7 +77,7 @@
     "item.bits_n_tracks.suspension_piece.tooltip.condition1": "Kliknij prawym przyciskiem koło zębate z fizyką",
     "item.bits_n_tracks.suspension_piece.tooltip.behaviour1": "_Zaznacza_ je.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition2": "Potem kliknij prawym przyciskiem obok niego",
-    "item.bits_n_tracks.suspension_piece.tooltip.behaviour2": "Montuje _wahacz_ tam, gdzie podgląd jest _zielony_.",
+    "item.bits_n_tracks.suspension_piece.tooltip.behaviour2": "Montuje _wahacz_ w miejscu, na które patrzysz, tam, gdzie podgląd jest _zielony_.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition3": "Albo kliknij prawym przyciskiem sąsiednie małe, pośrednie lub maleńkie koło zębate",
     "item.bits_n_tracks.suspension_piece.tooltip.behaviour3": "Montuje _wózek_ obejmujący oba koła, zużywając _dwa_ elementy.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition4": "Albo to samo z kołami podwójnej szerokości",

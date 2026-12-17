@@ -10,6 +10,7 @@ import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
+import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
 import dev.ryanhcode.sable.Sable;
@@ -54,7 +55,7 @@ public final class BntRolling {
             if (tire != null && !tire.trackRolls()) {
                 return 0.0F;
             }
-            double speed = along(level, subLevel, be.getBlockPos(), be.getBlockState().getValue(BlockStateProperties.AXIS));
+            double speed = along(level, subLevel, be.getBlockPos(), be.getBlockState().getValue(BlockStateProperties.AXIS), BntSuspension.up(be));
             if (Math.abs(speed) < STILL && current == 0.0F) {
                 return 0.0F;
             }
@@ -125,7 +126,7 @@ public final class BntRolling {
         double speed = 0.0;
         if (lowest != null) {
             BlockPos lowestPos = controllerPos.offset(lowest.localPos());
-            speed = lowest.side() * along(level, subLevel, lowestPos, lowest.rotationAxis());
+            speed = lowest.side() * along(level, subLevel, lowestPos, lowest.rotationAxis(), Direction.UP);
         }
         if (belts.size() > 512) {
             belts.clear();
@@ -135,9 +136,13 @@ public final class BntRolling {
         return result;
     }
 
-    private static double along(Level level, SubLevel subLevel, BlockPos pos, Axis axis) {
+    private static double along(Level level, SubLevel subLevel, BlockPos pos, Axis axis, Direction up) {
         Vector3d centre = new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
         Vector3d velocity = subLevel.logicalPose().transformNormalInverse(new Vector3d(Sable.HELPER.getVelocity(level, centre)));
+        Vec3 travel = BntSuspension.along(axis).cross(BntSuspension.vector(up));
+        if (travel.lengthSqr() >= 0.25) {
+            return velocity.x * travel.x + velocity.y * travel.y + velocity.z * travel.z;
+        }
         Vec3i side = Direction.get(AxisDirection.POSITIVE, axis).getNormal();
         return axis == Axis.Y ? velocity.x : -side.getZ() * velocity.x + side.getX() * velocity.z;
     }

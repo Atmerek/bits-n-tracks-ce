@@ -67,7 +67,7 @@ public final class BntRideControl {
     }
 
     public static BntSuspension.Arm adjust(BlockEntity be, BntSuspension.Arm arm) {
-        BntSuspensionControllerBlockEntity controller = controllerOf(be);
+        BntSuspensionControllerBlockEntity controller = arm.up().y < 0.5 ? null : controllerOf(be);
         if (controller == null) {
             return arm;
         }
@@ -81,6 +81,6 @@ public final class BntRideControl {
         double middle = (up - down) * 0.5;
         double half = (up + down) * 0.5 * REACH;
         double shifted = Mth.lerp(engaged, arm.ride(), middle - controller.liftAt(be.getBlockPos()) * half);
-        return new BntSuspension.Arm(arm.across(), arm.side(), arm.reachAcross(), arm.reachUp(), arm.length(), arm.upCap(), arm.downCap(), shifted);
+        return new BntSuspension.Arm(arm.across(), arm.side(), arm.reachAcross(), arm.reachUp(), arm.length(), arm.upCap(), arm.downCap(), shifted, arm.up());
     }
 }

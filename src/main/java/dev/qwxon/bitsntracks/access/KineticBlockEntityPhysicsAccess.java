@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.access;
 
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.sable.api.physics.force.ForceTotal;
+import net.minecraft.core.Direction;
 
 public interface KineticBlockEntityPhysicsAccess {
     boolean bnt$isPhysicsEnabled();
@@ -49,6 +50,10 @@ public interface KineticBlockEntityPhysicsAccess {
     int bnt$getSuspensionFacing();
 
     void bnt$setSuspension(int side, int facing);
+
+    Direction bnt$getSuspensionUp();
+
+    void bnt$setSuspensionUp(Direction up);
 
     ForceTotal bnt$getForceTotal();
 

@@ -77,7 +77,7 @@
     "item.bits_n_tracks.suspension_piece.tooltip.condition1": "Right-click a physics cogwheel",
     "item.bits_n_tracks.suspension_piece.tooltip.behaviour1": "_Selects_ it.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition2": "Then right-click beside it",
-    "item.bits_n_tracks.suspension_piece.tooltip.behaviour2": "Mounts an _arm_ where the preview is _green_.",
+    "item.bits_n_tracks.suspension_piece.tooltip.behaviour2": "Mounts an _arm_ at the spot you look toward, where the preview is _green_.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition3": "Or right-click the small, intermediate or tiny cogwheel next to it",
     "item.bits_n_tracks.suspension_piece.tooltip.behaviour3": "Mounts a _bogie_ across both, using _two_ pieces.",
     "item.bits_n_tracks.suspension_piece.tooltip.condition4": "Or do the same with 2-wide cogwheels",

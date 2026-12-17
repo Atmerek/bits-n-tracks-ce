@@ -11,6 +11,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -29,10 +30,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @OnlyIn(Dist.CLIENT)
 public final class BntSuspensionPlacement {
     private static final double KEEP_RANGE = 2.5;
-    private static final double SIDE_DEAD_ZONE = 0.2;
+    private static final double SIDE_VIEW = 0.25;
+    private static final double UNBACKED = 10.0;
+    private static final int[] SIDES = {1, -1};
     private static BlockPos selected;
     private static int side;
     private static int facing;
+    private static Direction up = Direction.UP;
     private static int preferred;
     private static BlockPos first;
     private static BlockPos lead;
@@ -72,6 +76,10 @@ public final class BntSuspensionPlacement {
 
     public static int facing() {
         return ghostFacing;
+    }
+
+    public static Direction up() {
+        return up;
     }
 
     public static int bogieFacing() {
@@ -136,26 +144,50 @@ public final class BntSuspensionPlacement {
         }
 
         Vec3 centre = Vec3.atCenterOf(selected);
-        Vec3 along = BntSuspension.along(axis);
-        double facingRay = look.dot(along);
-        double distance = Math.abs(facingRay) < 1.0E-4 ? -1.0 : centre.subtract(eye).dot(along) / facingRay;
-        if (distance <= 0.0 || distance > player.blockInteractionRange() + KEEP_RANGE) {
-            clear();
-            return;
-        }
-
-        Vec3 aim = eye.add(look.scale(distance)).subtract(centre);
-        double across = aim.dot(BntSuspension.across(axis));
-        if (Math.hypot(across, aim.y) > KEEP_RANGE) {
+        double reach = centre.subtract(eye).dot(look);
+        Vec3 nearest = eye.add(look.scale(reach));
+        double range = player.blockInteractionRange() + KEEP_RANGE;
+        if (reach <= 0.0 || reach > range || nearest.distanceTo(centre) > KEEP_RANGE) {
             clear();
             return;
         }
 
         boolean chosen = selected.equals(first);
-        preferred = (int)Math.signum(facingRay);
-        side = !chosen ? 0 : across > SIDE_DEAD_ZONE ? 1 : across < -SIDE_DEAD_ZONE ? -1 : 0;
-        facing = side == 0 ? 0 : BntSuspension.facingFor(level, selected, state, side, preferred);
-        armRefusal = side == 0 || facing != 0 ? null : BntSuspension.armRefusal(level, selected, state, side);
+        preferred = aimedFacing(level, state, axis, eye, look, nearest, range);
+        side = 0;
+        facing = 0;
+        up = Direction.UP;
+        if (chosen) {
+            double best = Double.MAX_VALUE;
+            double closest = Double.MAX_VALUE;
+            Direction closestUp = null;
+            int closestSide = 0;
+            for (Direction candidate : BntSuspension.ups(level, selected, axis)) {
+                for (int candidateSide : SIDES) {
+                    int candidateFacing = BntSuspension.facingFor(level, selected, state, candidateSide, preferred, candidate);
+                    int shown = candidateFacing != 0 ? candidateFacing : preferred != 0 ? preferred : 1;
+                    double miss = miss(eye, look, BntSuspension.hinge(level, selected, axis, candidate, candidateSide, shown));
+                    double score = candidateFacing == 0 ? Double.MAX_VALUE
+                        : BntSuspension.backed(level, selected, axis, candidate, candidateSide, candidateFacing) ? miss : miss + UNBACKED;
+                    if (score < best) {
+                        best = score;
+                        up = candidate;
+                        side = candidateSide;
+                        facing = candidateFacing;
+                    }
+                    if (miss < closest) {
+                        closest = miss;
+                        closestUp = candidate;
+                        closestSide = candidateSide;
+                    }
+                }
+            }
+            if (facing == 0 && closestUp != null) {
+                up = closestUp;
+                side = closestSide;
+            }
+        }
+        armRefusal = side == 0 || facing != 0 ? null : BntSuspension.armRefusal(level, selected, state, side, up);
         ghostFacing = facing != 0 ? facing
             : "arm.support".equals(armRefusal) ? BntSuspension.armShaftFacing(level, selected, state, preferred) : 0;
         toward = first == null || chosen ? 0 : BntSuspension.towards(level, first, selected);
@@ -197,7 +229,7 @@ public final class BntSuspensionPlacement {
             if (fresh) {
                 useHandled = true;
                 if (bogieFacing != 0) {
-                    PacketDistributor.sendToServer(new BntSuspensionPayload(first, toward * BntSuspension.BOGIE, preferred));
+                    PacketDistributor.sendToServer(new BntSuspensionPayload(first, toward * BntSuspension.BOGIE, preferred, Direction.UP));
                     first = null;
                 } else if (!enough(player)) {
                     refuse(player, "bogie.pieces");
@@ -212,7 +244,7 @@ public final class BntSuspensionPlacement {
             if (fresh) {
                 useHandled = true;
                 if (facing != 0) {
-                    PacketDistributor.sendToServer(new BntSuspensionPayload(selected, side, preferred));
+                    PacketDistributor.sendToServer(new BntSuspensionPayload(selected, side, facing, up));
                     first = null;
                 } else if (armRefusal != null) {
                     refuse(player, armRefusal);
@@ -238,6 +270,24 @@ public final class BntSuspensionPlacement {
         BntToolCues.select(first != null);
     }
 
+    private static int aimedFacing(Level level, BlockState state, Axis axis, Vec3 eye, Vec3 look, Vec3 nearest, double range) {
+        Vec3 along = BntSuspension.along(axis);
+        double toward = look.dot(along);
+        int far = toward > 0.0 ? 1 : toward < 0.0 ? -1 : 0;
+        if (axis != Axis.Y && Math.abs(toward) >= SIDE_VIEW) {
+            return far;
+        }
+        BlockHitResult hit = state.getShape(level, selected).clip(eye, eye.add(look.scale(range)), selected);
+        double offset = (hit != null ? hit.getLocation() : nearest).subtract(Vec3.atCenterOf(selected)).dot(along);
+        return offset > 0.0 ? 1 : offset < 0.0 ? -1 : far;
+    }
+
+    private static double miss(Vec3 eye, Vec3 look, Vec3 point) {
+        Vec3 to = point.subtract(eye);
+        double depth = to.dot(look);
+        return depth <= 1.0E-3 ? Double.MAX_VALUE : to.subtract(look.scale(depth)).length() / depth;
+    }
+
     private static ItemStack held(LocalPlayer player) {
         return player.getMainHandItem().getItem() instanceof BntSuspensionPieceItem ? player.getMainHandItem()
             : player.getOffhandItem().getItem() instanceof BntSuspensionPieceItem ? player.getOffhandItem()
@@ -257,6 +307,7 @@ public final class BntSuspensionPlacement {
         selected = null;
         side = 0;
         facing = 0;
+        up = Direction.UP;
         preferred = 0;
         lead = null;
         toward = 0;
