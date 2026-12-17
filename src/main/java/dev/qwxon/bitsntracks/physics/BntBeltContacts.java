@@ -37,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.DoubleFunction;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -45,6 +46,8 @@ import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
@@ -55,6 +58,9 @@ import org.joml.Vector3d;
 
 public final class BntBeltContacts {
     private static final double CAST_HEADROOM = 0.75;
+    private static final double BURIED_HEADROOM = 2.0;
+    private static final double WHEEL_SWEEP = Math.PI / 2.0;
+    private static final Vec3 UPWARD = new Vec3(0.0, 1.0, 0.0);
     private static final double CAST_DROP = 2.0;
     private static final double ENGAGE = 1.0 / 64.0;
     private static final double WET_DEPTH = 0.25;
@@ -199,7 +205,40 @@ public final class BntBeltContacts {
                 }
             }
         }
+        if (sampled) {
+            for (KineticBlockEntity wheel : wheels) {
+                wheelWalls(loads, level, subLevel, pose, massData, wheel, assembly);
+            }
+        }
         return loads;
+    }
+
+    private static void wheelWalls(
+        BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, KineticBlockEntity wheel,
+        List<ServerSubLevel> assembly
+    ) {
+        BlockState state = wheel.getBlockState();
+        CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
+        if (behaviour != null && behaviour.isPartOfChain() || !state.hasProperty(BlockStateProperties.AXIS)
+            || BntSuspension.up(wheel) != Direction.UP) {
+            return;
+        }
+        Axis axis = state.getValue(BlockStateProperties.AXIS);
+        if (axis == Axis.Y) {
+            return;
+        }
+        Vec3 centre = BntPhysicsEvents.wheelCentre(wheel);
+        double radius = BntPhysicsEvents.wheelRadius(wheel);
+        double lift = liftRoom(wheel);
+        double from = Math.atan2(BntChainGeometry.planarY(UPWARD, axis), BntChainGeometry.planarX(UPWARD, axis)) - WHEEL_SWEEP;
+        double sweep = WHEEL_SWEEP * 2.0;
+        double length = radius * sweep;
+        DoubleFunction<BntBeltContact> probe = along -> {
+            double angle = from + sweep * along;
+            Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
+            return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
+        };
+        faces(loads, probe, BntBeltDrape.probeCount(length), length, BntTuning.SUPPORT.scale(wheel), axis, wheel.getBlockPos());
     }
 
     private static BntTread tread(
@@ -702,18 +741,19 @@ public final class BntBeltContacts {
     private static BntBeltContact sample(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 chord, double droop
     ) {
-        Vec3 localStart = chord.add(0.0, CAST_HEADROOM, 0.0);
         Vec3 localEnd = chord.subtract(0.0, droop + CAST_DROP, 0.0);
-        ClipContext clipContext = new ClipContext(
-            pose.transformPosition(localStart), pose.transformPosition(localEnd),
-            ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel);
-
-        BlockHitResult hit = level.clip(clipContext);
+        double headroom = CAST_HEADROOM;
+        BlockHitResult hit = floorCast(level, subLevel, pose, chord.add(0.0, headroom, 0.0), localEnd);
+        Vector3d up = pose.transformNormal(new Vector3d(0.0, 1.0, 0.0));
+        if (hit.getType() != Type.MISS && hit.isInside()
+            && BntGround.embedded(level, pose.transformPosition(chord), up, other -> other == subLevel)) {
+            headroom = BURIED_HEADROOM;
+            hit = floorCast(level, subLevel, pose, chord.add(0.0, headroom, 0.0), localEnd);
+        }
         if (hit.getType() == Type.MISS || hit.isInside()) {
             return null;
         }
-        Vector3d normal = BntGround.upwardFace(level, hit, pose.transformNormal(new Vector3d(0.0, 1.0, 0.0)));
+        Vector3d normal = BntGround.upwardFace(level, hit, up);
         if (normal == null) {
             return null;
         }
@@ -723,7 +763,7 @@ public final class BntBeltContacts {
             hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation()));
 
         double lift = localHit.y - chord.y;
-        if (lift <= ENGAGE || lift > CAST_HEADROOM) {
+        if (lift <= ENGAGE || lift > headroom) {
             return null;
         }
 
@@ -745,6 +785,14 @@ public final class BntBeltContacts {
         contact.normalMass = 1.0 / inverseNormalMass;
         contact.ground = BntGround.of(level, hit.getBlockPos());
         return contact;
+    }
+
+    private static BlockHitResult floorCast(Level level, ServerSubLevel subLevel, Pose3d pose, Vec3 localStart, Vec3 localEnd) {
+        ClipContext clipContext = new ClipContext(
+            pose.transformPosition(localStart), pose.transformPosition(localEnd),
+            ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel);
+        return level.clip(clipContext);
     }
 
     public static void assignCarrier(BntBeltWeight weight, KineticBlockEntityPhysicsAccess carrier) {

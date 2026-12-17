@@ -1068,6 +1068,20 @@ public final class BntPhysicsEvents {
         return centre;
     }
 
+    static Vec3 wheelCentre(KineticBlockEntity kbe) {
+        Vec3 seat = getContactSeat(kbe, kbe.getBlockState());
+        BntSuspension.Arm arm = BntSuspension.arm(kbe);
+        if (arm == null) {
+            return seat;
+        }
+        double travel = BntSuspension.travel(kbe);
+        return seat.add(arm.displacement(Mth.clamp(-getRawRenderExtension(kbe, 1.0F), -arm.downTravel(travel), arm.upTravel(travel))));
+    }
+
+    static double wheelRadius(KineticBlockEntity kbe) {
+        return getContactRadius(kbe.getBlockState().getBlock(), BntTires.owner(kbe.getLevel(), kbe.getBlockPos()) != null);
+    }
+
     private static double getContactRadius(Block block, boolean inTrack) {
         return inTrack ? CogwheelSizeHelper.getTrackRestRadius(block) : CogwheelSizeHelper.getDrawnRestRadius(block);
     }
@@ -2040,6 +2054,8 @@ public final class BntPhysicsEvents {
         }
 
         double maxCastHeight = above + CAST_HEADROOM;
+        boolean buried = BntGround.embedded(kbe.getLevel(), stood, pose.transformNormal(new Vector3d(up.x, up.y, up.z)),
+            subLevel -> subLevel == containingSubLevel);
         double minExtension = NO_GROUND;
         Direction minNormal = Direction.UP;
         SubLevel minHitSubLevel = null;
@@ -2051,7 +2067,7 @@ public final class BntPhysicsEvents {
         BntPhysicsEvents.GroundHit[] hits = new BntPhysicsEvents.GroundHit[offsets.length];
         for (int sample = 0; sample < offsets.length; sample++) {
             BntPhysicsEvents.GroundHit hit = castGround(kbe, centre, stood, sampleAxis, offsets[sample], radius, maxCastHeight, above, below,
-                pose, containingSubLevel);
+                pose, containingSubLevel, buried);
             if (hit == BLOCKED_GROUND) {
                 blocked = true;
                 hit = null;
@@ -2079,7 +2095,7 @@ public final class BntPhysicsEvents {
             for (int step = 0; step < EDGE_STEPS; step++) {
                 double half = (onTop + offTop) * 0.5;
                 BntPhysicsEvents.GroundHit probe = castGround(kbe, centre, stood, sampleAxis, half, radius, maxCastHeight, above, below,
-                    pose, containingSubLevel);
+                    pose, containingSubLevel, buried);
                 if (probe != null && probe != BLOCKED_GROUND && probe.y() >= top.y() - EDGE_RISE * 0.5) {
                     onTop = half;
                 } else {
@@ -2144,7 +2160,7 @@ public final class BntPhysicsEvents {
     @Nullable
     private static BntPhysicsEvents.GroundHit castGround(
         KineticBlockEntity kbe, Vec3 centre, Vec3 standing, Vec3 sampleAxis, double sampleOffset, double radius, double maxCastHeight,
-        double above, double below, Pose3dc pose, SubLevel containingSubLevel
+        double above, double below, Pose3dc pose, SubLevel containingSubLevel, boolean buried
     ) {
         Vec3 upward = pressUp(kbe);
         double centreHeight = centre.dot(upward);
@@ -2170,7 +2186,9 @@ public final class BntPhysicsEvents {
                     ignoredSubLevels.add(hitSubLevel);
                     continue;
                 }
-                return BLOCKED_GROUND;
+                return buried
+                    ? new BntPhysicsEvents.GroundHit(centreHeight + maxCastHeight, clipResult.getDirection(), null, clipResult.getBlockPos(), false)
+                    : BLOCKED_GROUND;
             }
 
             Vec3 localHitPos = pose.transformPositionInverse(
@@ -2201,11 +2219,11 @@ public final class BntPhysicsEvents {
                 Vector3d up = pose.transformNormal(new Vector3d(upward.x, upward.y, upward.z));
                 if (up.y < FLOOR_FACING) {
                     if (hitNormal.dot(up) >= FLOOR_FACING
-                        && up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0) {
+                        && (buried || up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0)) {
                         return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
-                    if (worldHit.y < standing.y) {
+                    if (buried || worldHit.y < standing.y) {
                         return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (hitNormal.dot(up) >= 0.5

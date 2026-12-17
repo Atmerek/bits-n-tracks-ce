@@ -39,6 +39,8 @@
 - Grousers bend with the track instead of sinking into it and flickering where it sags.
 - Tracks lying on their side no longer bend up toward blocks above them.
 - Slack tracks on a vehicle that is upside down or on its side sag toward the ground instead of toward the vehicle's own underside.
+- Cogwheels, tires and tracks pushed into the ground, for example with a staff or by a hard landing, climb back out instead of staying stuck inside it.
+- Bare cogwheels and tires stop against walls, such as the side of a hole, instead of driving into them.
 
 ## 3.1.0
 

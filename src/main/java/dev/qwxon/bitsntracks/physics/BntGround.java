@@ -6,20 +6,25 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.qwxon.bitsntracks.BitsNTracks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.physics.config.block_properties.PhysicsBlockPropertyHelper;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 import org.jetbrains.annotations.Nullable;
@@ -39,6 +44,7 @@ public final class BntGround {
     private static final double MIN_SPREAD = 0.75;
     private static final double MAX_SPREAD = 1.3;
     private static final double FACING_UP = 0.5;
+    private static final double EMBED_PROBE = 0.01;
 
     public record Grip(Optional<Double> grip, boolean soft) {
         public static final Codec<Grip> CODEC = RecordCodecBuilder.create(instance -> instance.group(
@@ -98,6 +104,14 @@ public final class BntGround {
 
     private static boolean floor(Vector3dc normal, Vector3dc up) {
         return normal.dot(up) >= FACING_UP && (normal.y() >= FACING_UP || up.y() < FACING_UP);
+    }
+
+    public static boolean embedded(Level level, Vec3 point, Vector3dc up, Predicate<SubLevel> ignored) {
+        ClipContext clipContext = new ClipContext(point, point.add(up.x() * EMBED_PROBE, up.y() * EMBED_PROBE, up.z() * EMBED_PROBE),
+            ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(ignored);
+        BlockHitResult hit = level.clip(clipContext);
+        return hit.getType() != HitResult.Type.MISS && hit.isInside();
     }
 
     @Nullable
