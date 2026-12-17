@@ -3,8 +3,6 @@
 [![Available on Modrinth](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/bits-n-tracks-ce)
 [![Available on CurseForge](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/available/curseforge_vector.svg)](https://www.curseforge.com/minecraft/mc-mods/bits-n-tracks-ce)
 [![Source on GitHub](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/available/github_vector.svg)](https://github.com/Atmerek/bits-n-tracks-ce)
-[![Supports NeoForge](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/supported/neoforge_vector.svg)](https://neoforged.net)
-[![Requires Create](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/requires/create_vector.svg)](https://modrinth.com/mod/create)
 [![Join the Discord](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/social/discord-plural_vector.svg)](https://discord.gg/CxTmpvp6gs)
 
 ![A tank on bogie suspension driving over slabs](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/01_hero.gif)
@@ -16,16 +14,22 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 
 ## Requirements
 
-* Minecraft 1.21.1 with NeoForge 21.1.228 or newer
-* [Create](https://modrinth.com/mod/create) 6.0.10 or newer
-* [Sable](https://modrinth.com/mod/sable) 2.0.x
-* [Create: Bits 'n' Bobs](https://modrinth.com/mod/create-bits-n-bobs) 2.3.5 or newer, with its own dependencies
-* [Create Aeronautics](https://modrinth.com/mod/create-aeronautics) 1.3.1 or newer, for assembling vehicles and for the spring in the Suspension Piece recipe
+[![Minecraft 1.21.1, NeoForge 21.1.228 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/neoforge.svg)](https://neoforged.net)
 
-Optional:
+[![Requires Create 6.0.10 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/create.svg)](https://modrinth.com/mod/create)
+[![Requires Sable 2.0](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/sable.svg)](https://modrinth.com/mod/sable)
+[![Requires Create: Bits 'n' Bobs 2.3.5 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/bits-n-bobs.svg)](https://modrinth.com/mod/create-bits-n-bobs)
+[![Requires Create Aeronautics 1.3.1 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/aeronautics.svg)](https://modrinth.com/mod/create-aeronautics)
 
-* [Drive By Sable](https://modrinth.com/mod/drive-by-sable) 2.1.0 or newer, whose cables can brake a track
-* [Colorwheel](https://modrinth.com/mod/colorwheel), to keep Flywheel rendering on with Iris shaders
+Bits 'n' Bobs brings its own dependencies as well.
+Create Aeronautics assembles the vehicles and gives the spring for the Suspension Piece recipe.
+
+### Optional
+
+[![Supports Drive By Sable 2.1.0 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/drive-by-sable.svg)](https://modrinth.com/mod/drive-by-sable)
+[![Supports Colorwheel](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/colorwheel.svg)](https://modrinth.com/mod/colorwheel)
+
+Drive By Sable's cables can brake a track, and Colorwheel keeps Flywheel rendering on with Iris shaders.
 
 ## What's inside
 
