@@ -84,6 +84,7 @@ public final class BntPhysicsEvents {
     private static final double CONTACT_GAP = 1.0 / 32.0;
     private static final double EDGE_RISE = 1.0 / 16.0;
     private static final double SETTLE_FACING = 1.0E-3;
+    private static final double FLOOR_FACING = 0.5;
     private static final int HOLD_PASSES = 2;
     private static final double CORNER_FACING = 0.5;
     private static final double BARE_ROLLING_SHARE = 1.0 / 3.0;
@@ -867,8 +868,10 @@ public final class BntPhysicsEvents {
         contact.forcePoint = forcePoint;
         contact.normal = normal;
         Vector3d groundUp = pose.transformNormalInverse(new Vector3d(0.0, 1.0, 0.0));
-        contact.normalD = groundAxis(normalD, groundUp);
-        contact.sideD = groundAxis(sideD, groundUp);
+        Vector3dc flatUp = groundUp.y < FLOOR_FACING ? normal : groundUp;
+        contact.lean = Mth.clamp(normal.dot(groundUp) / FLOOR_FACING, 0.0, 1.0);
+        contact.normalD = groundAxis(normalD, flatUp);
+        contact.sideD = groundAxis(sideD, flatUp);
         contact.localVelocity = localVelocity;
         contact.ground = ground;
         contact.patch = BntGround.patch(radius) * (BntCogwheelPairing.isWide(state) ? 0.5 : 1.0);
@@ -1093,8 +1096,9 @@ public final class BntPhysicsEvents {
             contact.normalD = groundAxis(new Vector3d(belt.outward).cross(side), belt.normal);
             contact.sideD = groundAxis(side, belt.normal);
         } else {
-            contact.normalD = groundAxis(getTravelDirection(belt.axis), groundUp);
-            contact.sideD = groundAxis(side, groundUp);
+            Vector3dc flatUp = groundUp.y < FLOOR_FACING ? belt.normal : groundUp;
+            contact.normalD = groundAxis(getTravelDirection(belt.axis), flatUp);
+            contact.sideD = groundAxis(side, flatUp);
         }
         contact.localVelocity = pose.transformNormalInverse(new Vector3d(belt.velocity));
         contact.verticalSpeed = belt.approach;
@@ -1294,7 +1298,7 @@ public final class BntPhysicsEvents {
                 springStrength = massShare * armSpring(contact.stiffness);
                 dampingStrength = massShare * armDamping(contact.stiffness, contact.damping);
                 compression = springStrength > 0.0
-                    ? massShare * gravity / springStrength + contact.armRise + contact.overTravel
+                    ? massShare * gravity * contact.lean / springStrength + contact.armRise + contact.overTravel
                     : 0.0;
                 impulseMultiplier = BntPhysicsTuning.getTrackMaxImpulseMultiplier();
                 headroomScale = Math.max(1.0, contact.stiffness);
@@ -2186,11 +2190,17 @@ public final class BntPhysicsEvents {
                     hitSubLevel.logicalPose().transformNormal(hitNormal);
                 }
                 Vec3 worldHit = pose.transformPosition(localHitPos);
-                if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
+                Vector3d up = pose.transformNormal(new Vector3d(0.0, 1.0, 0.0));
+                if (up.y < FLOOR_FACING) {
+                    if (hitNormal.dot(up) >= FLOOR_FACING
+                        && up.dot(worldHit.x - standing.x, worldHit.y - standing.y, worldHit.z - standing.z) < 0.0) {
+                        return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), false);
+                    }
+                } else if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
                     if (worldHit.y < standing.y) {
                         return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
-                } else if (hitNormal.dot(pose.transformNormal(new Vector3d(0.0, 1.0, 0.0))) >= 0.5
+                } else if (hitNormal.dot(up) >= 0.5
                     && hitNormal.dot(standing.x - worldHit.x, standing.y - worldHit.y, standing.z - worldHit.z) > 0.0) {
                     return new BntPhysicsEvents.GroundHit(localHitPos.y, dir, hitSubLevel, clipResult.getBlockPos(), true);
                 }
@@ -2250,6 +2260,7 @@ public final class BntPhysicsEvents {
         Vector3dc sideD;
         Vector3d localVelocity;
         double compression;
+        double lean = 1.0;
         double overTravel;
         double armRise;
         double stopGap;

@@ -87,13 +87,17 @@ public final class BntGround {
     @Nullable
     public static Vector3d upwardFace(Level level, BlockHitResult hit, Vector3dc up) {
         Vector3d normal = face(level, hit);
-        return normal.y >= FACING_UP && normal.dot(up) >= FACING_UP ? normal : null;
+        return floor(normal, up) ? normal : null;
     }
 
     @Nullable
     public static Vector3d sideFace(Level level, BlockHitResult hit, Vector3dc up) {
         Vector3d normal = face(level, hit);
-        return normal.y < FACING_UP || normal.dot(up) < FACING_UP ? normal : null;
+        return floor(normal, up) ? null : normal;
+    }
+
+    private static boolean floor(Vector3dc normal, Vector3dc up) {
+        return normal.dot(up) >= FACING_UP && (normal.y() >= FACING_UP || up.y() < FACING_UP);
     }
 
     @Nullable

@@ -264,7 +264,7 @@ public class CogwheelChainGeometryBuilderMixin {
     }
 
     private static double[] bnt$restingOn(
-        List<PathedCogwheelNode> pathNodes, PathedCogwheelNode owner, PathedCogwheelNode next, Vec3 runStart, Vec3 runEnd
+        List<PathedCogwheelNode> pathNodes, PathedCogwheelNode owner, PathedCogwheelNode next, Vec3 runStart, Vec3 runEnd, double lean
     ) {
         Vec3 axis = bnt$axisVector(owner);
         Vec3 along = runEnd.subtract(runStart);
@@ -287,7 +287,7 @@ public class CogwheelChainGeometryBuilderMixin {
                 continue;
             }
             Vec3 fromRun = offset.subtract(along.scale(at));
-            if (fromRun.y >= 0.0 || fromRun.length() - BntChainGeometry.trackRadius(node) > BNT_RESTING_REACH) {
+            if (fromRun.y * Math.signum(lean) >= 0.0 || fromRun.length() - BntChainGeometry.trackRadius(node) > BNT_RESTING_REACH) {
                 continue;
             }
             found[count++] = at;
@@ -314,8 +314,9 @@ public class CogwheelChainGeometryBuilderMixin {
         int probes = BntBeltDrape.probeCount(Math.sqrt(owner.localPos().distSqr(next.localPos())));
         boolean underside = owner.rotationAxis() != Direction.Axis.Y
             && (runStart.y + runEnd.y) * 0.5 <= (BntChainMotion.liveCenter(owner).y + BntChainMotion.liveCenter(next).y) * 0.5;
-        double[] supports = sag > 0.0 ? bnt$restingOn(pathNodes, owner, next, runStart, runEnd) : null;
-        double[] offsets = BntBeltDrape.profile(seamRunStart, seamAlong, probes, sag, underside, true, supports);
+        double lean = sag > 0.0 ? BntBeltDrape.lean(seamRunStart) : 1.0;
+        double[] supports = sag > 0.0 ? bnt$restingOn(pathNodes, owner, next, runStart, runEnd, lean) : null;
+        double[] offsets = BntBeltDrape.profile(seamRunStart, seamAlong, probes, sag, underside, true, supports, lean);
         int emitted = 0;
 
         Vec3 base = BntChainMotion.liveCenter(owner).add(seamStart);

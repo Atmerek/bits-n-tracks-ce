@@ -22,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import org.joml.Vector3d;
 
 public final class BntBeltDrape {
     private static final double PROBE_ABOVE = 1.25;
@@ -75,8 +76,25 @@ public final class BntBeltDrape {
         return profile(runStart, along, probes, sag, underside, clear, null);
     }
 
+    public static double lean(Vec3 point) {
+        Level level = BntRadiusProvider.level();
+        BlockPos origin = BntRadiusProvider.origin();
+        if (level == null || origin == null || BntPonderPhysics.stage(level) != null
+            || !(Sable.HELPER.getContaining(level, Vec3.atLowerCornerOf(origin).add(point)) instanceof SubLevel subLevel)) {
+            return 1.0;
+        }
+        Pose3dc pose = level.isClientSide ? BntClientCompat.drawnPose(subLevel) : subLevel.logicalPose();
+        return pose.transformNormal(new Vector3d(0.0, 1.0, 0.0)).y;
+    }
+
     public static double[] profile(
         Vec3 runStart, Vec3 along, int probes, double sag, boolean underside, boolean clear, double[] supports
+    ) {
+        return profile(runStart, along, probes, sag, underside, clear, supports, 1.0);
+    }
+
+    public static double[] profile(
+        Vec3 runStart, Vec3 along, int probes, double sag, boolean underside, boolean clear, double[] supports, double lean
     ) {
         double[] ground = new double[probes + 1];
         Arrays.fill(ground, NO_SURFACE);
@@ -112,7 +130,7 @@ public final class BntBeltDrape {
 
         double[] offsets = new double[probes + 1];
         for (int probe = 1; probe < probes; probe++) {
-            double hanging = taut[probe] - BntBeltTension.droopAt((double)probe / probes, sag, supports);
+            double hanging = taut[probe] - lean * BntBeltTension.droopAt((double)probe / probes, sag, supports);
             offsets[probe] = Math.max(hanging, ground[probe]);
         }
         return offsets;

@@ -17,6 +17,7 @@
 - Tracks touch walls and ceilings along their whole loop, so the top run pushes against a low ceiling and drives along it, and a vehicle on its back or side rests on its tracks instead of sinking into the ground.
 - Tracks climb walls and steps with the front of the track instead of bouncing off them, as far as the engine and grip allow.
 - Wheels stop at walls instead of passing into them, and suspension arms settle properly on sloped ground.
+- On a vehicle tipped onto its side or back, cogwheels, tracks and suspension work against whatever faces their underside, such as tunnel walls and ceilings, pressing only as hard as they are squeezed.
 - Tracks pull with the stress capacity their network has to spare, divided by their speed, instead of with the stress impact of their cogwheels. A stronger engine or lower gearing pulls harder, and more or bigger cogwheels add nothing. The Drive Force per Stress setting is replaced by Pull per Spare Stress.
 - Cogwheels with physics on charge only their share of the vehicle's weight in stress, not the stress impact of their size.
 - A vehicle's weight costs the same stress at the same speed whatever size its cogwheels are, so bigger cogwheels no longer make a vehicle cheaper to run.
@@ -35,6 +36,7 @@
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.
 - Grousers bend with the track instead of sinking into it and flickering where it sags.
 - Tracks lying on their side no longer bend up toward blocks above them.
+- Slack tracks on a vehicle that is upside down or on its side sag toward the ground instead of toward the vehicle's own underside.
 
 ## 3.1.0
 
