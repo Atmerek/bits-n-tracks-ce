@@ -2,13 +2,13 @@ package dev.qwxon.bitsntracks.content.suspension;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.content.kinetics.base.ShaftRenderer;
+import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntSuspensionControllerModels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlockEntity.Channel;
 import dev.simulated_team.simulated.util.SimColors;
 import net.createmod.catnip.math.AngleHelper;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -29,7 +29,7 @@ public class BntSuspensionControllerRenderer extends ShaftRenderer<BntSuspension
                 .uncenter()
                 .translate(channel.sliderOffset / 16.0F, be.shownValue(channel, partialTicks) * BntSuspensionControllerBlockEntity.SLIDER_TRAVEL_PX / 16.0F, 0.0F)
                 .light(light)
-                .renderInto(ms, buffer.getBuffer(RenderType.solid()));
+                .renderInto(ms, buffer.getBuffer(BntRenderTypes.solid()));
         }
         for (Channel channel : Channel.values()) {
             CachedBuffers.partial(BntSuspensionControllerModels.mark(channel), state)
@@ -39,7 +39,7 @@ public class BntSuspensionControllerRenderer extends ShaftRenderer<BntSuspension
                 .color(SimColors.redstone(be.shownSignal(channel, partialTicks) / 15.0F))
                 .disableDiffuse()
                 .light(light)
-                .renderInto(ms, buffer.getBuffer(RenderType.cutout()));
+                .renderInto(ms, buffer.getBuffer(BntRenderTypes.cutout()));
         }
     }
 }

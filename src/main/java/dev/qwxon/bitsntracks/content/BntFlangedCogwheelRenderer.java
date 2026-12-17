@@ -7,6 +7,8 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.base.KineticEffectHandler;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
+import dev.qwxon.bitsntracks.client.BntCogwheelCache;
+import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntSqueezedModel;
 import dev.qwxon.bitsntracks.client.BntSuspensionPlacement;
 import dev.qwxon.bitsntracks.client.BntTireMesh;
@@ -67,19 +69,23 @@ public class BntFlangedCogwheelRenderer extends KineticBlockEntityRenderer<BntFl
             ms.pushPose();
             Vec3 translation = BntCogwheels.getModelTranslation(be, partialTicks);
             ms.translate(translation.x, translation.y, translation.z);
-            VertexConsumer consumer = buffer.getBuffer(this.getRenderType(be, renderState));
-            renderRotatingBuffer(be, model, ms, consumer, light);
-            if (paint != BntPaint.NONE) {
-                SuperByteBuffer coat = standardKineticRotationTransform(BntSqueezedModel.paintedBuffer(renderState, trim, shafts, true), be, light);
-                coat.color(coatColour(be, paint)).renderInto(ms, consumer);
-            }
+            RenderType type = this.getRenderType(be, renderState);
             BntTireMesh.Key tire = BntTireMesh.key(be);
-            if (tire != null) {
-                Axis axis = tire.axis();
-                float angle = getAngleForBe(be, be.getBlockPos(), axis);
-                ms.rotateAround(com.mojang.math.Axis.of(Direction.get(AxisDirection.POSITIVE, axis).step()).rotation(angle), 0.5F, 0.5F, 0.5F);
-                BntTireMesh.render(tire, ms.last(), buffer, light);
-            }
+            Axis axis = tire != null ? tire.axis() : getRotationAxisOf(be);
+            float angle = getAngleForBe(be, be.getBlockPos(), axis);
+            Look look = be.visualSpeed() == 0.0F ? new Look(model, paint, type, tire, light, angle, overstress(be)) : null;
+            BntCogwheelCache.draw(be, look, ms, buffer, (poses, target) -> {
+                VertexConsumer consumer = target.getBuffer(type);
+                renderRotatingBuffer(be, model, poses, consumer, light);
+                if (paint != BntPaint.NONE) {
+                    SuperByteBuffer coat = standardKineticRotationTransform(BntSqueezedModel.paintedBuffer(renderState, trim, shafts, true), be, light);
+                    coat.color(coatColour(be, paint)).renderInto(poses, consumer);
+                }
+                if (tire != null) {
+                    poses.rotateAround(com.mojang.math.Axis.of(Direction.get(AxisDirection.POSITIVE, axis).step()).rotation(angle), 0.5F, 0.5F, 0.5F);
+                    BntTireMesh.render(tire, poses.last(), target, light);
+                }
+            });
             ms.popPose();
         }
         if (!BntFlangedCogwheelBlock.physics(be.getBlockState())) {
@@ -98,10 +104,17 @@ public class BntFlangedCogwheelRenderer extends KineticBlockEntityRenderer<BntFl
         }
     }
 
+    private record Look(SuperByteBuffer model, int paint, RenderType type, BntTireMesh.Key tire, int light, float angle, float stress) {
+    }
+
+    private static float overstress(KineticBlockEntity be) {
+        KineticEffectHandler effects = ((KineticBlockEntityEffectsAccessor)be).bnt$getEffects();
+        return effects == null ? 0.0F : ((KineticEffectHandlerAccessor)effects).bnt$getOverStressedEffect();
+    }
+
     private static Color coatColour(BntFlangedCogwheelBlockEntity be, int paint) {
         Color dye = new Color(paint, false);
-        KineticEffectHandler effects = ((KineticBlockEntityEffectsAccessor)be).bnt$getEffects();
-        float stress = effects == null ? 0.0F : ((KineticEffectHandlerAccessor)effects).bnt$getOverStressedEffect();
+        float stress = overstress(be);
         if (stress == 0.0F) {
             return dye;
         }
@@ -110,6 +123,10 @@ public class BntFlangedCogwheelRenderer extends KineticBlockEntityRenderer<BntFl
     }
 
     protected RenderType getRenderType(BntFlangedCogwheelBlockEntity be, BlockState state) {
-        return cutout(state) ? RenderType.cutout() : super.getRenderType(be, state);
+        if (cutout(state)) {
+            return BntRenderTypes.cutout();
+        }
+        RenderType type = super.getRenderType(be, state);
+        return type == RenderType.solid() ? BntRenderTypes.solid() : type == RenderType.cutout() ? BntRenderTypes.cutout() : type;
     }
 }

@@ -283,6 +283,7 @@
     "bits_n_tracks.configuration.debugBelts": "Układ gąsienic",
     "bits_n_tracks.configuration.debugKinetics": "Naprawy obrotu",
     "bits_n_tracks.configuration.debugDriving": "Przejechany dystans",
+    "bits_n_tracks.configuration.debugFrames": "Liczba klatek",
 
     "bits_n_tracks.configuration.client": "Klient",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Wyłącz renderowanie Flywheel",

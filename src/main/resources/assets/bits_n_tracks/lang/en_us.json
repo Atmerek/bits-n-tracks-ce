@@ -283,6 +283,7 @@
     "bits_n_tracks.configuration.debugBelts": "Track Layout",
     "bits_n_tracks.configuration.debugKinetics": "Rotation Repairs",
     "bits_n_tracks.configuration.debugDriving": "Driving Distance",
+    "bits_n_tracks.configuration.debugFrames": "Frame Rate",
 
     "bits_n_tracks.configuration.client": "Client",
     "bits_n_tracks.configuration.disableFlywheelVisualization": "Disable Flywheel Rendering",

@@ -18,10 +18,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.foundation.render.RenderTypes;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.TrackModelBehaviourAccess;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
+import dev.qwxon.bitsntracks.client.BntRenderTypes;
+import dev.qwxon.bitsntracks.client.BntShaderHand;
+import dev.qwxon.bitsntracks.client.BntTrackCache;
 import dev.qwxon.bitsntracks.client.BntTreadView;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
@@ -80,16 +82,46 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         int overlay,
         Operation<Void> original
     ) {
-        TrackModelRenderContext.setRenderingTrack(
-            be.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof TrackModelBehaviourAccess access && access.bnt$isTrackModel());
-        TrackModelRenderContext.setRenderingCustomChain(BntCogwheels.isOwnCogwheel(be.getBlockState()));
-        TrackModelRenderContext.setChainQuarters(BntCogwheelWidth.chainQuarters(be));
-        TrackModelRenderContext.setGrousers(BntGrousers.fitted(be));
+        CogwheelChainBehaviour chainBehaviour = be.getBehaviour(CogwheelChainBehaviour.TYPE);
+        boolean track = chainBehaviour instanceof TrackModelBehaviourAccess access && access.bnt$isTrackModel();
+        boolean custom = BntCogwheels.isOwnCogwheel(be.getBlockState());
+        int quarters = BntCogwheelWidth.chainQuarters(be);
+        boolean grousers = BntGrousers.fitted(be);
+        CogwheelChain chain = chainBehaviour == null ? null : chainBehaviour.getControlledChain();
+        BntTrackCache cache = chain != null && (track || custom) && BntTrackSink.current() == null
+            ? BntTrackCache.of(be, (quarters * 2 + (grousers ? 1 : 0)) * 4 + (track ? 2 : 0) + (custom ? 1 : 0))
+            : null;
+        if (cache != null) {
+            if (cache.fresh(be, chain)) {
+                cache.replay(be, ms.last(), buffer);
+                return;
+            }
+            if (BntShaderHand.shadowPass()) {
+                cache = null;
+            }
+        }
+
+        TrackModelRenderContext.setRenderingTrack(track);
+        TrackModelRenderContext.setRenderingCustomChain(custom);
+        TrackModelRenderContext.setChainQuarters(quarters);
+        TrackModelRenderContext.setGrousers(grousers);
         BntClientCompat.beginChainLight(be);
         BntTreadView.begin(ms.last().pose(), be.getLevel());
 
         try {
-            original.call(behaviour, be, partialTicks, ms, buffer, light, overlay);
+            if (cache == null) {
+                original.call(behaviour, be, partialTicks, ms, buffer, light, overlay);
+            } else {
+                MultiBufferSource recording = cache.begin(chain);
+                try {
+                    original.call(behaviour, be, partialTicks, new PoseStack(), recording, light, overlay);
+                } catch (RuntimeException | Error e) {
+                    cache.abandon();
+                    throw e;
+                }
+                cache.end(be);
+                cache.replay(be, ms.last(), buffer);
+            }
         } finally {
             TrackModelRenderContext.setRenderingTrack(false);
             TrackModelRenderContext.setRenderingCustomChain(false);
@@ -288,7 +320,8 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             return;
         }
 
-        VertexConsumer vc = buffer.getBuffer(RenderTypes.chain(renderTexture));
+        BntTrackCache.rate(tankTread ? Float.NaN : invertScroll ? linkSquish : -linkSquish);
+        VertexConsumer vc = buffer.getBuffer(BntRenderTypes.track(renderTexture));
         Matrix4f poseMatrix = ms.last().pose();
         Pose pose = ms.last();
         double segLenSq = relTo.lengthSqr();
@@ -313,10 +346,11 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         } else if (bntBelt) {
             BntBeltFaces.emit(emitter, scaledSourcePoints, scaledDestinationPoints, flipInsideOutside, quarters, minV, maxV);
             if (grousers) {
+                BntTrackCache.rate(Float.NaN);
                 double repeat = BntBeltLinks.repeatLength();
                 double[] bars = BntBeltLinks.onLoop(to, offset, length, repeat);
                 BntTankTread.Target target = new BntTankTread.Target(
-                    buffer.getBuffer(RenderTypes.chain(BntTankTread.grouserTexture())), poseMatrix, pose.normal(),
+                    buffer.getBuffer(BntRenderTypes.track(BntTankTread.grouserTexture())), poseMatrix, pose.normal(),
                     lightAtSource, lightAtDest, relTo, BntTreadView.eyeFrom(from), BntTreadView.links(from), null
                 );
                 BntTankTread.emitGrousers(target, sourcePoints, destinationPoints, bars[0], bars[1], repeat, quarters, flipInsideOutside);
@@ -325,6 +359,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             ChainQuadBuilder.buildSegmentFaces(scaledDestinationPoints, scaledSourcePoints, chainRenderInfo, minV, maxV, flipInsideOutside, emitter, true);
         }
 
+        BntTrackCache.rate(Float.NaN);
         ms.popPose();
         ci.cancel();
     }

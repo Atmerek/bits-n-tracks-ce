@@ -4,6 +4,8 @@ import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
 import dev.qwxon.bitsntracks.client.BntChainRenderDecisions;
 import dev.qwxon.bitsntracks.client.BntControllerSliderHandler;
+import dev.qwxon.bitsntracks.client.BntFrameStats;
+import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntSimulatedTab;
 import dev.qwxon.bitsntracks.client.BntBrakeSmokeParticle;
@@ -55,6 +57,7 @@ public class BitsNTracksClient {
         BntWheelMountModels.init();
         BntSuspensionControllerModels.init();
         modEventBus.addListener(BitsNTracksClient::onClientSetup);
+        modEventBus.addListener(BntRenderTypes::register);
         modEventBus.addListener(BitsNTracksClient::registerClientExtensions);
         modEventBus.addListener(BntToolHud::registerLayers);
         modEventBus.addListener(BntToolKeys::register);
@@ -82,6 +85,8 @@ public class BitsNTracksClient {
         NeoForge.EVENT_BUS.addListener(BntShaderHand::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(BntFlywheel::onRenderFrame);
         NeoForge.EVENT_BUS.addListener(BntChainRenderDecisions::onRenderFrame);
+        NeoForge.EVENT_BUS.addListener(BntFrameStats::onRenderFrame);
+        NeoForge.EVENT_BUS.addListener(BntRenderTypes::onRenderStage);
     }
 
     private static void onClientSetup(FMLClientSetupEvent event) {

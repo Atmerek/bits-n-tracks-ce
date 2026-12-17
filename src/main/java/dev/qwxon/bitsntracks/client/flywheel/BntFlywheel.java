@@ -7,6 +7,7 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,8 +20,13 @@ public final class BntFlywheel {
     private static final Set<BntCogwheelVisual> VISUALS = ConcurrentHashMap.newKeySet();
     private static final double MARGIN = 2.0;
     private static boolean warned;
+    private static long frameNanos;
 
     private BntFlywheel() {
+    }
+
+    static long frameNanos() {
+        return frameNanos;
     }
 
     static void add(BntCogwheelVisual visual) {
@@ -41,7 +47,7 @@ public final class BntFlywheel {
         return frustum.isVisible(new AABB(centre.x - reach, centre.y - reach, centre.z - reach, centre.x + reach, centre.y + reach, centre.z + reach));
     }
 
-    static double distanceSqr(BlockEntity be, AABB local) {
+    public static double distanceSqr(BlockEntity be, AABB local) {
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(centre(be, local));
     }
 
@@ -71,6 +77,7 @@ public final class BntFlywheel {
             return;
         }
         float partialTick = BntClientCompat.getPartialTick();
+        frameNanos = Util.getNanos();
         for (BntCogwheelVisual visual : VISUALS) {
             try {
                 visual.frame(partialTick);

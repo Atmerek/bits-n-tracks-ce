@@ -2,7 +2,6 @@ package dev.qwxon.bitsntracks.client.flywheel;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.CogwheelChain;
-import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
@@ -10,29 +9,20 @@ import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
-import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
+import dev.qwxon.bitsntracks.client.BntTrackCache;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
-import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
-import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
-import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
-import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTankTread;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackSink;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,7 +30,6 @@ final class BntTrackVisual implements BntTrackSink {
     private static final long REFRESH_TICKS = 20L;
     private static final double NEAR_SQR = 32.0 * 32.0;
     private static final double MID_SQR = 64.0 * 64.0;
-    private static final double SHAPE_STEPS = 1024.0;
     private static final long SECOND_NANOS = 1_000_000_000L;
     private static final double TICK_NANOS = 50_000_000.0;
     private static final double REACH_INTERVALS = 2.0;
@@ -84,7 +73,7 @@ final class BntTrackVisual implements BntTrackSink {
     void frame(float partialTick, boolean resting) {
         boolean switched = resting != this.resting;
         this.resting = resting;
-        long now = Util.getNanos();
+        long now = BntFlywheel.frameNanos();
         if (!switched && now < nextBuild) {
             return;
         }
@@ -122,7 +111,7 @@ final class BntTrackVisual implements BntTrackSink {
             }
             signed = false;
         } else if (rotation == 0.0F) {
-            int shape = shapeOf(chain);
+            int shape = BntTrackCache.shape(be, chain);
             if (!dirty && showing && signed && shape == signature && gameTime - builtAt < REFRESH_TICKS) {
                 return;
             }
@@ -159,27 +148,6 @@ final class BntTrackVisual implements BntTrackSink {
         }
         pools.clear();
         showing = false;
-    }
-
-    private int shapeOf(CogwheelChain chain) {
-        Level level = be.getLevel();
-        int hash = 1;
-        for (PathedCogwheelNode node : chain.getChainPathCogwheelNodes()) {
-            Vec3 shift = BntClientCompat.getNodeDisplacement(be, node.localPos());
-            hash = 31 * hash + Long.hashCode(Math.round(shift.x * SHAPE_STEPS));
-            hash = 31 * hash + Long.hashCode(Math.round(shift.y * SHAPE_STEPS));
-            hash = 31 * hash + Long.hashCode(Math.round(shift.z * SHAPE_STEPS));
-            BlockPos nodePos = be.getBlockPos().offset(node.localPos());
-            Direction route = BntChainEngagement.routeSide(level, nodePos);
-            hash = 31 * hash + (route == null ? -1 : route.ordinal());
-            hash = 31 * hash + BntCogwheelWidth.quarters(level.getBlockState(nodePos));
-            hash = 31 * hash + node.side();
-        }
-        hash = 31 * hash + BntCogwheelWidth.chainQuarters(be);
-        hash = 31 * hash + BntBeltLinks.at(level, be.getBlockPos());
-        hash = 31 * hash + Float.hashCode(BntBeltTension.at(level, be.getBlockPos()));
-        hash = 31 * hash + Double.hashCode(BntBeltLinks.steerKey(level, be.getBlockPos()));
-        return 31 * hash + Arrays.hashCode(BntBeltDrape.surfaceKey(level, be.getBlockPos()));
     }
 
     private void build(CogwheelChainBehaviour behaviour, float partialTick) {

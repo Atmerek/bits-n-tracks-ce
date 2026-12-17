@@ -62,6 +62,8 @@ public final class BntCommonConfig {
             "Rotation repairs: loops of cogwheels driving each other stopped, and tracks spun too fast before they break.");
         topic(builder, BntDebug.DRIVING, "debugDriving", false,
             "Every five seconds for every player: the distance counted toward the driving advancements.");
+        topic(builder, BntDebug.FRAMES, "debugFrames", false,
+            "Once a second on the client: frames per second, the mean, slowest 1% and worst frame time, and whether Flywheel is drawing.");
         builder.pop();
         SPEC = builder.build();
     }

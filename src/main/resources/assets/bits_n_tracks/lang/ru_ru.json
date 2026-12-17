@@ -289,6 +289,7 @@
     "bits_n_tracks.configuration.debugBelts": "Укладка траков",
     "bits_n_tracks.configuration.debugKinetics": "Исправления вращения",
     "bits_n_tracks.configuration.debugDriving": "Пройденное расстояние",
+    "bits_n_tracks.configuration.debugFrames": "Частота кадров",
     "bits_n_tracks.configuration.suspension": "Подвеска",
     "bits_n_tracks.configuration.suspensionSmoothing": "Сглаживание подвески",
     "bits_n_tracks.configuration.impulseScale": "Сила импульса",

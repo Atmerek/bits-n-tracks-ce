@@ -5,7 +5,6 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
-import com.simibubi.create.foundation.render.RenderTypes;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
@@ -79,9 +78,9 @@ public final class BntTireMesh {
 
     public static void render(Key key, PoseStack.Pose pose, MultiBufferSource buffer, int light) {
         Baked baked = baked(key);
-        emit(baked.belt(), pose, buffer.getBuffer(RenderTypes.chain(key.texture())), light);
+        emit(baked.belt(), pose, buffer.getBuffer(BntRenderTypes.track(key.texture())), light);
         if (baked.grousers().length > 0) {
-            emit(baked.grousers(), pose, buffer.getBuffer(RenderTypes.chain(BntTankTread.grouserTexture())), light);
+            emit(baked.grousers(), pose, buffer.getBuffer(BntRenderTypes.track(BntTankTread.grouserTexture())), light);
         }
     }
 

@@ -43,7 +43,7 @@ public final class BntClientConfig {
             )
             .define("flywheelRendering", true);
         TRACK_UPDATE_RATE = builder.comment(
-                "How many times a second a track drawn through Flywheel recomputes its shape within 32 blocks. Tracks within 64 blocks update at half this rate and farther ones at a third, and the scroll in between is carried on smoothly. 0 recomputes every frame."
+                "How many times a second a track recomputes its shape within 32 blocks. Tracks within 64 blocks update at half this rate and farther ones at a third, and the scroll in between is carried on smoothly. 0 recomputes every frame."
             )
             .defineInRange("trackUpdateRate", 30, 0, 240);
         ANIMATION_DISTANCE = builder.comment(

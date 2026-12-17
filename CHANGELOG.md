@@ -27,6 +27,7 @@
 - After picking a cogwheel with a Suspension Piece, the arm goes to the hinge spot you look closest to, so it can be placed from any viewing angle. On cogwheels with an upright axle, aiming at the upper or lower half of the cogwheel picks the end the arm hangs from.
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
+- Tracks and cogwheels draw faster, most of all when Flywheel is off.
 
 ### Fixed
 

@@ -5,6 +5,10 @@ public interface BntChainRenderAccess {
 
     void bnt$setRenderDecision(int decision);
 
+    long bnt$decisionTick();
+
+    void bnt$setDecisionTick(long tick);
+
     boolean bnt$queueRenderRefresh();
 
     void bnt$renderRefreshDone();

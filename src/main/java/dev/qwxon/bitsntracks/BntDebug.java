@@ -8,7 +8,8 @@ public enum BntDebug {
     WALLS,
     BELTS,
     KINETICS,
-    DRIVING;
+    DRIVING,
+    FRAMES;
 
     private final String tag = "[" + this.name().toLowerCase(Locale.ROOT) + "] ";
 

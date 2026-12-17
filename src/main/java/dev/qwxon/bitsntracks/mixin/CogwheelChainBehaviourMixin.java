@@ -45,6 +45,9 @@ public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviour
     @Unique
     private volatile boolean bnt$renderRefreshQueued;
 
+    @Unique
+    private volatile long bnt$decisionTick = Long.MIN_VALUE;
+
     @Override
     public int bnt$renderDecision() {
         return this.bnt$renderDecision;
@@ -53,6 +56,16 @@ public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviour
     @Override
     public void bnt$setRenderDecision(int decision) {
         this.bnt$renderDecision = decision;
+    }
+
+    @Override
+    public long bnt$decisionTick() {
+        return this.bnt$decisionTick;
+    }
+
+    @Override
+    public void bnt$setDecisionTick(long tick) {
+        this.bnt$decisionTick = tick;
     }
 
     @Override

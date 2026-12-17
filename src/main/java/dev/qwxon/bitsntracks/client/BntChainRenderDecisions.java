@@ -27,6 +27,11 @@ public final class BntChainRenderDecisions {
         if (!(behaviour instanceof BntChainRenderAccess access)) {
             return 0;
         }
+        int known = access.bnt$renderDecision();
+        Level level = behaviour.getLevel();
+        if (known >= 0 && level != null && access.bnt$decisionTick() == level.getGameTime()) {
+            return known;
+        }
         if (RenderSystem.isOnRenderThread()) {
             return refresh(behaviour, access);
         }
@@ -60,6 +65,7 @@ public final class BntChainRenderDecisions {
         int decision = (behaviour instanceof TrackModelBehaviourAccess track && track.bnt$isTrackModel() ? TRACK_MODEL : 0)
             | (BntCogwheels.shouldForceDynamicRenderer(behaviour) ? FORCE_DYNAMIC : 0);
         access.bnt$setRenderDecision(decision);
+        access.bnt$setDecisionTick(level.getGameTime());
         if (rendersDynamic(behaviour, decision) != rendersDynamic(behaviour, previous)) {
             level.sendBlockUpdated(be.getBlockPos(), be.getBlockState(), be.getBlockState(), Block.UPDATE_CLIENTS);
         }
