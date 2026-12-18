@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -32,6 +33,9 @@ public final class BntSuspensionPlacement {
     private static final double KEEP_RANGE = 2.5;
     private static final double SIDE_VIEW = 0.25;
     private static final double UNBACKED = 10.0;
+    private static final double TIE = 1.0E-6;
+    private static final double SAME_HINGE = 1.0E-6;
+    private static final double FLAT = 1.0E-3;
     private static final int[] SIDES = {1, -1};
     private static BlockPos selected;
     private static int side;
@@ -157,8 +161,11 @@ public final class BntSuspensionPlacement {
         side = 0;
         facing = 0;
         up = Direction.UP;
+        boolean shared = false;
         if (chosen) {
             double best = Double.MAX_VALUE;
+            double bestLean = 0.0;
+            Vec3 bestHinge = null;
             double closest = Double.MAX_VALUE;
             Direction closestUp = null;
             int closestSide = 0;
@@ -166,11 +173,23 @@ public final class BntSuspensionPlacement {
                 for (int candidateSide : SIDES) {
                     int candidateFacing = BntSuspension.facingFor(level, selected, state, candidateSide, preferred, candidate);
                     int shown = candidateFacing != 0 ? candidateFacing : preferred != 0 ? preferred : 1;
-                    double miss = miss(eye, look, BntSuspension.hinge(level, selected, axis, candidate, candidateSide, shown));
+                    Vec3 hinge = BntSuspension.hinge(level, selected, axis, candidate, candidateSide, shown);
+                    double miss = miss(eye, look, hinge);
                     double score = candidateFacing == 0 ? Double.MAX_VALUE
                         : BntSuspension.backed(level, selected, axis, candidate, candidateSide, candidateFacing) ? miss : miss + UNBACKED;
-                    if (score < best) {
+                    double lean = lean(eye, look, hinge, candidate);
+                    boolean tie = candidateFacing != 0 && bestHinge != null && Math.abs(score - best) < TIE
+                        && hinge.distanceToSqr(bestHinge) < SAME_HINGE;
+                    if (tie) {
+                        shared = true;
+                    }
+                    if (tie ? lean > bestLean : score < best) {
+                        if (!tie) {
+                            shared = false;
+                        }
                         best = score;
+                        bestLean = lean;
+                        bestHinge = hinge;
                         up = candidate;
                         side = candidateSide;
                         facing = candidateFacing;
@@ -200,6 +219,13 @@ public final class BntSuspensionPlacement {
         if (!chosen && level instanceof ClientLevel clientLevel) {
             BntToolVisuals.cog("bnt_suspension_target", clientLevel, selected,
                 toward == 0 ? BntToolVisuals.HOVER : bogieFacing != 0 ? BntToolVisuals.GOOD : BntToolVisuals.WARNING, BntToolVisuals.THIN);
+        }
+        if (shared && facing != 0 && level instanceof ClientLevel clientLevel) {
+            AABB box = BntToolVisuals.shapeBox(clientLevel, selected);
+            double halfDepth = (box.max(axis) - box.min(axis)) * 0.5;
+            Vec3 pressed = BntToolVisuals.drawnCentre(clientLevel, selected)
+                .subtract(BntSuspension.vector(up).scale(BntToolVisuals.markerReach(state.getBlock())));
+            BntToolVisuals.box("bnt_suspension_press", BntToolVisuals.marker(pressed, axis, halfDepth), BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
         }
     }
 
@@ -280,6 +306,14 @@ public final class BntSuspensionPlacement {
         BlockHitResult hit = state.getShape(level, selected).clip(eye, eye.add(look.scale(range)), selected);
         double offset = (hit != null ? hit.getLocation() : nearest).subtract(Vec3.atCenterOf(selected)).dot(along);
         return offset > 0.0 ? 1 : offset < 0.0 ? -1 : far;
+    }
+
+    private static double lean(Vec3 eye, Vec3 look, Vec3 hinge, Direction up) {
+        Vec3 aimed = eye.add(look.scale(hinge.subtract(eye).dot(look)));
+        Vec3 press = BntSuspension.vector(up).scale(-1.0);
+        Vec3 onScreen = press.subtract(look.scale(press.dot(look)));
+        double length = onScreen.length();
+        return length < FLAT ? 0.0 : aimed.subtract(hinge).dot(onScreen) / length;
     }
 
     private static double miss(Vec3 eye, Vec3 look, Vec3 point) {

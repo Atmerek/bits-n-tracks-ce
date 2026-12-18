@@ -24,7 +24,7 @@
 - A vehicle's weight costs the same stress at the same speed whatever size its cogwheels are, so bigger cogwheels no longer make a vehicle cheaper to run.
 - Powered bare cogwheels share the vehicle's weight in stress and pull with spare capacity like tracks do, and they turn as weakly as they drive.
 - Unpowered bare cogwheels roll more freely than tracks, so a single powered bare cogwheel can move a vehicle on good ground.
-- After picking a cogwheel with a Suspension Piece, the arm goes to the hinge spot you look closest to, so it can be placed from any viewing angle. On cogwheels with an upright axle, aiming at the upper or lower half of the cogwheel picks the end the arm hangs from.
+- After picking a cogwheel with a Suspension Piece, the arm goes to the hinge spot you look closest to, so it can be placed from any viewing angle. On cogwheels with an upright axle, aiming at the upper or lower half of the cogwheel picks the end the arm hangs from. Where two arm directions share a hinge spot, the side the wheel will press toward is marked, and moving the crosshair from the hinge toward a side picks it.
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 - Tracks and cogwheels draw faster, most of all when Flywheel is off.
