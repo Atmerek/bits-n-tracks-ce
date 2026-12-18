@@ -30,6 +30,7 @@ public final class BntTransmission {
     private static final int VERIFY_TICKS = 10;
     private static final long REPAIR_COOLDOWN = 10L;
     private static final int REACH_LIMIT = 256;
+    public static final int HELD_SHIFT = 6;
     private static final Direction[] NO_FACES = {};
     private static final Direction[] X_FACES = {Direction.EAST, Direction.WEST};
     private static final Direction[] Y_FACES = {Direction.UP, Direction.DOWN};
@@ -114,7 +115,7 @@ public final class BntTransmission {
         }
         BlockPos diff = neighbour.subtract(cogwheel.getBlockPos());
         Direction face = Direction.fromDelta(diff.getX(), diff.getY(), diff.getZ());
-        return face != null && (inputs & 1 << face.ordinal()) != 0;
+        return face != null && ((inputs | inputs >> HELD_SHIFT) & 1 << face.ordinal()) != 0;
     }
 
     private static boolean connected(KineticBlockEntity a, KineticBlockEntity b) {
@@ -162,9 +163,19 @@ public final class BntTransmission {
     }
 
     private static boolean classified(Level level, Set<BlockPos> group) {
+        boolean idle = idle(level, group);
         for (BlockPos pos : group) {
             if (!(level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity member)) {
                 continue;
+            }
+            if (idle) {
+                if (member.transmissionInputs() != held(group, member)) {
+                    return false;
+                }
+                continue;
+            }
+            if (member.transmissionInputs() >> HELD_SHIFT != 0) {
+                return false;
             }
             for (Direction face : axleFaces(member)) {
                 BlockPos next = pos.relative(face);
@@ -176,6 +187,25 @@ public final class BntTransmission {
             }
         }
         return true;
+    }
+
+    private static boolean idle(Level level, Set<BlockPos> group) {
+        for (BlockPos pos : group) {
+            if (level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity member && inputs(level, group, member) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static int held(Set<BlockPos> group, BntFlangedCogwheelBlockEntity member) {
+        int held = 0;
+        for (Direction face : axleFaces(member)) {
+            if (!group.contains(member.getBlockPos().relative(face))) {
+                held |= 1 << face.ordinal() + HELD_SHIFT;
+            }
+        }
+        return held;
     }
 
     private static int inputs(Level level, Set<BlockPos> group, BntFlangedCogwheelBlockEntity member) {
@@ -251,10 +281,11 @@ public final class BntTransmission {
         try {
             reattach(level, outside);
             int[] classes = new int[members.size()];
+            boolean idle = signal != 0 && idle(level, group);
             for (int i = 0; i < members.size(); i++) {
-                classes[i] = signal != 0 && members.get(i) instanceof BntFlangedCogwheelBlockEntity member
-                    ? inputs(level, group, member)
-                    : 0;
+                if (signal != 0 && members.get(i) instanceof BntFlangedCogwheelBlockEntity member) {
+                    classes[i] = idle ? held(group, member) : inputs(level, group, member);
+                }
             }
             for (int i = 0; i < members.size(); i++) {
                 if (members.get(i) instanceof BntFlangedCogwheelBlockEntity member) {

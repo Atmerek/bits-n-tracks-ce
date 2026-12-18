@@ -537,9 +537,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         BntCogwheelTransform.apply(this, transform);
         int inputs = 0;
         for (Direction face : Direction.values()) {
-            if ((this.transmissionInputs & 1 << face.ordinal()) != 0) {
-                inputs |= 1 << transform.rotateFacing(transform.mirrorFacing(face)).ordinal();
-            }
+            int both = 1 | 1 << BntTransmission.HELD_SHIFT;
+            int turned = transform.rotateFacing(transform.mirrorFacing(face)).ordinal();
+            inputs |= (this.transmissionInputs >> face.ordinal() & both) << turned;
         }
         this.transmissionInputs = inputs;
     }
