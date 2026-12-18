@@ -280,8 +280,10 @@ public final class BntPhysicsEvents {
                         physicsSystem.getPipeline().wakeUp(subLevel);
                     }
                 }
+                Vector3d halfFall = frame == null ? new Vector3d()
+                    : frame.logicalPose().transformNormalInverse(new Vector3d(DimensionPhysicsData.getGravity(level)).mul(0.5 * timeStep));
                 solveTraction(level, massData, contacts, timeStep, step, articulation, kick,
-                    settled(assembly) && !driven(assembly, wheelsByBody));
+                    settled(assembly) && !driven(assembly, wheelsByBody), halfFall);
                 reportWalls(level, contacts, massData == null ? 0.0 : massData.getMass());
                 for (BntPhysicsEvents.WheelContact contact : contacts) {
                     applyContactForces(contact);
@@ -1564,7 +1566,7 @@ public final class BntPhysicsEvents {
 
     private static void solveTraction(
         Level level, @Nullable MassData massData, List<BntPhysicsEvents.WheelContact> contacts, double timeStep, long step,
-        @Nullable BntArticulation articulation, Kick kick, boolean settled
+        @Nullable BntArticulation articulation, Kick kick, boolean settled, Vector3dc halfFall
     ) {
         if (massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
             return;
@@ -1613,9 +1615,10 @@ public final class BntPhysicsEvents {
             contact.load = contact.wall ? Math.max(0.0, contact.push) : tread[2] * share;
             contact.lever = new Vector3d(contact.forcePoint).sub(centerOfMass);
             double targetSpeed = contact.isDriven ? contact.surfaceSpeed : 0.0;
-            double longitudinalSpeed = contact.localVelocity.dot(contact.normalD);
+            double halfAlong = halfFall.dot(contact.normalD);
+            double longitudinalSpeed = contact.localVelocity.dot(contact.normalD) - halfAlong;
             contact.targetSpeed = targetSpeed;
-            contact.goalLongitudinal = longitudinalSpeed + response * (targetSpeed - longitudinalSpeed);
+            contact.goalLongitudinal = longitudinalSpeed + response * (targetSpeed - longitudinalSpeed) + halfAlong;
             contact.pressure = tread[3];
             double spread = contact.ground.soft() ? BntGround.spread(contact.pressure) : 1.0;
             contact.friction = trackGrip * contact.touchingFriction * spread;
@@ -1653,9 +1656,10 @@ public final class BntPhysicsEvents {
             for (BntPhysicsEvents.WheelContact contact : contacts) {
                 if (contact.hasTraction && contact.isDriven) {
                     double turning = contact.lever.z() * contact.normalD.x() - contact.lever.x() * contact.normalD.z();
-                    double longitudinalSpeed = contact.localVelocity.dot(contact.normalD);
+                    double halfAlong = halfFall.dot(contact.normalD);
+                    double longitudinalSpeed = contact.localVelocity.dot(contact.normalD) - halfAlong;
                     contact.targetSpeed += correction * turning;
-                    contact.goalLongitudinal = longitudinalSpeed + response * (contact.targetSpeed - longitudinalSpeed);
+                    contact.goalLongitudinal = longitudinalSpeed + response * (contact.targetSpeed - longitudinalSpeed) + halfAlong;
                 }
             }
         }
@@ -1668,11 +1672,12 @@ public final class BntPhysicsEvents {
             if (contact.hasTraction) {
                 contact.straighten = straighten;
                 contact.yawRate = commandedYawRate;
-                double lateralSpeed = contact.localVelocity.dot(contact.sideD);
+                double halfAcross = halfFall.dot(contact.sideD);
+                double lateralSpeed = contact.localVelocity.dot(contact.sideD) - halfAcross;
                 double scrubSpeed = commandedYawRate
                     * pivotScrub
                     * (contact.lever.z() * contact.sideD.x() - contact.lever.x() * contact.sideD.z());
-                contact.goalLateral = lateralSpeed - response * (lateralSpeed - scrubSpeed);
+                contact.goalLateral = lateralSpeed - response * (lateralSpeed - scrubSpeed) + halfAcross;
 
                 double[] tread = treads.get(contact.tread);
                 double weight = tread[0] > 1.0E-9 ? Math.max(0.0, contact.push) : 1.0;
