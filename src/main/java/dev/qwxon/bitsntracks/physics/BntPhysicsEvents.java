@@ -1155,7 +1155,9 @@ public final class BntPhysicsEvents {
             contact.normalD = groundAxis(getTravelDirection(belt.axis), belt.normal);
             contact.sideD = new Vector3d(belt.normal).cross(contact.normalD).normalize();
             contact.touchingFriction = BntGround.grip(belt.ground, null, false);
-            contact.brakeStrength = 1.0;
+            contact.brakeStrength = Math.abs(belt.normal.dot(groundUp)) < FLOOR_FACING
+                ? BntBrakes.bare(((KineticBlockEntity)carrier).getLevel(), belt.tread)
+                : 1.0;
             contact.width = 1.0;
         } else if (belt.wall && belt.outward != null) {
             contact.normalD = groundAxis(new Vector3d(belt.outward).cross(side), belt.normal);
