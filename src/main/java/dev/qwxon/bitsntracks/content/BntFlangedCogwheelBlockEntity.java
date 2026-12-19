@@ -115,6 +115,8 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private boolean awaitingSupport;
     private boolean awaitingTrack;
     private int brakeSignal;
+    private volatile int programBrake;
+    private Object programOwner;
     private float rollRpm;
     private int transmissionSignal;
     private int transmissionInputs;
@@ -219,8 +221,20 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         return this.brakeSignal;
     }
 
+    public synchronized void programBrake(Object owner, int signal) {
+        this.programBrake = Mth.clamp(signal, 0, BntBrakes.MAX);
+        this.programOwner = this.programBrake == 0 ? null : owner;
+    }
+
+    public synchronized void releaseProgram(Object owner) {
+        if (this.programOwner == owner) {
+            this.programOwner = null;
+            this.programBrake = 0;
+        }
+    }
+
     private void sampleBrake(Level level) {
-        int signal = BntBrakes.read(level, this.getBlockPos());
+        int signal = Math.max(BntBrakes.read(level, this.getBlockPos()), this.programBrake);
         if (signal != this.brakeSignal) {
             this.brakeSignal = signal;
             this.sendData();

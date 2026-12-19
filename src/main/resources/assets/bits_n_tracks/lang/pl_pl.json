@@ -108,6 +108,7 @@
     "bits_n_tracks.suspension_controller.roll": "Przechył",
     "bits_n_tracks.suspension_controller.hold_tip": "Przytrzymaj i przeciągnij, aby ustawić: %s",
     "bits_n_tracks.suspension_controller.redstone_tip": "%s: sterowane sygnałem redstone",
+    "bits_n_tracks.suspension_controller.computer_tip": "%s: sterowane przez komputer",
     "tooltip.bits_n_tracks.tuning.setting": "Ustawienie: %s",
     "tooltip.bits_n_tracks.tuning.scope": "Strojenie: %s",
     "chat.bits_n_tracks.tuning.selected": "%s · %s",

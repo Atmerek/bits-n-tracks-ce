@@ -5,6 +5,7 @@ import com.simibubi.create.foundation.item.KineticStats;
 import com.simibubi.create.foundation.item.TooltipModifier;
 import com.simibubi.create.foundation.item.ItemDescription.Modifier;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
+import dev.qwxon.bitsntracks.compat.computercraft.BntPeripherals;
 import dev.qwxon.bitsntracks.content.BntCogwheelTooltip;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
@@ -27,6 +28,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig.Type;
 import org.slf4j.Logger;
@@ -59,6 +61,9 @@ public class BitsNTracks {
         modEventBus.addListener(BntNetwork::register);
         modEventBus.addListener(BntGround::register);
         modEventBus.addListener(BitsNTracksBlocks::addAliases);
+        if (ModList.get().isLoaded("computercraft")) {
+            modEventBus.addListener(BntPeripherals::register);
+        }
         REGISTRATE.registerEventListeners(modEventBus);
         BntPhysicsEvents.register();
     }

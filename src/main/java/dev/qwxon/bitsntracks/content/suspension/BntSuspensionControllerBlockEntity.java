@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.compat.BntDriveBySable;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
+import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import dev.qwxon.bitsntracks.interaction.BntControllerSliderPayload;
 import dev.simulated_team.simulated.content.blocks.behaviour.HoldTipBehaviour;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
@@ -61,6 +62,11 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     private static final double BELT_HOLD_STEP = 1.0 / 5.0;
     private static final double BELT_RELEASE_STEP = 1.0 / 40.0;
 
+    private static final float[] NO_PROGRAM = {Float.NaN, Float.NaN, Float.NaN};
+
+    private volatile float[] program = NO_PROGRAM;
+    private float[] syncedProgram = NO_PROGRAM;
+    private Object programOwner;
     private final int[] signals = new int[Channel.COUNT];
     private final boolean[] wired = new boolean[Channel.COUNT];
     private final int[] settings = new int[] {DEFAULT_HEIGHT, NEUTRAL_SETTING, NEUTRAL_SETTING};
@@ -153,7 +159,33 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         return this.settings[channel.ordinal()];
     }
 
+    public boolean programmed(Channel channel) {
+        return !Float.isNaN(this.program[channel.ordinal()]);
+    }
+
+    public boolean taken(Channel channel) {
+        return this.programmed(channel) || this.wired(channel);
+    }
+
+    public synchronized void program(Object owner, Channel channel, double value) {
+        float[] next = this.program.clone();
+        next[channel.ordinal()] = (float)Mth.clamp(value, -1.0, 1.0);
+        this.programOwner = owner;
+        this.program = next;
+    }
+
+    public synchronized void releaseProgram(Object owner) {
+        if (this.programOwner == owner) {
+            this.programOwner = null;
+            this.program = NO_PROGRAM;
+        }
+    }
+
     public float value(Channel channel) {
+        float programmed = this.program[channel.ordinal()];
+        if (!Float.isNaN(programmed)) {
+            return programmed;
+        }
         if (this.wired(channel)) {
             return value(this.signal(channel));
         }
@@ -199,6 +231,9 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         if (slot == null) {
             return null;
         }
+        if (this.programmed(slot)) {
+            return Component.translatable("bits_n_tracks.suspension_controller.computer_tip", slot.label());
+        }
         if (this.wired(slot)) {
             return Component.translatable("bits_n_tracks.suspension_controller.redstone_tip", slot.label());
         }
@@ -208,7 +243,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     public void setSetting(Channel channel, int setting) {
         int clamped = Math.clamp(setting, 0, MAX_SETTING);
         int i = channel.ordinal();
-        if (this.level == null || this.wired[i] || this.settings[i] == clamped) {
+        if (this.level == null || this.taken(channel) || this.settings[i] == clamped) {
             return;
         }
         this.settings[i] = clamped;
@@ -487,7 +522,9 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         this.moving = moved;
         this.chargeStress(moved || this.groundLoaded());
         this.report();
-        boolean changed = false;
+        float[] programmed = this.program;
+        boolean changed = programmed != this.syncedProgram;
+        this.syncedProgram = programmed;
         Direction facing = this.getBlockState().getValue(BntSuspensionControllerBlock.FACING);
         for (Channel channel : Channel.values()) {
             int i = channel.ordinal();
@@ -495,7 +532,9 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             BlockPos neighbour = this.worldPosition.relative(side);
             int signal = this.level.getSignal(neighbour, side);
             int cable = BntDriveBySable.cableOnFace(this.level, this.worldPosition, side);
-            boolean connected = cable >= 0 || signal > 0 || this.level.getBlockState(neighbour).isSignalSource();
+            BlockState source = this.level.getBlockState(neighbour);
+            boolean connected = cable >= 0 || signal > 0
+                || source.isSignalSource() && (this.wired[i] || !source.is(BitsNTracksBlocks.SILENT_SIGNAL_SOURCES));
             signal = Math.min(15, Math.max(signal, cable));
             if (signal != this.signals[i] || connected != this.wired[i]) {
                 this.signals[i] = signal;
@@ -516,19 +555,27 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         tag.putDouble("LiftPitch", this.actuators[Channel.PITCH.ordinal()]);
         tag.putDouble("LiftRoll", this.actuators[Channel.ROLL.ordinal()]);
         tag.putDouble("LiftEngaged", this.engaged);
+        tag.putIntArray("Signals", this.signals.clone());
+        byte wiredBits = 0;
+        for (int i = 0; i < Channel.COUNT; i++) {
+            if (this.wired[i]) {
+                wiredBits |= (byte)(1 << i);
+            }
+        }
+        tag.putByte("Wired", wiredBits);
         if (clientPacket) {
             tag.putDouble("CentreX", this.centreX);
             tag.putDouble("CentreZ", this.centreZ);
             tag.putDouble("HalfLength", this.halfLength);
             tag.putDouble("HalfWidth", this.halfWidth);
-            tag.putIntArray("Signals", this.signals.clone());
-            byte wiredBits = 0;
-            for (int i = 0; i < Channel.COUNT; i++) {
-                if (this.wired[i]) {
-                    wiredBits |= (byte)(1 << i);
+            float[] programmed = this.program;
+            if (programmed != NO_PROGRAM) {
+                int[] bits = new int[Channel.COUNT];
+                for (int i = 0; i < Channel.COUNT; i++) {
+                    bits[i] = Float.floatToIntBits(programmed[i]);
                 }
+                tag.putIntArray("Program", bits);
             }
-            tag.putByte("Wired", wiredBits);
         }
     }
 
@@ -563,7 +610,18 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             this.halfLength = Math.max(MIN_HALF_SPAN, tag.getDouble("HalfLength"));
             this.halfWidth = Math.max(MIN_HALF_SPAN, tag.getDouble("HalfWidth"));
         }
-        if (clientPacket && tag.contains("Signals")) {
+        if (clientPacket) {
+            int[] bits = tag.getIntArray("Program");
+            float[] received = NO_PROGRAM;
+            if (bits.length == Channel.COUNT) {
+                received = new float[Channel.COUNT];
+                for (int i = 0; i < Channel.COUNT; i++) {
+                    received[i] = Float.intBitsToFloat(bits[i]);
+                }
+            }
+            this.program = received;
+        }
+        if (tag.contains("Signals")) {
             int[] received = tag.getIntArray("Signals");
             byte wiredBits = tag.getByte("Wired");
             for (int i = 0; i < Channel.COUNT && i < received.length; i++) {

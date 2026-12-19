@@ -75,7 +75,7 @@ public class BntControllerSliderHandler extends BlockHoldInteraction {
         BlockPos pos = this.getInteractionPos();
         if (pos == null
             || !(level.getBlockEntity(pos) instanceof BntSuspensionControllerBlockEntity be)
-            || be.wired(this.channel)
+            || be.taken(this.channel)
             || !BlockHoldInteraction.inInteractionRange(player, pos.getCenter(), 0.0)) {
             return true;
         }

@@ -10,6 +10,7 @@
 - A Ponder scene for dyeing cogwheels.
 - Suspension Controller: raises, lowers and tilts a vehicle on its Suspension Pieces while driving. Set Ride Height, Pitch and Roll with its three sliders or with redstone, and give it rotation to move.
 - A Ponder scene and an advancement for the Suspension Controller.
+- CC: Tweaked support: computers can set the Suspension Controller, brake tracks, tune Suspension Pieces and read a cogwheel's speed, stress, ground contact and suspension travel.
 - Suspension arms on bare cogwheels and tires can mount upward or sideways as well as downward, so wheels can press against ceilings and walls. Cogwheels with an upright axle take arms on their sides.
 - The Cog Alignment Lever's Offset mode on a wheel mount has a Moves row that moves the arm and spring together with the wheel instead of stretching them from the housing.
 

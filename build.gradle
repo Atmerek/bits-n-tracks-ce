@@ -61,6 +61,12 @@ repositories {
         }
         filter { includeGroup 'maven.modrinth' }
     }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'SquidDev'; url = 'https://maven.squiddev.cc' }
+        }
+        filter { includeGroup 'cc.tweaked' }
+    }
 }
 
 configurations {
@@ -123,6 +129,8 @@ def unpackCompileJarInJar = tasks.register('unpackCompileJarInJar', Sync) {
 dependencies {
     compileOnly fileTree(dir: compileJarInJarDir, include: '*.jar').builtBy(unpackCompileJarInJar)
     compileOnly "maven.modrinth:drive-by-sable:${drive_by_sable_version}"
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${cc_tweaked_version}"
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_tweaked_version}"
 }
 
 tasks.named('jar', Jar) {
@@ -183,6 +191,7 @@ dependencies {
     testMods "maven.modrinth:create-aeronautics:${aeronautics_version}"
     testMods "maven.modrinth:spark:1.10.124-neoforge"
     testMods "maven.modrinth:drive-by-sable:${drive_by_sable_version}"
+    testMods("cc.tweaked:cc-tweaked-${minecraft_version}-forge:${cc_tweaked_version}") { transitive = false }
 }
 
 def installTestMods = tasks.register('installTestMods', Sync) {

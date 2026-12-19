@@ -27,9 +27,11 @@ Create Aeronautics assembles the vehicles and gives the spring for the Suspensio
 ### Optional
 
 [![Supports Drive By Sable 2.1.0 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/drive-by-sable.svg)](https://modrinth.com/mod/drive-by-sable)
+[![Supports CC: Tweaked 1.113 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/cc-tweaked.svg)](https://modrinth.com/mod/cc-tweaked)
 [![Supports Colorwheel](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/colorwheel.svg)](https://modrinth.com/mod/colorwheel)
 
 Drive By Sable's cables can brake a track, and Colorwheel keeps Flywheel rendering on with Iris shaders.
+CC: Tweaked computers can read flanged cogwheels, brake tracks, tune suspension and set the Suspension Controller; the [function list](https://github.com/Atmerek/bits-n-tracks-ce/blob/main/docs/computercraft.md) has the details.
 
 ## What's inside
 
@@ -178,6 +180,7 @@ Then hold right-click on a slider and drag it to set the Ride Height, Pitch or R
 * **Rotation**: the suspension moves only while the controller turns, and moves faster the faster it turns. Without rotation it holds its position.
 * **Stress**: it uses stress only while it adjusts or carries the vehicle.
 * **Redstone**: a signal takes over a slider, for Ride Height from behind the controller, for Pitch from the driver's right and for Roll from the left. Signal 8 is neutral, while 0 and 15 move the slider to its ends.
+* **Computers**: a [CC: Tweaked](https://github.com/Atmerek/bits-n-tracks-ce/blob/main/docs/computercraft.md) program can set all three, ahead of redstone and the sliders.
 
 Only cogwheels with a Suspension Piece follow the controller, so wheel mounts and bare cogwheels keep their own ride.
 

@@ -14,6 +14,8 @@ import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.HiddenCogwheelBlock;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlock;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -22,6 +24,7 @@ import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.RegisterEvent;
 
 public class BitsNTracksBlocks {
+    public static final TagKey<Block> SILENT_SIGNAL_SOURCES = TagKey.create(Registries.BLOCK, BitsNTracks.asResource("silent_signal_sources"));
     public static final BlockEntry<HiddenCogwheelBlock> TINY_HIDDEN_FLANGED_COGWHEEL = hidden("tiny_hidden_flanged_cogwheel", CogwheelSize.TINY);
     public static final BlockEntry<BntFlangedCogwheelBlock> TINY_FLANGED_COGWHEEL =
         flanged("tiny_flanged_cogwheel", CogwheelSize.TINY, CogwheelMaterial.WOODEN);

@@ -108,6 +108,7 @@
     "bits_n_tracks.suspension_controller.roll": "Roll",
     "bits_n_tracks.suspension_controller.hold_tip": "Hold and drag to adjust %s",
     "bits_n_tracks.suspension_controller.redstone_tip": "%s is controlled by redstone",
+    "bits_n_tracks.suspension_controller.computer_tip": "%s is controlled by a computer",
     "tooltip.bits_n_tracks.tuning.setting": "Setting: %s",
     "tooltip.bits_n_tracks.tuning.scope": "Tuning: %s",
     "chat.bits_n_tracks.tuning.selected": "%s · %s",

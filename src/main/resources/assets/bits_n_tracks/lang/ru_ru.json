@@ -108,6 +108,7 @@
     "bits_n_tracks.suspension_controller.roll": "Крен",
     "bits_n_tracks.suspension_controller.hold_tip": "Зажмите и тяните, чтобы настроить: %s",
     "bits_n_tracks.suspension_controller.redstone_tip": "%s: управляется сигналом редстоуна",
+    "bits_n_tracks.suspension_controller.computer_tip": "%s: управляется компьютером",
     "tooltip.bits_n_tracks.tuning.setting": "Параметр: %s",
     "tooltip.bits_n_tracks.tuning.scope": "Настройка: %s",
     "chat.bits_n_tracks.tuning.selected": "%s · %s",

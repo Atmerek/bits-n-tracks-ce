@@ -61,7 +61,21 @@ public final class BntTuningHandler {
             BntToolSounds.refuse(player);
             return;
         }
-        Set<BlockPos> positions = payload.wholeTrack() ? BntBeltTension.chainPositions(level, pos) : new LinkedHashSet<>(Set.of(pos));
+        Set<BlockPos> tuned = tune(level, pos, setting, value, payload.wholeTrack());
+        BntToolSounds.adjust(level, pos, (float)(value - BntTuning.MIN) / (BntTuning.MAX - BntTuning.MIN));
+        if (!tuned.isEmpty()) {
+            BitsNTracksAdvancements.TUNING.award(player);
+        }
+
+        if (payload.wholeTrack()) {
+            int wheels = BntCogwheelPairing.countWheels(level, tuned);
+            BntToolMessages.send(player, Component.translatable(
+                wheels == 1 ? "bits_n_tracks.tool_panel.message.tuned.single" : "bits_n_tracks.tool_panel.message.tuned", wheels));
+        }
+    }
+
+    public static Set<BlockPos> tune(Level level, BlockPos pos, BntTuning setting, int value, boolean wholeTrack) {
+        Set<BlockPos> positions = wholeTrack ? BntBeltTension.chainPositions(level, pos) : new LinkedHashSet<>(Set.of(pos));
         for (BlockPos nodePos : Set.copyOf(positions)) {
             BlockPos partnerPos = BntCogwheelPairing.partnerPos(level, nodePos);
             if (partnerPos != null) {
@@ -88,15 +102,6 @@ public final class BntTuningHandler {
             BntChainEngagement.refresh(level, pos, engagementBefore);
             BntBeltRefit.refit(level, pos);
         }
-        BntToolSounds.adjust(level, pos, (float)(value - BntTuning.MIN) / (BntTuning.MAX - BntTuning.MIN));
-        if (!tuned.isEmpty()) {
-            BitsNTracksAdvancements.TUNING.award(player);
-        }
-
-        if (payload.wholeTrack()) {
-            int wheels = BntCogwheelPairing.countWheels(level, tuned);
-            BntToolMessages.send(player, Component.translatable(
-                wheels == 1 ? "bits_n_tracks.tool_panel.message.tuned.single" : "bits_n_tracks.tool_panel.message.tuned", wheels));
-        }
+        return tuned;
     }
 }

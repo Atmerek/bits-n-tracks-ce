@@ -67,7 +67,7 @@ public class BntSuspensionControllerBlock extends KineticBlock implements IBE<Bn
             return InteractionResult.PASS;
         }
         Channel channel = be.slotAt(hitResult.getLocation().subtract(pos.getX(), pos.getY(), pos.getZ()));
-        if (channel == null || be.wired(channel)) {
+        if (channel == null || be.taken(channel)) {
             return InteractionResult.PASS;
         }
         if (level.isClientSide && player.isLocalPlayer()) {

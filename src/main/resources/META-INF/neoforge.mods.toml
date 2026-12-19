@@ -68,6 +68,13 @@ changesUrl="${changes_url}"
     side="BOTH"
 
 [[dependencies.${mod_id}]]
+    modId="computercraft"
+    type="optional"
+    versionRange="[1.113.0,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
     modId="suspension_wrench"
     type="incompatible"
     reason="Suspension Wrench changes the same wheel mounts that Bits 'n' Tracks tunes."
