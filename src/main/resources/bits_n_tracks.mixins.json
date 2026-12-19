@@ -28,6 +28,7 @@
         "SubLevelEntityCollisionMixin",
         "BntEntityCollideMixin",
         "RapierPhysicsPipelineMixin",
+        "BeltBlockCallbackMixin",
         "SubLevelAssemblyHelperMixin",
         "WrenchCogwheelChainPacketMixin",
         "BlockHelperMixin",

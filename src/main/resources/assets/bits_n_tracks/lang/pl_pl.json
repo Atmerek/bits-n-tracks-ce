@@ -311,6 +311,7 @@
     "bits_n_tracks.configuration.tractionResponse": "Reakcja przyczepności",
     "bits_n_tracks.configuration.trackDrivePower": "Siła napędu na jednostkę wolnej mocy",
     "bits_n_tracks.configuration.maxTurnRate": "Maksymalna prędkość skrętu",
+    "bits_n_tracks.configuration.createBeltClimbing": "Wspinanie się taśmociągów z Create",
     "bits_n_tracks.configuration.waterSpeed": "Prędkość w wodzie",
     "bits_n_tracks.configuration.waterGrip": "Przyczepność w wodzie",
     "bits_n_tracks.configuration.bareDriveGrip": "Przyczepność napędu gołych kół zębatych",

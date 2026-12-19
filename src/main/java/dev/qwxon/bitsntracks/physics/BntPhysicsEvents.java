@@ -151,6 +151,7 @@ public final class BntPhysicsEvents {
 
     public static void onPhysicsTick(SubLevelPhysicsSystem physicsSystem, double timeStep) {
         ServerLevel level = physicsSystem.getLevel();
+        BntBeltRoller.lift(physicsSystem, level, timeStep);
         long step = ++STEPS.computeIfAbsent(level, ignored -> new long[1])[0];
         Map<BlockPos, double[]> treadLoads = TREAD_LOADS.get(level);
         if (step % TREAD_SWEEP == 0L && treadLoads != null) {

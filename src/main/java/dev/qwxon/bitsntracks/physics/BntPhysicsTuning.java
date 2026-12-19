@@ -32,6 +32,7 @@ public final class BntPhysicsTuning {
     private static final DoubleValue TRACTION_RESPONSE;
     private static final DoubleValue DRIVE_POWER;
     private static final DoubleValue MAX_TURN_RATE;
+    private static final BooleanValue CREATE_BELT_CLIMBING;
     private static final DoubleValue BARE_DRIVE_GRIP;
     private static final DoubleValue WATER_SPEED;
     private static final DoubleValue WATER_GRIP;
@@ -115,6 +116,9 @@ public final class BntPhysicsTuning {
         MAX_TURN_RATE = builder
             .comment("Fastest a vehicle turns by running its tracks or bare cogwheels at different speeds, in degrees per second, however different their speeds are; faster tracks slip instead. While moving, the turn is also held to what the tracks' sideways grip can carry, so a fast vehicle runs wide instead of spinning out.")
             .defineInRange("maxTurnRate", 120.0, 1.0, 3600.0);
+        CREATE_BELT_CLIMBING = builder
+            .comment("Let vehicles driving on Create's own belts climb edges up to a slab high. Off, those belts behave as they do without this mod and stop at any edge.")
+            .define("createBeltClimbing", true);
         builder.pop();
 
         builder.comment("Grip of the track on the ground. Only the track grips: cogwheels shape it and carry the suspension, and a cogwheel without a track rolls freely.").push("friction");
@@ -218,6 +222,10 @@ public final class BntPhysicsTuning {
 
     public static boolean takesOverWheelMounts() {
         return SPEC.isLoaded() && TAKE_OVER_WHEEL_MOUNTS.get();
+    }
+
+    public static boolean isCreateBeltClimbingEnabled() {
+        return CREATE_BELT_CLIMBING.get();
     }
 
     public static boolean isBeltCollisionEnabled() {

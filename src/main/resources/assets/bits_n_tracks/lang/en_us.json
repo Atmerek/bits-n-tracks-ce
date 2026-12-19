@@ -311,6 +311,7 @@
     "bits_n_tracks.configuration.tractionResponse": "Traction Response",
     "bits_n_tracks.configuration.trackDrivePower": "Pull per Spare Stress",
     "bits_n_tracks.configuration.maxTurnRate": "Max Turn Rate",
+    "bits_n_tracks.configuration.createBeltClimbing": "Create Belt Climbing",
     "bits_n_tracks.configuration.waterSpeed": "Water Speed",
     "bits_n_tracks.configuration.waterGrip": "Water Grip",
     "bits_n_tracks.configuration.bareDriveGrip": "Bare Cogwheel Drive Grip",
