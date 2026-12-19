@@ -16,14 +16,14 @@ import net.neoforged.api.distmarker.OnlyIn;
 public final class BntSuspensionMeshes implements ResourceManagerReloadListener {
     public static final BntSuspensionMeshes INSTANCE = new BntSuspensionMeshes();
     static final int STRIDE = 24;
-    private static final String[] FILES = {"suspension_arm", "bogie", "wide_bogie"};
+    private static final String[] FILES = {"suspension_arm", "bogie", "wide_bogie", "large_bogie", "wide_large_bogie"};
     private static final String[] BOGIE_PARTS = {
         "frame", "drop", "lead_swing", "trail_swing", "lead_lean", "trail_lean", "lead_reach", "trail_reach", "lead_hub", "trail_hub"
     };
-    private static final String[][] PARTS = {{"hub", "rod", "pivot"}, BOGIE_PARTS, BOGIE_PARTS};
+    private static final String[][] PARTS = {{"hub", "rod", "pivot"}, BOGIE_PARTS, BOGIE_PARTS, BOGIE_PARTS, BOGIE_PARTS};
     private static final Mesh EMPTY = new Mesh(new float[0], new int[0][]);
 
-    private static volatile Mesh[] meshes = {EMPTY, EMPTY, EMPTY};
+    private static volatile Mesh[] meshes = {EMPTY, EMPTY, EMPTY, EMPTY, EMPTY};
 
     private BntSuspensionMeshes() {
     }

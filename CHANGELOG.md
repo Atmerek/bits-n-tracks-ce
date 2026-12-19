@@ -12,6 +12,7 @@
 - A Ponder scene and an advancement for the Suspension Controller.
 - CC: Tweaked support: computers can set the Suspension Controller, brake tracks, tune Suspension Pieces and read a cogwheel's speed, stress, ground contact and suspension travel.
 - Suspension arms on bare cogwheels and tires can mount upward or sideways as well as downward, so wheels can press against ceilings and walls. Cogwheels with an upright axle take arms on their sides.
+- A larger bogie for medium, medium-large and large cogwheels, two-wide ones included. It joins two cogwheels of the same size two blocks apart.
 - The Cog Alignment Lever's Offset mode on a wheel mount has a Moves row that moves the arm and spring together with the wheel instead of stretching them from the housing.
 
 ### Changed

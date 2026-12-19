@@ -17,6 +17,8 @@ public final class BntSuspensionParts {
     public static final int ARM = 0;
     public static final int BOGIE = 1;
     public static final int WIDE_BOGIE = 2;
+    public static final int LARGE_BOGIE = 3;
+    public static final int WIDE_LARGE_BOGIE = 4;
     private static final float ARM_LENGTH = 0.70711F;
     private static final float SHAFT_START = 0.0F;
     private static final float SHAFT_END = 0.6875F;
@@ -31,7 +33,9 @@ public final class BntSuspensionParts {
     }
 
     public static ResourceLocation texture(int model) {
-        return model == ARM ? BntSuspensionPieceRenderer.TEXTURE : BntBogieRenderer.TEXTURE;
+        return model == ARM ? BntSuspensionPieceRenderer.TEXTURE
+            : model >= LARGE_BOGIE ? BntBogieRenderer.LARGE_TEXTURE
+            : BntBogieRenderer.TEXTURE;
     }
 
     public static void attached(KineticBlockEntity be, float partialTicks, Sink sink) {
@@ -110,6 +114,7 @@ public final class BntSuspensionParts {
         Vec3 pivot = BntSuspension.pivotOffset(be);
         Vec3 along = BntSuspension.along(axis);
         BntBogiePose pose = new BntBogiePose(
+            BntSuspension.bogieSpan(be.getBlockState()) > 1,
             spread + lead.dot(away), lead.y, trailing.dot(away) + trailingSpread, trailing.y, drop, pivot.dot(away), pivot.y);
         bogie(be, away, access.bnt$getSuspensionFacing(), wide, Vec3.ZERO, pose, along.scale(pivot.dot(along)), sink);
     }
@@ -117,7 +122,8 @@ public final class BntSuspensionParts {
     static void bogie(KineticBlockEntity be, Vec3 away, int facing, boolean wide, Vec3 shift, BntBogiePose bogie, Vec3 axial, Sink sink) {
         Vec3 depth = BntSuspension.along(BntSuspension.axis(be.getBlockState())).scale(wide ? facing : -facing);
         Vec3 origin = CENTRE.add(shift);
-        int model = wide ? WIDE_BOGIE : BOGIE;
+        boolean large = BntSuspension.bogieSpan(be.getBlockState()) > 1;
+        int model = wide ? large ? WIDE_LARGE_BOGIE : WIDE_BOGIE : large ? LARGE_BOGIE : BOGIE;
         BntSuspensionMeshes.Mesh mesh = BntSuspensionMeshes.mesh(model);
         for (int part = 0; part < BntSuspensionMeshes.parts(model); part++) {
             if (mesh.part(part).length == 0) {

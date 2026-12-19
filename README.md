@@ -165,8 +165,8 @@ That cogwheel then turns the other way, like a belt crossed over a pulley.
 A **Suspension Piece** gives a physics cogwheel a sprung mount.
 
 * **Arm**: right-click a physics cogwheel of any size to select it, then look beside it and right-click where the green preview fits. The arm pivots on the cogwheel's top corner, which needs a block touching it along the axle, and the lever's Pivot mode can move that hinge. If blocks on both sides could hold it, it mounts on the side you are looking toward. Uses one piece.
-* **Bogie**: select a small, intermediate or tiny physics cogwheel, then right-click the one of the same size next to it. The bogie hangs from a block right above either cogwheel, or one next to that spot along the axle, and blocks can sit on top of it. Uses two pieces.
-* **Wide bogie**: the same between two two-wide small, intermediate or tiny cogwheels, each pair turning into two separate wheels with the bogie between them. Uses two pieces.
+* **Bogie**: select a physics cogwheel, then right-click one of the same size next to it. Medium, medium-large and large cogwheels take a larger bogie and pair two blocks apart, with one block between them. The bogie hangs from a block right above its cogwheels or the gap between them, or one next to that spot along the axle, and blocks can sit on top of it. Uses two pieces.
+* **Wide bogie**: the same between two two-wide cogwheels, each pair turning into two separate wheels with the bogie between them. Uses two pieces.
 
 ![Bogies rocking over a slab](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/08_bogie.gif)
 

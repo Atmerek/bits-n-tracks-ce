@@ -27,7 +27,7 @@ import org.joml.Vector4f;
 import org.joml.Vector4fc;
 
 final class BntPieceVisual implements BntSuspensionParts.Sink {
-    private static final Vector4fc BOUNDS = new Vector4f(0.0F, 0.5F, 0.0F, 2.0F);
+    private static final Vector4fc BOUNDS = new Vector4f(0.0F, 0.5F, 0.0F, 3.0F);
     private static final RendererReloadCache<PartKey, Model> MODELS = new RendererReloadCache<>(BntPieceVisual::build);
     private static final Map<ResourceLocation, Material> MATERIALS = new ConcurrentHashMap<>();
 

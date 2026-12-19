@@ -28,8 +28,8 @@ public final class BntSuspension {
     public static final int BOGIE = 2;
     public static final int WIDE_BOGIE = 3;
     public static final double PIVOT = 0.5;
-    private static final double BOGIE_REACH = 0.5;
     private static final double BOGIE_RISE = 0.5 * Math.tan(Math.PI / 8.0);
+    private static final double LARGE_BOGIE_RISE = 0.25;
     private static final double SAG = 0.1;
 
     private BntSuspension() {
@@ -91,8 +91,19 @@ public final class BntSuspension {
     }
 
     private static boolean pairable(BlockState state) {
-        CogwheelSize size = CogwheelSize.of(state.getBlock());
-        return supports(state) && axis(state) != Axis.Y && (size == CogwheelSize.SMALL || size == CogwheelSize.INTERMEDIATE || size == CogwheelSize.TINY);
+        return supports(state) && axis(state) != Axis.Y;
+    }
+
+    public static int bogieSpan(BlockState state) {
+        return CogwheelSize.of(state.getBlock()).bogieSpan();
+    }
+
+    private static double bogieReach(BlockState state) {
+        return bogieSpan(state) * 0.5;
+    }
+
+    private static double bogieRise(BlockState state) {
+        return bogieSpan(state) > 1 ? LARGE_BOGIE_RISE : BOGIE_RISE;
     }
 
     public static boolean hasPiece(BlockEntity be) {
@@ -232,22 +243,21 @@ public final class BntSuspension {
     }
 
     public static BlockPos neighbour(BlockPos pos, BlockState state, int toward) {
-        return pos.offset(step(axis(state), toward));
+        return pos.offset(step(axis(state), toward).multiply(bogieSpan(state)));
     }
 
     public static int towards(Level level, BlockPos from, BlockPos to) {
         BlockState state = level.getBlockState(from);
         BlockState other = level.getBlockState(to);
         boolean wide = supportsWideBogie(state) && supportsWideBogie(other);
-        if (!wide && !(supportsBogie(state) && supportsBogie(other)) || axis(state) != axis(other)) {
+        if (!wide && !(supportsBogie(state) && supportsBogie(other)) || axis(state) != axis(other) || bogieSpan(state) != bogieSpan(other)) {
             return 0;
         }
-        Axis axis = axis(state);
-        int toward = to.equals(from.offset(step(axis, 1))) ? 1 : to.equals(from.offset(step(axis, -1))) ? -1 : 0;
+        int toward = to.equals(neighbour(from, state, 1)) ? 1 : to.equals(neighbour(from, state, -1)) ? -1 : 0;
         if (toward != 0 && wide) {
             BlockPos fromHalf = BntCogwheelPairing.partnerPos(level, from);
             BlockPos toHalf = BntCogwheelPairing.partnerPos(level, to);
-            if (fromHalf == null || toHalf == null || !toHalf.equals(fromHalf.offset(step(axis, toward)))) {
+            if (fromHalf == null || toHalf == null || !toHalf.equals(neighbour(fromHalf, state, toward))) {
                 return 0;
             }
         }
@@ -258,8 +268,9 @@ public final class BntSuspension {
         if (bogieBlocker(level, pos, toward) != null) {
             return 0;
         }
-        Axis axis = axis(level.getBlockState(pos));
-        BlockPos partnerPos = pos.offset(step(axis, toward));
+        BlockState state = level.getBlockState(pos);
+        Axis axis = axis(state);
+        BlockPos partnerPos = neighbour(pos, state, toward);
         for (int facing : facingOrder(preferred)) {
             if (shaftsAt(level, pos, partnerPos, axis, facing) && heldAtEnd(level, pos, partnerPos, axis, facing)) {
                 return facing;
@@ -284,8 +295,9 @@ public final class BntSuspension {
     }
 
     public static int bogieShaftFacing(Level level, BlockPos pos, int toward, int preferred) {
-        Axis axis = axis(level.getBlockState(pos));
-        BlockPos partnerPos = pos.offset(step(axis, toward));
+        BlockState state = level.getBlockState(pos);
+        Axis axis = axis(state);
+        BlockPos partnerPos = neighbour(pos, state, toward);
         for (int facing : facingOrder(preferred)) {
             if (shaftsAt(level, pos, partnerPos, axis, facing)) {
                 return facing;
@@ -300,7 +312,7 @@ public final class BntSuspension {
             return "bogie.blocked";
         }
         Axis axis = axis(be.getBlockState());
-        BlockPos partnerPos = pos.offset(step(axis, toward));
+        BlockPos partnerPos = neighbour(pos, be.getBlockState(), toward);
         BlockEntity partner = level.getBlockEntity(partnerPos);
         if (!canPair(partner) || towards(level, pos, partnerPos) != toward) {
             return "bogie.blocked";
@@ -318,6 +330,13 @@ public final class BntSuspension {
                 return "bogie.blocked";
             }
         }
+        for (BlockPos half : station(level, pos)) {
+            for (BlockPos cell : BlockPos.betweenClosed(half, half.offset(partnerPos.subtract(pos)))) {
+                if (hasPiece(level.getBlockEntity(cell))) {
+                    return "bogie.blocked";
+                }
+            }
+        }
         return null;
     }
 
@@ -326,14 +345,18 @@ public final class BntSuspension {
     }
 
     private static boolean heldAtEnd(Level level, BlockPos pos, BlockPos partnerPos, Axis axis, int facing) {
-        return holds(level, armEnd(level, pos, axis, facing).above(), axis, facing)
-            || holds(level, armEnd(level, partnerPos, axis, facing).above(), axis, facing);
+        for (BlockPos cell : BlockPos.betweenClosed(armEnd(level, pos, axis, facing), armEnd(level, partnerPos, axis, facing))) {
+            if (holds(level, cell.above(), axis, facing)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean hangsOver(Level level, BlockPos pos, BlockPos partnerPos) {
-        for (BlockPos station : new BlockPos[]{pos, partnerPos}) {
-            for (BlockPos half : station(level, station)) {
-                if (hangs(level, half.above())) {
+        for (BlockPos half : station(level, pos)) {
+            for (BlockPos cell : BlockPos.betweenClosed(half, half.offset(partnerPos.subtract(pos)))) {
+                if (hangs(level, cell.above())) {
                     return true;
                 }
             }
@@ -369,7 +392,7 @@ public final class BntSuspension {
                 ? supportsWideBogie(be.getBlockState()) && partner != null
                     && sameStation(level, pos, side) && sameStation(level, partner.getBlockPos(), -side)
                 : supportsBogie(be.getBlockState()) && partner != null;
-            return whole && bogieMounted(level, pos, pos.offset(step(axis, side)), axis, facing);
+            return whole && bogieMounted(level, pos, partner.getBlockPos(), axis, facing);
         }
         Direction up = access.bnt$getSuspensionUp();
         if (!fits(axis, up) || up != Direction.UP && be instanceof KineticBlockEntity kinetic && inTrack(kinetic)) {
@@ -393,7 +416,7 @@ public final class BntSuspension {
             return null;
         }
         int side = ((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide();
-        BlockEntity other = level.getBlockEntity(pos.offset(step(axis(be.getBlockState()), side)));
+        BlockEntity other = level.getBlockEntity(neighbour(pos, be.getBlockState(), side));
         return isBogie(other) && ((KineticBlockEntityPhysicsAccess)other).bnt$getSuspensionSide() == -side && other instanceof KineticBlockEntity kinetic
             ? kinetic
             : null;
@@ -475,6 +498,14 @@ public final class BntSuspension {
                 cog.sendData();
             }
         }
+        double spread = mountedSpread(kinetic.getBlockState());
+        if (spread > 0.0) {
+            spreadBogie(kinetic, partner, spread);
+        }
+    }
+
+    public static double mountedSpread(BlockState state) {
+        return Math.max(0.0, closestBogieSpread(state));
     }
 
     public static List<KineticBlockEntity> bogieCogs(Level level, BlockPos pos) {
@@ -515,6 +546,10 @@ public final class BntSuspension {
     }
 
     private static void clear(KineticBlockEntity kinetic) {
+        double mounted = isBogie(kinetic) ? mountedSpread(kinetic.getBlockState()) : 0.0;
+        if (mounted > 0.0 && Math.abs(bogieSpread(kinetic) - mounted) < 1.0E-4) {
+            spreadCog(kinetic, 0.0);
+        }
         ((KineticBlockEntityPhysicsAccess)kinetic).bnt$setSuspension(0, 0);
         ((KineticBlockEntityPhysicsAccess)kinetic).bnt$setPivotOffset(0.0F, 0.0F, 0.0F);
         kinetic.setChanged();
@@ -609,12 +644,13 @@ public final class BntSuspension {
     private static Arm bogieArm(BlockEntity be, int side) {
         int toward = Integer.signum(side);
         Vec3 across = across(axis(be.getBlockState()));
-        double reachAcross = -toward * (BOGIE_REACH + bogieSpread(be));
-        double reachUp = -BOGIE_RISE - pivotOffset(be).y;
+        double rise = bogieRise(be.getBlockState());
+        double reachAcross = -toward * (bogieReach(be.getBlockState()) + bogieSpread(be));
+        double reachUp = -rise - pivotOffset(be).y;
         double length = Math.hypot(reachAcross, reachUp);
         double radius = drawnRadius(be.getBlockState());
         double droop = Math.max(0.0, Math.sqrt(Math.max(0.0, length * length - radius * radius)) + reachUp);
-        return new Arm(across, toward, reachAcross, reachUp, length, Math.max(0.0, BOGIE_RISE - reachUp), droop, SAG, new Vec3(0.0, 1.0, 0.0));
+        return new Arm(across, toward, reachAcross, reachUp, length, Math.max(0.0, rise - reachUp), droop, SAG, new Vec3(0.0, 1.0, 0.0));
     }
 
     private static double drawnRadius(BlockState state) {
@@ -631,21 +667,27 @@ public final class BntSuspension {
     }
 
     public static double closestBogieSpread(BlockState state) {
-        return -Math.max(0.0, BOGIE_REACH - drawnRadius(state));
+        double reach = bogieReach(state);
+        double flange = CogwheelSize.of(state.getBlock()).flangeRadius();
+        return Math.max(flange - reach, Math.min(0.0, drawnRadius(state) - reach));
     }
 
     public static void spreadBogie(KineticBlockEntity kinetic, KineticBlockEntity partner, double spread) {
         List<KineticBlockEntity> cogs = new ArrayList<>(withWidePartner(kinetic));
         cogs.addAll(withWidePartner(partner));
         for (KineticBlockEntity cog : cogs) {
-            if (cog instanceof KineticBlockEntityPhysicsAccess access) {
-                Vec3 across = across(axis(cog.getBlockState()));
-                double offset = -Integer.signum(access.bnt$getSuspensionSide()) * spread + across.dot(pivotOffset(cog));
-                access.bnt$setAlignmentOffsetX((float)(across.x * offset));
-                access.bnt$setAlignmentOffsetZ((float)(across.z * offset));
-                cog.setChanged();
-                cog.sendData();
-            }
+            spreadCog(cog, spread);
+        }
+    }
+
+    private static void spreadCog(KineticBlockEntity cog, double spread) {
+        if (cog instanceof KineticBlockEntityPhysicsAccess access) {
+            Vec3 across = across(axis(cog.getBlockState()));
+            double offset = -Integer.signum(access.bnt$getSuspensionSide()) * spread + across.dot(pivotOffset(cog));
+            access.bnt$setAlignmentOffsetX((float)(across.x * offset));
+            access.bnt$setAlignmentOffsetZ((float)(across.z * offset));
+            cog.setChanged();
+            cog.sendData();
         }
     }
 

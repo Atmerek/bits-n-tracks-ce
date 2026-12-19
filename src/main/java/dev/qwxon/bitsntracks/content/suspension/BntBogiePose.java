@@ -2,50 +2,52 @@ package dev.qwxon.bitsntracks.content.suspension;
 
 final class BntBogiePose {
     static final int PARTS = 10;
-    private static final float PIVOT_X = -0.5F;
-    private static final float PIVOT_Y = 0.20711F;
-    private static final float TOP_X = -0.5F;
-    private static final float TOP_Y = 1.20711F;
-    private static final float SHAFT_GAP = 0.73218F;
-    private static final float NOMOVE_TOP = 0.79281F;
-    private static final float NOMOVE_BOTTOM = 0.08188F;
+    private static final Joints NORMAL = new Joints(1.0, 0.20711F, 1.20711F, 0.73218F, 0.79281F, 0.08188F);
+    private static final Joints LARGE = new Joints(2.0, 0.25, 1.25, 0.78828, 0.875, 0.125);
     final double[] affine = new double[PARTS * 6];
     final double[] turn = new double[PARTS * 2];
     final double[] follow = new double[PARTS * 3];
+    private final Joints joints;
 
-    BntBogiePose(double leadX, double leadY, double partnerX, double partnerY, double drop) {
-        this(leadX, leadY, partnerX, partnerY, drop, 0.0, 0.0);
+    private record Joints(double span, double pivotY, double topY, double shaftGap, double dropTop, double dropBottom) {
+        private double middle() {
+            return -this.span * 0.5;
+        }
     }
 
-    BntBogiePose(double leadX, double leadY, double partnerX, double partnerY, double drop, double shiftX, double shiftY) {
+    BntBogiePose(boolean large, double leadX, double leadY, double partnerX, double partnerY, double drop, double shiftX, double shiftY) {
+        this.joints = large ? LARGE : NORMAL;
         this.set(0, 1.0, 0.0, 0.0, 1.0, shiftX, shiftY, 0.0);
-        double span = NOMOVE_TOP - NOMOVE_BOTTOM;
-        double stretch = (span + drop) / span;
-        this.set(1, 1.0, 0.0, 0.0, stretch, shiftX, NOMOVE_TOP * (1.0 - stretch) + shiftY, 0.0);
+        double height = this.joints.dropTop - this.joints.dropBottom;
+        double stretch = (height + drop) / height;
+        this.set(1, 1.0, 0.0, 0.0, stretch, shiftX, this.joints.dropTop * (1.0 - stretch) + shiftY, 0.0);
         this.follow[2] = 1.0;
         this.follow[5] = 1.0;
         this.side(0, 0.0, leadX, leadY, drop, shiftX, shiftY);
-        this.side(1, -1.0, partnerX, partnerY, drop, shiftX, shiftY);
+        this.side(1, -this.joints.span, partnerX, partnerY, drop, shiftX, shiftY);
     }
 
     private void side(int side, double restX, double dx, double dy, double drop, double shiftX, double shiftY) {
         double cogX = restX + dx;
         double cogY = dy - drop;
-        double pivotX = PIVOT_X + shiftX;
-        double pivotY = PIVOT_Y + shiftY - drop;
-        double topX = TOP_X + shiftX;
-        double topY = TOP_Y + shiftY;
+        double middle = this.joints.middle();
+        double restPivotY = this.joints.pivotY;
+        double restTopY = this.joints.topY;
+        double pivotX = middle + shiftX;
+        double pivotY = restPivotY + shiftY - drop;
+        double topX = middle + shiftX;
+        double topY = restTopY + shiftY;
 
-        double swing = this.along(2 + side, PIVOT_X, PIVOT_Y, restX, 0.0, pivotX, pivotY, cogX, cogY, 1.0);
+        double swing = this.along(2 + side, middle, restPivotY, restX, 0.0, pivotX, pivotY, cogX, cogY, 1.0);
         this.rotate(8 + side, restX, 0.0, swing, cogX - restX, cogY);
 
-        double lean = Math.atan2(cogY - topY, cogX - topX) - Math.atan2(-TOP_Y, restX - TOP_X);
-        this.rotate(4 + side, TOP_X, TOP_Y, lean, shiftX, shiftY);
+        double lean = Math.atan2(cogY - topY, cogX - topX) - Math.atan2(-restTopY, restX - middle);
+        this.rotate(4 + side, middle, restTopY, lean, shiftX, shiftY);
 
-        double rest = Math.hypot(TOP_X - restX, TOP_Y);
+        double rest = Math.hypot(middle - restX, restTopY);
         double now = Math.hypot(topX - cogX, topY - cogY);
-        double reach = Math.max(1.0, (now - SHAFT_GAP) / (rest - SHAFT_GAP));
-        this.along(6 + side, restX, 0.0, TOP_X, TOP_Y, cogX, cogY, topX, topY, reach * rest / now);
+        double reach = Math.max(1.0, (now - this.joints.shaftGap) / (rest - this.joints.shaftGap));
+        this.along(6 + side, restX, 0.0, middle, restTopY, cogX, cogY, topX, topY, reach * rest / now);
 
         this.follow(2 + side, cogX, cogY, pivotX, pivotY);
         this.follow(4 + side, cogX, cogY, topX, topY);

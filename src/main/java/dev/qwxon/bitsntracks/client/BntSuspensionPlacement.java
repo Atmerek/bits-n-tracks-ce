@@ -289,9 +289,11 @@ public final class BntSuspensionPlacement {
             player.displayClientMessage(Component.translatable("chat.bits_n_tracks.suspension.cleared"), true);
         } else {
             first = selected;
-            player.displayClientMessage(Component.translatable(BntSuspension.canPair(player.level().getBlockEntity(selected))
-                ? "chat.bits_n_tracks.suspension.first.pair"
-                : "chat.bits_n_tracks.suspension.first"), true);
+            player.displayClientMessage(Component.translatable(!BntSuspension.canPair(player.level().getBlockEntity(selected))
+                ? "chat.bits_n_tracks.suspension.first"
+                : BntSuspension.bogieSpan(player.level().getBlockState(selected)) > 1
+                ? "chat.bits_n_tracks.suspension.first.pair.far"
+                : "chat.bits_n_tracks.suspension.first.pair"), true);
         }
         BntToolCues.select(first != null);
     }
