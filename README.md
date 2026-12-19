@@ -14,24 +14,31 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 
 ## Requirements
 
+### Game version
+
 [![Minecraft 1.21.1, NeoForge 21.1.228 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/neoforge.svg)](https://neoforged.net)
+
+### Required mods
 
 [![Requires Create 6.0.10 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/create.svg)](https://modrinth.com/mod/create)
 [![Requires Sable 2.0](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/sable.svg)](https://modrinth.com/mod/sable)
 [![Requires Create: Bits 'n' Bobs 2.3.5 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/bits-n-bobs.svg)](https://modrinth.com/mod/create-bits-n-bobs)
 [![Requires Create Aeronautics 1.3.1 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/aeronautics.svg)](https://modrinth.com/mod/create-aeronautics)
 
-Bits 'n' Bobs brings its own dependencies as well.
-Create Aeronautics assembles the vehicles and gives the spring for the Suspension Piece recipe.
+* **Create** supplies the rotation that drives the tracks
+* **Sable** runs the vehicle physics
+* **Bits 'n' Bobs** links the cogwheels a track runs on, and brings its own dependencies as well
+* **Create Aeronautics** assembles the vehicles and gives the spring for the Suspension Piece recipe
 
-### Optional
+### Optional mods
 
 [![Supports Drive By Sable 2.1.0 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/drive-by-sable.svg)](https://modrinth.com/mod/drive-by-sable)
 [![Supports CC: Tweaked 1.113 or newer](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/cc-tweaked.svg)](https://modrinth.com/mod/cc-tweaked)
 [![Supports Colorwheel](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/badges/colorwheel.svg)](https://modrinth.com/mod/colorwheel)
 
-Drive By Sable's cables can brake a track, and Colorwheel keeps Flywheel rendering on with Iris shaders.
-CC: Tweaked computers can read flanged cogwheels, brake tracks, tune suspension and set the Suspension Controller; the [function list](https://github.com/Atmerek/bits-n-tracks-ce/blob/main/docs/computercraft.md) has the details.
+* **Drive By Sable** cables can brake a track
+* **CC: Tweaked** computers can read flanged cogwheels, brake tracks, tune suspension and set the Suspension Controller (see the [function list](https://github.com/Atmerek/bits-n-tracks-ce/blob/main/docs/computercraft.md))
+* **Colorwheel** keeps Flywheel rendering on with Iris shaders
 
 ## What's inside
 
