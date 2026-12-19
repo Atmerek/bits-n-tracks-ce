@@ -41,6 +41,7 @@
 - Loading chunks with cogwheel chains no longer crashes the game with Sodium.
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.
 - Grousers bend with the track instead of sinking into it and flickering where it sags.
+- Cogwheels, tracks and suspension no longer show through blocks and through themselves on Apple Silicon Macs with Flywheel on.
 - Tracks lying on their side no longer bend up toward blocks above them.
 - Slack tracks on a vehicle that is upside down or on its side sag toward the ground instead of toward the vehicle's own underside.
 - Cogwheels, tires and tracks pushed into the ground, for example with a staff or by a hard landing, climb back out instead of staying stuck inside it.

@@ -68,12 +68,12 @@ final class BntSpanModels {
     }
 
     private static Material material(ResourceLocation texture) {
-        return SimpleMaterial.builderOf(Materials.CUTOUT_MIPPED_UNSHADED_BLOCK)
+        return BntMaterials.ownDiscard(SimpleMaterial.builderOf(Materials.CUTOUT_MIPPED_UNSHADED_BLOCK)
             .texture(texture)
             .mipmap(true)
             .backfaceCulling(true)
             .ambientOcclusion(false)
-            .build();
+            .build());
     }
 
     private record Key(ResourceLocation texture, Object shape) {

@@ -6,12 +6,12 @@ import com.simibubi.create.content.kinetics.base.KineticEffectHandler;
 import com.simibubi.create.content.kinetics.base.RotatingInstance;
 import com.simibubi.create.foundation.render.AllInstanceTypes;
 import dev.engine_room.flywheel.api.instance.Instance;
+import dev.engine_room.flywheel.api.material.Material;
 import dev.engine_room.flywheel.api.model.Model;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.lib.instance.FlatLit;
 import dev.engine_room.flywheel.lib.model.ModelUtil;
 import dev.engine_room.flywheel.lib.model.baked.BakedModelBuilder;
-import dev.engine_room.flywheel.lib.model.baked.BlockMaterialFunction;
 import dev.engine_room.flywheel.lib.model.baked.SinglePosVirtualBlockGetter;
 import dev.engine_room.flywheel.lib.util.RendererReloadCache;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
@@ -46,7 +46,6 @@ import org.jetbrains.annotations.Nullable;
 public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlockEntity> {
     private static final double SWITCH_MARGIN = 1.0;
     private static final AABB PIECE_BOUNDS = new AABB(-1.0, -1.0, -1.0, 2.0, 2.0, 2.0);
-    private static final BlockMaterialFunction CUTOUT = (type, shaded, ambientOcclusion) -> ModelUtil.getMaterial(RenderType.cutout(), shaded, ambientOcclusion);
     private static final RendererReloadCache<CogModel, Model> MODELS = new RendererReloadCache<>(BntCogwheelVisual::bake);
     private static final RotatingInstance[] NONE = new RotatingInstance[0];
 
@@ -400,10 +399,13 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
             : BntPaintableModel.part(BntSqueezedModel.of(BntPaintableModel.painted(source), key.state(), key.trim(), key.shafts()), key.part() == Part.COAT);
         BakedModelBuilder builder = new BakedModelBuilder(model)
             .level(SinglePosVirtualBlockGetter.createFullDark().blockState(key.state()));
-        if (key.cutout()) {
-            builder.materialFunc(CUTOUT);
-        }
-        return builder.build();
+        return builder.materialFunc((type, shaded, ambientOcclusion) -> material(key.cutout() ? RenderType.cutout() : type, shaded, ambientOcclusion)).build();
+    }
+
+    @Nullable
+    private static Material material(RenderType type, boolean shaded, boolean ambientOcclusion) {
+        Material material = ModelUtil.getMaterial(type, shaded, ambientOcclusion);
+        return material == null ? null : BntMaterials.ownDiscard(material);
     }
 
     private record CogModel(BlockState state, boolean cutout, int trim, BntShaftEnds shafts, Part part) {

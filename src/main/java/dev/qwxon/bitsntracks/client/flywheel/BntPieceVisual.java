@@ -113,12 +113,12 @@ final class BntPieceVisual implements BntSuspensionParts.Sink {
 
     private static Model build(PartKey key) {
         ResourceLocation texture = BntSuspensionParts.texture(key.model());
-        Material material = MATERIALS.computeIfAbsent(texture, location -> SimpleMaterial.builder()
+        Material material = MATERIALS.computeIfAbsent(texture, location -> BntMaterials.ownDiscard(SimpleMaterial.builder()
             .texture(location)
             .cutout(CutoutShaders.ONE_TENTH)
             .mipmap(false)
             .ambientOcclusion(false)
-            .build());
+            .build()));
         BntSuspensionMeshes.Mesh mesh = BntSuspensionMeshes.mesh(key.model());
         return new SingleMeshModel(new PartMesh(mesh.quads(), mesh.part(key.part()), key.mirrored()), material);
     }
