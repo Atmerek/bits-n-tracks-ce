@@ -102,6 +102,8 @@ public final class BntPhysicsEvents {
     private static final double WALL_PULL = 1.25;
     private static final double ARM_SPRING_RATE = 0.15;
     private static final double SHARE_MEMORY = 3.0;
+    private static final double SHARE_LANDED = 0.5;
+    private static final double SHARE_SETTLE = 0.125;
     private static final double WAKE_SHARE = 0.05;
     private static final double GRIP_MEMORY = 0.1;
     private static final double SLIP_GRIP = 0.25;
@@ -249,7 +251,11 @@ public final class BntPhysicsEvents {
                     }
                 }
                 contacts.addAll(bodyContacts);
-                share += wheelShare(subLevel, nearGround.size(), timeStep);
+                double standing = 0.0;
+                for (BntPhysicsEvents.WheelContact contact : nearGround) {
+                    standing += contact.standing;
+                }
+                share += wheelShare(subLevel, nearGround.size(), standing, timeStep);
                 for (BntBeltContacts.BntBeltContact beltContact : belt.contacts()) {
                     if (beltContact.wall) {
                         wallShare += beltContact.coverage;
@@ -960,6 +966,8 @@ public final class BntPhysicsEvents {
             contact.stopGap = -down - sprung;
             double room = up - arm.ride();
             contact.travelUsed = room > 1.0E-6 ? Mth.clamp(contact.armRise / room, 0.0, 1.0) : 1.0;
+            double settling = Math.min(SHARE_SETTLE, 0.5 * (down + arm.ride()));
+            contact.standing = settling > 1.0E-6 ? Mth.clamp((reach.rise() + down) / settling, 0.0, 1.0) : 1.0;
         }
         return contact;
     }
@@ -1252,10 +1260,11 @@ public final class BntPhysicsEvents {
         return force * timeStep;
     }
 
-    private static double wheelShare(ServerSubLevel subLevel, int wheels, double timeStep) {
+    private static double wheelShare(ServerSubLevel subLevel, int wheels, double standing, double timeStep) {
         double[] held = SHARES.computeIfAbsent(subLevel, ignored -> new double[1]);
         if (wheels > 0) {
-            held[0] = Math.max(wheels, held[0] * Math.exp(-timeStep / SHARE_MEMORY));
+            double from = held[0] <= 0.0 ? wheels : Math.max(held[0], wheels * SHARE_LANDED);
+            held[0] = standing + (from - standing) * Math.exp(-timeStep / SHARE_MEMORY);
         }
         return held[0];
     }
@@ -2394,6 +2403,7 @@ public final class BntPhysicsEvents {
         double rise;
         double climbRate;
         double travelUsed;
+        double standing = 1.0;
         double surfaceSpeed;
         double targetSpeed;
         double penetration;

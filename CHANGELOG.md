@@ -45,6 +45,7 @@
 - Cogwheels, tires and tracks pushed into the ground, for example with a staff or by a hard landing, climb back out instead of staying stuck inside it.
 - Bare cogwheels and tires are solid on every side except the one their suspension presses with. They stop against walls, such as the side of a hole, instead of driving into them, and a vehicle lying on its side rests on them instead of sinking into the ground, without sliding away or bouncing when it falls.
 - Vehicles no longer sag and rock when a world loads, which could tip some of them over.
+- Parked vehicles with most of their weight at one end no longer rock back and forth on stiff suspension.
 - A track or cogwheel braked before its engine starts stays braked when the engine comes up, instead of jerking forward or running at full speed.
 
 ## 3.1.0
