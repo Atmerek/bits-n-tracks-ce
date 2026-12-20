@@ -42,6 +42,7 @@
 - Linking cogwheels on different vehicles, or on a vehicle and the ground, no longer fills the screen with item stacks and drops the frame rate; the link is refused with a message.
 - A road wheel pushed up into the top of its track no longer leaves the track wrapped around it after it drops back.
 - Road wheels pushed far up by an edge or a step no longer drop out of the track for a moment.
+- Loading a world no longer crashes the game with Sable 2.0.7.
 - Loading chunks with cogwheel chains no longer crashes the game with Sodium.
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.
 - Grousers bend with the track instead of sinking into it and flickering where it sags.

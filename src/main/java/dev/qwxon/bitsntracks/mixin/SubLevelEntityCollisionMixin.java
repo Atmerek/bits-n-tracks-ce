@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.At;
 )
 public class SubLevelEntityCollisionMixin {
     @WrapOperation(
-        method = {"getSubLevelEntityCollisionShape", "hasCollision"},
+        method = {"getSubLevelEntityCollisionShape", "hasCollision", "sweep", "shouldStopStepUp"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/world/level/block/state/BlockState;getCollisionShape(Lnet/minecraft/world/level/BlockGetter;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/world/phys/shapes/VoxelShape;"
@@ -34,7 +34,7 @@ public class SubLevelEntityCollisionMixin {
     }
 
     @WrapOperation(
-        method = {"collide"},
+        method = {"collide", "tryStepUp"},
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/core/BlockPos;betweenClosed(Lnet/minecraft/core/BlockPos;Lnet/minecraft/core/BlockPos;)Ljava/lang/Iterable;"
