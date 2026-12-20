@@ -46,6 +46,7 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 
 * **Flanged cogwheels** in six sizes, plain and industrial, that carry a track
 * **Three tracks**: Create's own belt, the Industrial Belt and the Tank Tread, plus grousers for the belts
+* **Industrial conveyors** that carry twice as many items as Create's belts, reach twice as far and can lift items straight up
 * **Suspension Pieces** that mount swinging arms and bogies
 * **The Suspension Controller**, which raises, lowers and tilts a vehicle while it drives
 * **Two tools**, the Cog Alignment Lever to shape a track and the Suspension Tool to tune its ride, both of which also work on Create Aeronautics wheel mounts
@@ -80,6 +81,16 @@ Every track is strung between cogwheels like a Bits 'n' Bobs chain.
 A track grips by the weight resting on it, and less on dirt, sand, gravel, clay, snow and mud than on stone.
 Datapacks can change the grip of any block.
 The run of track between cogwheels drapes over terrain and carries the vehicle over obstacles.
+
+## Conveyors
+
+The Industrial Belt is also an upgraded conveyor: right-click two shafts with it, like with a Mechanical Belt.
+It carries two stacks per block, so it moves twice as much at the same speed, and it reaches twice as far.
+Dyes, funnels, presses and fans work with it as usual.
+
+A vertical Industrial Belt lifts items once it is fitted with grousers, one for every block.
+Belts, funnels, hoppers and items thrown against its rising side load it at any height, and the items leave over the top on the other side.
+Items always go up, whichever way the shafts turn.
 
 ## Driving
 

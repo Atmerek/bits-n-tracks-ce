@@ -1,0 +1,55 @@
+{
+	"parent": "block/block",
+	"textures": {
+		"0": "bits_n_tracks:block/grouser",
+		"particle": "bits_n_tracks:block/grouser"
+	},
+	"elements": [
+		{
+			"name": "Cleat",
+			"from": [1, 7, 13],
+			"to": [15, 8, 16],
+			"faces": {
+				"north": {"uv": [2, 14, 3, 0], "rotation": 90, "texture": "#0"},
+				"east": {"uv": [0, 0, 3, 1], "texture": "#0"},
+				"south": {"uv": [1, 14, 0, 0], "rotation": 270, "texture": "#0"},
+				"west": {"uv": [3, 0, 0, 1], "texture": "#0"},
+				"up": {"uv": [0, 0, 3, 14], "rotation": 90, "texture": "#0"},
+				"down": {"uv": [0, 0, 3, 14], "rotation": 90, "texture": "#0"}
+			}
+		},
+		{
+			"name": "Sleeve",
+			"from": [0.95, 6, 10.95],
+			"to": [15.05, 9, 13.05],
+			"faces": {
+				"north": {"uv": [5, 0, 8, 14], "rotation": 90, "texture": "#0"},
+				"east": {"uv": [6, 14, 9, 16], "rotation": 270, "texture": "#0"},
+				"south": {"uv": [5, 0, 8, 14], "rotation": 90, "texture": "#0"},
+				"west": {"uv": [6, 14, 9, 16], "rotation": 90, "texture": "#0"}
+			}
+		},
+		{
+			"name": "Upper Flap",
+			"from": [0.95, 9, 10.95],
+			"to": [15.05, 10, 13.05],
+			"faces": {
+				"north": {"uv": [10, 0, 11, 14], "rotation": 90, "texture": "#0"},
+				"east": {"uv": [6, 14, 7, 16], "rotation": 270, "texture": "#0"},
+				"south": {"uv": [10, 0, 11, 14], "rotation": 90, "texture": "#0"},
+				"west": {"uv": [6, 14, 7, 16], "rotation": 90, "texture": "#0"}
+			}
+		},
+		{
+			"name": "Lower Flap",
+			"from": [0.95, 5, 10.95],
+			"to": [15.05, 6, 13.05],
+			"faces": {
+				"north": {"uv": [10, 0, 11, 14], "rotation": 90, "texture": "#0"},
+				"east": {"uv": [8, 14, 9, 16], "rotation": 270, "texture": "#0"},
+				"south": {"uv": [10, 0, 11, 14], "rotation": 90, "texture": "#0"},
+				"west": {"uv": [8, 14, 9, 16], "rotation": 90, "texture": "#0"}
+			}
+		}
+	]
+}

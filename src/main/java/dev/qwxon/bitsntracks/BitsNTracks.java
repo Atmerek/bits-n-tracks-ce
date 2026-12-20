@@ -7,6 +7,7 @@ import com.simibubi.create.foundation.item.ItemDescription.Modifier;
 import dev.qwxon.bitsntracks.client.BntClientConfig;
 import dev.qwxon.bitsntracks.compat.computercraft.BntPeripherals;
 import dev.qwxon.bitsntracks.content.BntCogwheelTooltip;
+import dev.qwxon.bitsntracks.content.conveyor.BntConveyors;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlockEntityTypes;
@@ -61,6 +62,7 @@ public class BitsNTracks {
         modEventBus.addListener(BntNetwork::register);
         modEventBus.addListener(BntGround::register);
         modEventBus.addListener(BitsNTracksBlocks::addAliases);
+        modEventBus.addListener(BntConveyors::registerCapabilities);
         if (ModList.get().isLoaded("computercraft")) {
             modEventBus.addListener(BntPeripherals::register);
         }

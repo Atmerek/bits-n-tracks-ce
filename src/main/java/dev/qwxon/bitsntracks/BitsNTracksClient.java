@@ -4,6 +4,7 @@ import com.simibubi.create.foundation.item.render.SimpleCustomRenderer;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
 import dev.qwxon.bitsntracks.client.BntChainRenderDecisions;
 import dev.qwxon.bitsntracks.client.BntControllerSliderHandler;
+import dev.qwxon.bitsntracks.client.BntConveyorModels;
 import dev.qwxon.bitsntracks.client.BntFrameStats;
 import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
@@ -56,6 +57,7 @@ public class BitsNTracksClient {
         BntDevBuild.init(modContainer);
         BntWheelMountModels.init();
         BntSuspensionControllerModels.init();
+        BntConveyorModels.init();
         modEventBus.addListener(BitsNTracksClient::onClientSetup);
         modEventBus.addListener(BntRenderTypes::register);
         modEventBus.addListener(BitsNTracksClient::registerClientExtensions);

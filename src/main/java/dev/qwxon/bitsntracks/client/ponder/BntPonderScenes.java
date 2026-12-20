@@ -44,9 +44,14 @@ public final class BntPonderScenes {
             .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
             .addStoryBoard("bob", BntBobScenes::rolling);
 
+        helper.forComponents(BitsNTracksItems.INDUSTRIAL_BELT.getId())
+            .addStoryBoard("conveyor/transport", BntConveyorScenes::transport)
+            .addStoryBoard("conveyor/lift", BntConveyorScenes::lift);
+
         helper.forComponents(BitsNTracksItems.GROUSER.getId())
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers)
-            .addStoryBoard("tire/rover", BntTireScenes::introduction);
+            .addStoryBoard("tire/rover", BntTireScenes::introduction)
+            .addStoryBoard("conveyor/lift", BntConveyorScenes::lift);
 
         helper.forComponents(BitsNTracksItems.COG_ALIGNMENT_LEVER.getId())
             .addStoryBoard("bob", BntBobScenes::collisions)
