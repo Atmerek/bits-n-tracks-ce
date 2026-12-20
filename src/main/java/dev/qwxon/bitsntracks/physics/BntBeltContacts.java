@@ -305,7 +305,12 @@ public final class BntBeltContacts {
         }
         Vec3 worldHit = hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation());
         Vec3 localHit = pose.transformPositionInverse(worldHit);
-        double depth = surface.subtract(localHit).dot(outward) * facing;
+        double depth = surface.subtract(localHit).dot(outward);
+        if (Math.abs(normal.y) < FACING_LEVEL) {
+            normal.set(-worldOutward.x, -worldOutward.y, -worldOutward.z);
+        } else {
+            depth *= facing;
+        }
         if (depth <= ENGAGE - WALL_REACH) {
             return null;
         }
