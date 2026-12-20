@@ -19,7 +19,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -161,7 +160,6 @@ public final class BntSuspensionPlacement {
         side = 0;
         facing = 0;
         up = Direction.UP;
-        boolean shared = false;
         if (chosen) {
             double best = Double.MAX_VALUE;
             double bestLean = 0.0;
@@ -180,13 +178,7 @@ public final class BntSuspensionPlacement {
                     double lean = lean(eye, look, hinge, candidate);
                     boolean tie = candidateFacing != 0 && bestHinge != null && Math.abs(score - best) < TIE
                         && hinge.distanceToSqr(bestHinge) < SAME_HINGE;
-                    if (tie) {
-                        shared = true;
-                    }
                     if (tie ? lean > bestLean : score < best) {
-                        if (!tie) {
-                            shared = false;
-                        }
                         best = score;
                         bestLean = lean;
                         bestHinge = hinge;
@@ -220,12 +212,9 @@ public final class BntSuspensionPlacement {
             BntToolVisuals.cog("bnt_suspension_target", clientLevel, selected,
                 toward == 0 ? BntToolVisuals.HOVER : bogieFacing != 0 ? BntToolVisuals.GOOD : BntToolVisuals.WARNING, BntToolVisuals.THIN);
         }
-        if (shared && facing != 0 && level instanceof ClientLevel clientLevel) {
-            AABB box = BntToolVisuals.shapeBox(clientLevel, selected);
-            double halfDepth = (box.max(axis) - box.min(axis)) * 0.5;
-            Vec3 pressed = BntToolVisuals.drawnCentre(clientLevel, selected)
-                .subtract(BntSuspension.vector(up).scale(BntToolVisuals.markerReach(state.getBlock())));
-            BntToolVisuals.box("bnt_suspension_press", BntToolVisuals.marker(pressed, axis, halfDepth), BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
+        if (ghostFacing != 0 && toward == 0 && level instanceof ClientLevel clientLevel) {
+            BntToolVisuals.arrow("bnt_suspension_press", clientLevel, selected, axis, up.getOpposite(), eye,
+                facing != 0 ? BntToolVisuals.GOOD : BntToolVisuals.WARNING);
         }
     }
 
