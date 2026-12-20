@@ -230,7 +230,8 @@ public class CogAlignmentLeverItem extends Item {
 
     public static void reset(Level level, Player player, BlockPos pos, boolean wholeTrack) {
         Map<BlockPos, Integer> engagementBefore = BntChainEngagement.snapshot(level, pos);
-        for (BlockPos nodePos : wholeTrack ? collectChainPositions(level, pos) : withWidePartners(level, Set.of(pos))) {
+        Set<BlockPos> targets = wholeTrack ? collectChainPositions(level, pos) : withWidePartners(level, Set.of(pos));
+        for (BlockPos nodePos : targets) {
             BlockEntity nodeBe = level.getBlockEntity(nodePos);
             if (nodeBe instanceof KineticBlockEntity kinetic && nodeBe instanceof KineticBlockEntityPhysicsAccess nodeAccess) {
                 nodeAccess.bnt$setAlignmentOffsetX(0.0F);
@@ -251,6 +252,15 @@ public class CogAlignmentLeverItem extends Item {
                 }
                 kinetic.setChanged();
                 kinetic.sendData();
+            }
+        }
+        for (BlockPos nodePos : targets) {
+            if (level.getBlockEntity(nodePos) instanceof KineticBlockEntity kinetic
+                && BntSuspension.partner(level, nodePos, kinetic) instanceof KineticBlockEntity partner) {
+                double spread = BntSuspension.mountedSpread(kinetic.getBlockState());
+                if (spread > 0.0) {
+                    BntSuspension.spreadBogie(kinetic, partner, spread);
+                }
             }
         }
 
