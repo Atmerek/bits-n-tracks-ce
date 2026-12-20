@@ -165,12 +165,10 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
     }
 
     public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (!state.getValue(PHYSICS)) {
-            return this.getGridShape(state);
+        if (context instanceof EntityCollisionContext entityContext && entityContext.getEntity() != null) {
+            return this.entityCollisionShape(state, level, pos);
         }
-        return context instanceof EntityCollisionContext entityContext && entityContext.getEntity() != null
-            ? this.entityCollisionShape(state, level, pos)
-            : Shapes.empty();
+        return state.getValue(PHYSICS) ? Shapes.empty() : this.getGridShape(state);
     }
 
     public VoxelShape entityCollisionShape(BlockState state, BlockGetter level, BlockPos pos) {
@@ -178,7 +176,7 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
         if (be instanceof KineticBlockEntityPhysicsAccess access && access.bnt$isHiddenByLever()) {
             return Shapes.empty();
         }
-        return BntCogwheels.offsetShapeForSuspension(this.getGridShape(state), be);
+        return BntCogwheels.drawnShape(this.getGridShape(state), be);
     }
 
     private VoxelShape getGridShape(BlockState state) {

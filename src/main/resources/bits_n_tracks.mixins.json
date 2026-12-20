@@ -26,6 +26,7 @@
         "PhysicsBlockPropertyHelperMixin",
         "MassTrackerMixin",
         "SubLevelEntityCollisionMixin",
+        "CanFallAtleastHelperMixin",
         "BntEntityCollideMixin",
         "RapierPhysicsPipelineMixin",
         "BeltBlockCallbackMixin",

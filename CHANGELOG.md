@@ -54,6 +54,9 @@
 - Vehicles no longer sag and rock when a world loads, which could tip some of them over.
 - Parked vehicles with most of their weight at one end no longer rock back and forth on stiff suspension.
 - A track or cogwheel braked before its engine starts stays braked when the engine comes up, instead of jerking forward or running at full speed.
+- Players and mobs collide with offset and suspended cogwheels where they are drawn, not where their block is, on vehicles and off them.
+- Hidden shaft ends and hidden cogwheels no longer block players and mobs, and the outline leaves out hidden shaft ends.
+- Sneaking on a vehicle's physics cogwheels no longer holds the player in place.
 
 ## 3.1.0
 

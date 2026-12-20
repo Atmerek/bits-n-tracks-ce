@@ -27,9 +27,9 @@ public class SubLevelEntityCollisionMixin {
         ),
         require = 2
     )
-    private static VoxelShape bnt$collideWithPhysicsCogwheel(BlockState state, BlockGetter level, BlockPos pos, Operation<VoxelShape> original) {
-        return BntFlangedCogwheelBlock.physics(state)
-            ? ((BntFlangedCogwheelBlock)state.getBlock()).entityCollisionShape(state, level, pos)
+    private static VoxelShape bnt$collideWithDrawnCogwheel(BlockState state, BlockGetter level, BlockPos pos, Operation<VoxelShape> original) {
+        return state.getBlock() instanceof BntFlangedCogwheelBlock cogwheel
+            ? cogwheel.entityCollisionShape(state, level, pos)
             : original.call(state, level, pos);
     }
 

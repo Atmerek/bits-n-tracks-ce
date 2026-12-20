@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.physics;
 
 import com.google.common.collect.Iterators;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -96,7 +97,7 @@ public final class BntCogwheelCollision {
                 || pos.getY() < minY - REACH || pos.getY() > maxY + REACH
                 || pos.getZ() < minZ - REACH || pos.getZ() > maxZ + REACH
                 || pos.getX() >= minX && pos.getX() <= maxX && pos.getY() >= minY && pos.getY() <= maxY && pos.getZ() >= minZ && pos.getZ() <= maxZ
-                || !BntFlangedCogwheelBlock.physics(be.getBlockState())) {
+                || !BntCogwheels.leavesCell(be)) {
                 continue;
             }
             if (extra == null) {
@@ -124,7 +125,7 @@ public final class BntCogwheelCollision {
             if (pos.getX() + 1 + REACH < box.minX || pos.getX() - REACH > box.maxX
                 || pos.getY() + 1 + REACH < box.minY || pos.getY() - REACH > box.maxY
                 || pos.getZ() + 1 + REACH < box.minZ || pos.getZ() - REACH > box.maxZ
-                || !BntFlangedCogwheelBlock.physics(be.getBlockState())
+                || !BntCogwheels.leavesCell(be)
                 || !(be.getBlockState().getBlock() instanceof BntFlangedCogwheelBlock cogwheel)) {
                 continue;
             }

@@ -110,15 +110,23 @@ public final class BntCogwheels {
     }
 
     public static VoxelShape offsetShapeForSuspension(VoxelShape shape, BlockGetter getter, BlockPos pos) {
-        return getter instanceof Level ? offsetShapeForSuspension(shape, getter.getBlockEntity(pos)) : shape;
+        return getter instanceof Level level && level.isClientSide ? drawnShape(shape, level.getBlockEntity(pos)) : shape;
     }
 
-    public static VoxelShape offsetShapeForSuspension(VoxelShape shape, BlockEntity be) {
-        if (be == null || be.getLevel() == null || !be.getLevel().isClientSide) {
+    public static VoxelShape drawnShape(VoxelShape shape, BlockEntity be) {
+        if (be == null || be.getLevel() == null) {
             return shape;
         }
-        Vec3 translation = getModelTranslation(be, BntClientCompat.getPartialTick());
+        Vec3 translation = getModelTranslation(be, be.getLevel().isClientSide ? BntClientCompat.getPartialTick() : 1.0F);
         return translation.equals(Vec3.ZERO) ? shape : shape.move(translation.x, translation.y, translation.z);
+    }
+
+    public static boolean leavesCell(BlockEntity be) {
+        return be instanceof KineticBlockEntityPhysicsAccess access
+            && (access.bnt$isPhysicsEnabled()
+                || access.bnt$getAlignmentOffsetX() != 0.0F
+                || access.bnt$getAlignmentOffsetY() != 0.0F
+                || access.bnt$getAlignmentOffsetZ() != 0.0F);
     }
 
     public static boolean isSuppressingChainDestroy() {
