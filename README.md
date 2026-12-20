@@ -84,6 +84,8 @@ The run of track between cogwheels drapes over terrain and carries the vehicle o
 
 ## Conveyors
 
+![A lift carrying items from one Industrial Belt up to another](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/17_conveyors.gif)
+
 The Industrial Belt is also an upgraded conveyor: right-click two shafts with it, like with a Mechanical Belt.
 It carries two stacks per block, so it moves twice as much at the same speed, and it reaches twice as far.
 Dyes, funnels, presses and fans work with it as usual.
@@ -171,7 +173,7 @@ That cogwheel then turns the other way, like a belt crossed over a pulley.
 
 ## Suspension
 
-![Arm, bogie and wide bogie](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/07_suspension.png)
+![Arm, bogie, wide bogie and larger bogie](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/07_suspension.png)
 
 A **Suspension Piece** gives a physics cogwheel a sprung mount.
 
