@@ -67,6 +67,11 @@ public abstract class BeltInventoryMixin implements BntBeltInventoryAccess {
     }
 
     @Override
+    public boolean bnt$isTaken(TransportedItemStack stack) {
+        return toRemove.contains(stack);
+    }
+
+    @Override
     public boolean bnt$orderBy(boolean positive) {
         if (beltMovementPositive == positive) {
             return false;

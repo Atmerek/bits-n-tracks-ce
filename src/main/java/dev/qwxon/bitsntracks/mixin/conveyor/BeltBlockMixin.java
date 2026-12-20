@@ -7,13 +7,18 @@ import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.belt.BeltBlock;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltHelper;
 import com.simibubi.create.content.kinetics.belt.BeltPart;
+import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
+import com.simibubi.create.content.kinetics.belt.transport.BeltInventory;
+import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import dev.qwxon.bitsntracks.content.conveyor.BntConveyors;
 import dev.qwxon.bitsntracks.content.conveyor.BntLift;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
@@ -58,6 +63,28 @@ public abstract class BeltBlockMixin {
         return entry == AllItems.BELT_CONNECTOR
             ? BntConveyors.isConnector(stack, BntConveyors.isIndustrial(level, pos))
             : original.call(entry, stack);
+    }
+
+    @WrapOperation(
+        method = "useItemOn",
+        at = @At(
+            value = "INVOKE",
+            target = "Lcom/simibubi/create/content/kinetics/belt/transport/BeltInventory;applyToEachWithin(FFLjava/util/function/Function;)V"
+        )
+    )
+    private void bnt$takeOne(BeltInventory inventory, float position, float reach, Function<TransportedItemStack, TransportedResult> take,
+                             Operation<Void> original, @Local(argsOnly = true) Level level, @Local(argsOnly = true) BlockPos pos,
+                             @Local(argsOnly = true) BlockHitResult hit) {
+        BeltBlockEntity belt = BeltHelper.getSegmentBE(level, pos);
+        if (!BntConveyors.isIndustrial(belt)) {
+            original.call(inventory, position, reach, take);
+            return;
+        }
+        TransportedItemStack aimed = BntConveyors.aimedItem(inventory, belt, hit.getLocation(), position, reach);
+        if (aimed != null) {
+            original.call(inventory, aimed.beltPosition, reach,
+                (Function<TransportedItemStack, TransportedResult>) item -> item == aimed ? take.apply(item) : TransportedResult.doNothing());
+        }
     }
 
     @ModifyReturnValue(method = "getCloneItemStack", at = @At("RETURN"))

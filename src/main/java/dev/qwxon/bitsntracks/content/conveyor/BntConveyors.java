@@ -7,6 +7,7 @@ import com.simibubi.create.content.kinetics.belt.BeltBlock;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltHelper;
 import com.simibubi.create.content.kinetics.belt.BeltSlope;
+import com.simibubi.create.content.kinetics.belt.transport.BeltInventory;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import com.simibubi.create.content.logistics.box.PackageItem;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import org.jetbrains.annotations.Nullable;
@@ -35,6 +37,7 @@ public final class BntConveyors {
     public static final float SPACING = 0.5F;
     public static final float PACKAGE_SPACING = 1.0F;
     public static final int LENGTH_FACTOR = 2;
+    private static final double LIFTED_ITEM_CENTRE = 0.21875;
     private static final ThreadLocal<Boolean> PLACING = ThreadLocal.withInitial(() -> false);
 
     private BntConveyors() {
@@ -81,6 +84,28 @@ public final class BntConveyors {
 
     public static float spacing(@Nullable TransportedItemStack first, @Nullable TransportedItemStack second) {
         return isPackage(first) || isPackage(second) ? PACKAGE_SPACING : SPACING;
+    }
+
+    @Nullable
+    public static TransportedItemStack aimedItem(BeltInventory inventory, BeltBlockEntity belt, Vec3 hit, float centre, float reach) {
+        Vec3 aim = hit.subtract(Vec3.atCenterOf(belt.getBlockPos()));
+        BeltBlockEntity controller = belt.getControllerBE();
+        boolean lifted = lifts(controller);
+        double middle = lifted ? BntLift.height(controller, centre) - LIFTED_ITEM_CENTRE : centre;
+        double along = middle + (lifted
+            ? aim.y
+            : aim.dot(Vec3.atLowerCornerOf(belt.getBlockState().getValue(BeltBlock.HORIZONTAL_FACING).getNormal())));
+        TransportedItemStack aimed = null;
+        double closest = Double.MAX_VALUE;
+        for (TransportedItemStack item : inventory.getTransportedItems()) {
+            double position = lifted ? BntLift.height(controller, item.beltPosition) : item.beltPosition;
+            double distance = Math.abs(position - along);
+            if (Math.abs(position - middle) < reach && distance < closest && !((BntBeltInventoryAccess) inventory).bnt$isTaken(item)) {
+                closest = distance;
+                aimed = item;
+            }
+        }
+        return aimed;
     }
 
     private static boolean isPackage(@Nullable TransportedItemStack stack) {

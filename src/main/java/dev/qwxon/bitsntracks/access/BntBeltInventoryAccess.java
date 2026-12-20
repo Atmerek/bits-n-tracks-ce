@@ -8,6 +8,8 @@ public interface BntBeltInventoryAccess {
 
     List<TransportedItemStack> bnt$pending();
 
+    boolean bnt$isTaken(TransportedItemStack stack);
+
     boolean bnt$orderBy(boolean positive);
 
     void bnt$setLeaving(TransportedItemStack stack);
