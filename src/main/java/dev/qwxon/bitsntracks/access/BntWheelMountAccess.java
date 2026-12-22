@@ -23,6 +23,10 @@ public interface BntWheelMountAccess {
 
     void bnt$setHiddenParts(int parts);
 
+    int bnt$getWheelSize();
+
+    void bnt$setWheelSize(int size);
+
     int bnt$getSteeringLeft();
 
     int bnt$getSteeringRight();

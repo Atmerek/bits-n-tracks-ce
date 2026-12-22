@@ -411,7 +411,7 @@ public final class BntBobScenes {
         caption(scene, "Thirdly, you can make " + tint(ChatFormatting.YELLOW, "cogwheels and their tracks narrower") + ChatFormatting.RESET + ".", 70);
 
         scene.overlay().showText(110)
-            .text(tint(ChatFormatting.GRAY, "In Width mode, right-click a cogwheel to narrow it, or Shift + right-click to widen it"))
+            .text(tint(ChatFormatting.GRAY, "In Size mode, right-click a cogwheel to narrow it, or Shift + right-click to widen it"))
             .placeNearTarget()
             .pointAt(face);
         scene.addKeyframe();

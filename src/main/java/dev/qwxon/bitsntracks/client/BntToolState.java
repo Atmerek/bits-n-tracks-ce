@@ -131,7 +131,7 @@ public final class BntToolState {
     }
 
     static boolean hasMovesRow(ClientLevel level, BlockPos pos) {
-        return BntWheelMounts.is(level, pos);
+        return BntWheelMounts.hasParts(level.getBlockEntity(pos));
     }
 
     static boolean hasFitRow(ClientLevel level, BlockPos pos) {

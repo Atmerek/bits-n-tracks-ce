@@ -62,10 +62,12 @@ public final class BntPonderScenes {
             .addStoryBoard("bob_obstacle", BntSuspensionScenes::singleArm)
             .addStoryBoard("bob_bogie", BntSuspensionScenes::bogie)
             .addStoryBoard("bob_bogie", BntSuspensionScenes::pivot)
-            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning)
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::size);
 
         helper.forComponents(WHEEL_MOUNT)
-            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning);
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::tuning)
+            .addStoryBoard("wheel_mount/tuning", BntWheelMountScenes::size);
 
         helper.forComponents(BitsNTracksItems.SUSPENSION_PIECE.getId())
             .addStoryBoard("bob_obstacle", BntSuspensionScenes::singleArm)

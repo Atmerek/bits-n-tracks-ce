@@ -35,8 +35,14 @@ public final class BntWheelMounts {
     public static final String HIDDEN_PARTS = "BntMountHidden";
     public static final ModelProperty<Boolean> HOUSING_HIDDEN = new ModelProperty<>();
     public static final String TUNING = "BntMountTuning";
+    public static final String SIZE = "BntWheelSize";
     public static final float LIMIT = 2.0F;
+    public static final int STOCK_SIZE = 100;
+    public static final int MIN_SIZE = 50;
+    public static final int MAX_SIZE = 200;
+    private static final int SIZE_STEP = 10;
     private static final double AIR_EXTENSION = 0.65;
+    private static final double PROBE_MARGIN = 1.0;
 
     private BntWheelMounts() {
     }
@@ -56,7 +62,24 @@ public final class BntWheelMounts {
 
     public static boolean tuned(BntWheelMountAccess access) {
         return access.bnt$getWheelOut() != 0.0F || access.bnt$getWheelUp() != 0.0F || access.bnt$getWheelAcross() != 0.0F
-            || access.bnt$getHiddenParts() != 0 || access.bnt$getMountTuning(BntTuning.TRAVEL) != BntTuning.DEFAULT;
+            || access.bnt$getHiddenParts() != 0 || access.bnt$getWheelSize() != STOCK_SIZE
+            || access.bnt$getMountTuning(BntTuning.TRAVEL) != BntTuning.DEFAULT;
+    }
+
+    public static boolean hasParts(@Nullable BlockEntity be) {
+        return is(be) && !BntNarrowRoads.owns(be.getBlockState());
+    }
+
+    public static int clampSize(int size) {
+        return Mth.clamp(size, MIN_SIZE, MAX_SIZE);
+    }
+
+    public static float scale(BlockEntity be) {
+        return be instanceof BntWheelMountAccess access && BntMountOwnership.active(be) ? access.bnt$getWheelSize() / (float)STOCK_SIZE : 1.0F;
+    }
+
+    public static double probeLength(BntWheelMountAccess access, double stock, double radius) {
+        return Math.max(stock, radius + AIR_EXTENSION + extraTravel(access) + PROBE_MARGIN);
     }
 
     public static double extraTravel(BntWheelMountAccess access) {
@@ -179,16 +202,47 @@ public final class BntWheelMounts {
         }
     }
 
+    public static void resize(Level level, Player player, BlockPos pos, int direction, boolean whole) {
+        if (direction == 0 || !(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)) {
+            return;
+        }
+        int size = clampSize(target.bnt$getWheelSize() + Integer.signum(direction) * SIZE_STEP);
+        if (size == target.bnt$getWheelSize() && !whole) {
+            BntToolSounds.refuse(player);
+            return;
+        }
+        List<BlockEntity> mounts = mounts(level, pos, whole);
+        int changed = 0;
+        for (BlockEntity be : mounts) {
+            BntWheelMountAccess access = (BntWheelMountAccess)be;
+            if (access.bnt$getWheelSize() != size) {
+                access.bnt$setWheelSize(size);
+                sync(be);
+                changed++;
+            }
+        }
+        if (changed == 0) {
+            BntToolSounds.refuse(player);
+            return;
+        }
+        BntToolSounds.adjust(level, pos, (float)(size - MIN_SIZE) / (MAX_SIZE - MIN_SIZE));
+        if (whole) {
+            BntToolMessages.send(player, Component.translatable(mounts.size() == 1
+                ? "bits_n_tracks.tool_panel.message.wheels_resized.single"
+                : "bits_n_tracks.tool_panel.message.wheels_resized", mounts.size()));
+        }
+    }
+
     public static boolean hidden(BntWheelMountAccess access, BntMountPart part) {
         return part.in(access.bnt$getHiddenParts());
     }
 
     public static void togglePart(Level level, Player player, BlockPos pos, BntMountPart part, boolean whole) {
-        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)) {
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !hasParts(level.getBlockEntity(pos))) {
             return;
         }
         boolean hide = !hidden(target, part);
-        List<BlockEntity> mounts = mounts(level, pos, whole);
+        List<BlockEntity> mounts = mounts(level, pos, whole).stream().filter(BntWheelMounts::hasParts).toList();
         for (BlockEntity be : mounts) {
             BntWheelMountAccess access = (BntWheelMountAccess)be;
             if (hidden(access, part) != hide) {
@@ -206,12 +260,12 @@ public final class BntWheelMounts {
     }
 
     public static void setWhole(Level level, Player player, BlockPos pos, boolean wholeWheel, boolean whole) {
-        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !is(level, pos)
+        if (!(level.getBlockEntity(pos) instanceof BntWheelMountAccess target) || !hasParts(level.getBlockEntity(pos))
             || !whole && target.bnt$isWheelWhole() == wholeWheel) {
             BntToolSounds.refuse(player);
             return;
         }
-        List<BlockEntity> mounts = mounts(level, pos, whole);
+        List<BlockEntity> mounts = mounts(level, pos, whole).stream().filter(BntWheelMounts::hasParts).toList();
         for (BlockEntity be : mounts) {
             BntWheelMountAccess access = (BntWheelMountAccess)be;
             if (access.bnt$isWheelWhole() != wholeWheel) {
@@ -241,6 +295,7 @@ public final class BntWheelMounts {
                 access.bnt$setWheelOffset(0.0F, 0.0F, 0.0F);
                 access.bnt$setWheelWhole(false);
                 access.bnt$setHiddenParts(0);
+                access.bnt$setWheelSize(STOCK_SIZE);
                 for (BntTuning setting : BntTuning.values()) {
                     access.bnt$setMountTuning(setting, BntTuning.DEFAULT);
                 }

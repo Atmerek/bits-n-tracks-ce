@@ -66,8 +66,7 @@ public final class BntToolOutlines {
         }
         ItemStack stack = player.getMainHandItem();
         if (item instanceof CogAlignmentLeverItem && BntWheelMounts.is(level, event.getTarget().getBlockPos())) {
-            BntLeverMode mode = CogAlignmentLeverItem.mode(stack);
-            if (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY) {
+            if (outlinesMounts(CogAlignmentLeverItem.mode(stack), level.getBlockEntity(event.getTarget().getBlockPos()))) {
                 event.setCanceled(true);
             }
         }
@@ -102,13 +101,21 @@ public final class BntToolOutlines {
             mounts(level, moved(level, chosen, mode, BntWheelMounts.mounts(level, chosen, wholeTrack)), "bnt_tool_selected_mount_",
                 mode == BntLeverMode.RESET ? BntToolVisuals.WARNING : BntToolVisuals.SELECTED, BntToolVisuals.BOLD);
         }
-        if (aimed != null && !aimed.equals(chosen) && (mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.VISIBILITY)) {
+        if (aimed != null && !aimed.equals(chosen) && outlinesMounts(mode, level.getBlockEntity(aimed))) {
             mounts(level, moved(level, aimed, mode, BntWheelMounts.mounts(level, aimed, wholeTrack)),
                 "bnt_tool_hover_mount_", BntToolVisuals.HOVER, BntToolVisuals.THIN);
         }
     }
 
+    private static boolean outlinesMounts(BntLeverMode mode, @Nullable BlockEntity mount) {
+        return mode == BntLeverMode.OFFSET || mode == BntLeverMode.RESET || mode == BntLeverMode.WIDTH
+            || mode == BntLeverMode.VISIBILITY && BntWheelMounts.hasParts(mount);
+    }
+
     private static List<BlockEntity> moved(ClientLevel level, BlockPos pos, BntLeverMode mode, List<BlockEntity> mounts) {
+        if (mode == BntLeverMode.VISIBILITY) {
+            return mounts.stream().filter(BntWheelMounts::hasParts).toList();
+        }
         Axis axle = BntToolState.blockAxis(level, pos);
         if (mode != BntLeverMode.OFFSET || axle == null) {
             return mounts;
@@ -116,7 +123,7 @@ public final class BntToolOutlines {
         Axis[] axes = BntToolState.axes(axle);
         int row = BntToolState.axisRow(level, pos);
         if (row >= axes.length) {
-            return mounts;
+            return mounts.stream().filter(BntWheelMounts::hasParts).toList();
         }
         Axis axis = axes[row];
         return mounts.stream().filter(be -> BntWheelMounts.moves(be, axle, axis)).toList();

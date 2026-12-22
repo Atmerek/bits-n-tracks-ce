@@ -152,7 +152,7 @@ public final class BntToolInput {
     private static boolean pickingMountPart(ItemStack stack, boolean lever) {
         ClientLevel level = Minecraft.getInstance().level;
         return lever && CogAlignmentLeverItem.mode(stack) == BntLeverMode.VISIBILITY && Screen.hasShiftDown()
-            && level != null && aimedCog(level) == null && aimedMount(level) != null;
+            && level != null && aimedCog(level) == null && aimedParts(level) != null;
     }
 
     private static void step(ClientLevel level, ItemStack stack, boolean lever, boolean focused, int steps) {
@@ -241,22 +241,23 @@ public final class BntToolInput {
                 return true;
             }
             case VISIBILITY -> {
-                if (cog == null && BntWheelMounts.is(level, tunable)) {
+                BlockPos parts = aimedParts(level);
+                if (parts != null) {
                     if (fresh) {
                         PacketDistributor.sendToServer(new BntLeverPayload(
-                            tunable, BntLeverPayload.VISIBILITY, BntToolState.mountPart().ordinal(), 0, CogAlignmentLeverItem.wholeTrack(stack)));
+                            parts, BntLeverPayload.VISIBILITY, BntToolState.mountPart().ordinal(), 0, CogAlignmentLeverItem.wholeTrack(stack)));
                     }
                     return true;
                 }
-                return sendLever(tunable, BntLeverPayload.VISIBILITY, fresh);
+                return sendLever(cog, BntLeverPayload.VISIBILITY, fresh);
             }
             case WIDTH -> {
-                if (cog == null) {
+                if (tunable == null) {
                     return false;
                 }
                 if (fresh) {
                     PacketDistributor.sendToServer(new BntLeverPayload(
-                        cog, BntLeverPayload.WIDTH, 0, Screen.hasShiftDown() ? -1 : 1, CogAlignmentLeverItem.wholeTrack(stack)));
+                        tunable, BntLeverPayload.WIDTH, 0, Screen.hasShiftDown() ? -1 : 1, CogAlignmentLeverItem.wholeTrack(stack)));
                 }
                 return true;
             }
@@ -366,6 +367,12 @@ public final class BntToolInput {
     static BlockPos aimedMount(ClientLevel level) {
         BlockPos pos = aimedBlock(level);
         return BntWheelMounts.is(level, pos) ? pos : null;
+    }
+
+    @Nullable
+    static BlockPos aimedParts(ClientLevel level) {
+        BlockPos pos = aimedBlock(level);
+        return pos != null && BntWheelMounts.hasParts(level.getBlockEntity(pos)) ? pos : null;
     }
 
     @Nullable

@@ -9,6 +9,9 @@ import dev.qwxon.bitsntracks.content.BntMountOwnership;
 import dev.qwxon.bitsntracks.content.BntMountPart;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.physics.BntTuning;
+import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
+import dev.ryanhcode.offroad.content.components.TireLike;
+import dev.ryanhcode.offroad.index.OffroadDataComponents;
 import java.util.Arrays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -47,6 +50,8 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     private boolean bnt$whole;
     @Unique
     private int bnt$hidden;
+    @Unique
+    private int bnt$size = BntWheelMounts.STOCK_SIZE;
     @Unique
     private int bnt$steering;
     @Unique
@@ -117,6 +122,16 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     }
 
     @Override
+    public int bnt$getWheelSize() {
+        return bnt$size;
+    }
+
+    @Override
+    public void bnt$setWheelSize(int size) {
+        bnt$size = BntWheelMounts.clampSize(size);
+    }
+
+    @Override
     public ModelData getModelData() {
         return BntMountPart.HOUSING.in(bnt$hidden) && BntMountOwnership.active(this) ? ModelData.builder().with(BntWheelMounts.HOUSING_HIDDEN, true).build() : ModelData.EMPTY;
     }
@@ -166,6 +181,9 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         if (bnt$hidden != 0) {
             tag.putInt(BntWheelMounts.HIDDEN_PARTS, bnt$hidden);
         }
+        if (bnt$size != BntWheelMounts.STOCK_SIZE) {
+            tag.putInt(BntWheelMounts.SIZE, bnt$size);
+        }
         if (!Arrays.equals(bnt$tuning, BntTuning.defaults())) {
             tag.putIntArray(BntWheelMounts.TUNING, Arrays.copyOf(bnt$tuning, bnt$tuning.length));
         }
@@ -186,6 +204,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         int hidden = tag.getInt(BntWheelMounts.HIDDEN_PARTS) | (tag.getBoolean(BntWheelMounts.SPRING_HIDDEN) ? BntMountPart.SPRING.bit() : 0);
         boolean housingChanged = BntMountPart.HOUSING.in(hidden) != BntMountPart.HOUSING.in(bnt$hidden);
         bnt$setHiddenParts(hidden);
+        bnt$setWheelSize(tag.contains(BntWheelMounts.SIZE) ? tag.getInt(BntWheelMounts.SIZE) : BntWheelMounts.STOCK_SIZE);
         int[] levels = tag.getIntArray(BntWheelMounts.TUNING);
         for (BntTuning setting : BntTuning.values()) {
             bnt$tuning[setting.ordinal()] = setting.ordinal() < levels.length ? BntTuning.clamp(levels[setting.ordinal()]) : BntTuning.DEFAULT;
@@ -263,6 +282,32 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     )
     private Vec3 bnt$shiftWheel(Vec3 centre) {
         return BntWheelMounts.shifted(this, centre);
+    }
+
+    @ModifyExpressionValue(
+        method = {"sable$physicsTick", "tick", "createRenderBoundingBox"},
+        at = @At(value = "INVOKE", target = "Ldev/ryanhcode/offroad/content/components/TireLike;radius()F"),
+        require = 0
+    )
+    private float bnt$scaleRadius(float radius) {
+        return radius * BntWheelMounts.scale(this);
+    }
+
+    @ModifyExpressionValue(method = "computeMaxExtensionToTerrain", at = @At(value = "CONSTANT", args = "doubleValue=5.0"), require = 0)
+    private double bnt$reachGround(double original) {
+        TireLike tire = ((WheelMountBlockEntity)(Object)this).getHeldItem().get(OffroadDataComponents.TIRE);
+        return tire == null || !BntMountOwnership.active(this)
+            ? original
+            : BntWheelMounts.probeLength(this, original, tire.radius() * BntWheelMounts.scale(this));
+    }
+
+    @ModifyExpressionValue(
+        method = "computeMaxExtensionToTerrain",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;scale(D)Lnet/minecraft/world/phys/Vec3;"),
+        require = 0
+    )
+    private Vec3 bnt$narrowProbes(Vec3 spacing) {
+        return spacing.scale(Math.min(1.0F, BntWheelMounts.scale(this)));
     }
 
     @Inject(method = "createRenderBoundingBox", at = @At("RETURN"), cancellable = true, require = 0)

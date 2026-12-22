@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks.client.ponder;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.content.BntMountPart;
+import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import java.util.List;
@@ -22,6 +23,9 @@ public final class BntWheelMountScenes {
     private static final int STEP_TICKS = 10;
     private static final int OFFSET_STEPS = 4;
     private static final float STEP = 1.0F / 16.0F;
+    private static final int SIZE_STEP = 10;
+    private static final int BIG_WHEEL = 150;
+    private static final int SMALL_WHEEL = 60;
 
     private BntWheelMountScenes() {
     }
@@ -132,6 +136,74 @@ public final class BntWheelMountScenes {
         }
         scene.idle(70);
         scene.markAsFinished();
+    }
+
+    public static void size(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        scene.title("wheel_mount_size", "Resizing wheels");
+        scene.configureBasePlate(0, 0, 9);
+
+        ItemStack lever = BitsNTracksItems.COG_ALIGNMENT_LEVER.asStack();
+        BlockPos first = util.grid().at(3, 3, 2);
+        List<BlockPos> mounts = List.of(first, util.grid().at(5, 3, 2), util.grid().at(3, 3, 6), util.grid().at(5, 3, 6));
+        Vec3 top = util.vector().topOf(first);
+
+        scene.showBasePlate();
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(4, 1, 4, 4, 2, 4), Direction.UP);
+        scene.idle(10);
+        scene.world().showSection(util.select().fromTo(3, 3, 2, 5, 4, 6), Direction.DOWN);
+        scene.idle(25);
+
+        scene.overlay().showText(90)
+            .text("The Cog Alignment Lever can also make the wheels on wheel mounts bigger or smaller");
+        scene.idle(100);
+
+        scene.overlay().showText(130)
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "In Size mode, Shift + right-click a wheel mount to make its wheel bigger, up to twice its size"))
+            .placeNearTarget()
+            .pointAt(top);
+        scene.addKeyframe();
+        scene.idle(30);
+        for (int size = BntWheelMounts.STOCK_SIZE + SIZE_STEP; size <= BIG_WHEEL; size += SIZE_STEP) {
+            scene.overlay().showControls(top, Pointing.DOWN, 10).rightClick().whileSneaking().withItem(lever);
+            scene.idle(STEP_TICKS / 2);
+            resize(scene, List.of(first), size);
+            scene.idle(STEP_TICKS);
+        }
+        scene.idle(50);
+
+        scene.overlay().showText(100)
+            .text("On " + ChatFormatting.GOLD + "Per-track" + ChatFormatting.RESET + ", one click gives every wheel of the vehicle the same size")
+            .placeNearTarget()
+            .pointAt(top);
+        scene.addKeyframe();
+        scene.idle(30);
+        scene.overlay().showControls(top, Pointing.DOWN, 15).leftClick().whileCTRL().withItem(lever);
+        scene.idle(25);
+        scene.overlay().showControls(top, Pointing.DOWN, 15).rightClick().whileSneaking().withItem(lever);
+        scene.idle(10);
+        resize(scene, mounts, BIG_WHEEL + SIZE_STEP);
+        scene.idle(65);
+
+        scene.overlay().showText(130)
+            .text(BntBobScenes.tint(ChatFormatting.GRAY, "Right-click makes a wheel smaller, down to half its size"))
+            .placeNearTarget()
+            .pointAt(top);
+        scene.addKeyframe();
+        scene.idle(30);
+        for (int size = BIG_WHEEL; size >= SMALL_WHEEL; size -= SIZE_STEP) {
+            scene.overlay().showControls(top, Pointing.DOWN, 6).rightClick().withItem(lever);
+            scene.idle(STEP_TICKS / 2);
+            resize(scene, mounts, size);
+            scene.idle(STEP_TICKS / 2);
+        }
+        scene.idle(50);
+        scene.markAsFinished();
+    }
+
+    private static void resize(CreateSceneBuilder scene, List<BlockPos> mounts, int size) {
+        apply(scene, mounts, mount -> mount.bnt$setWheelSize(size));
     }
 
     private static void apply(CreateSceneBuilder scene, List<BlockPos> mounts, Consumer<BntWheelMountAccess> change) {

@@ -7,6 +7,7 @@ import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
 import dev.qwxon.bitsntracks.access.BntWheelMountAccess;
 import dev.qwxon.bitsntracks.content.BntMountPart;
+import dev.qwxon.bitsntracks.content.BntNarrowRoads;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.offroad.content.blocks.wheel_mount.WheelMountBlockEntity;
@@ -65,6 +66,7 @@ public final class BntWheelMountRenderer {
     private static final float COIL_V1 = 1.0F;
     private static final RandomSource RANDOM = RandomSource.create();
     private static final double ROD_OVERHANG = 0.1;
+    private static final double NARROW_REACH = 0.375;
     private static final double OUTLINE_NO_TIRE = 0.25;
     private static final double OUTLINE_HALF_WIDTH = 0.3125;
     private static final double OUTLINE_MARGIN = 1.0 / 32.0;
@@ -214,13 +216,20 @@ public final class BntWheelMountRenderer {
         }
         Direction facing = be.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
         TireLike tire = mount.getHeldItem().get(OffroadDataComponents.TIRE);
-        double radius = (tire == null ? OUTLINE_NO_TIRE : tire.radius()) + OUTLINE_MARGIN;
+        float scale = tire == null ? 1.0F : BntWheelMounts.scale(be);
+        double drawn = tire == null ? OUTLINE_NO_TIRE : tire.radius() * scale;
+        double radius = drawn + OUTLINE_MARGIN;
+        double halfWidth = OUTLINE_HALF_WIDTH * scale + OUTLINE_MARGIN;
+        boolean centered = BntNarrowRoads.centered(be.getBlockState());
+        double reach = centered ? 0.0 : BntNarrowRoads.owns(be.getBlockState()) ? NARROW_REACH : -(MOUNT_Z + WHEEL_Z);
+        double drop = mount.getLerpedExtension(1.0F) + (centered && tire != null ? drawn / 2.0 : 0.0);
         Vec3 centre = Vec3.atCenterOf(be.getBlockPos())
-            .add(Vec3.atLowerCornerOf(facing.getNormal()).scale(-(MOUNT_Z + WHEEL_Z)))
-            .add(0.0, -mount.getLerpedExtension(1.0F), 0.0)
+            .add(Vec3.atLowerCornerOf(facing.getNormal()).scale(reach))
+            .add(0.0, -drop, 0.0)
             .add(BntWheelMounts.plotOffset(be.getBlockState(), access));
-        double x = facing.getAxis() == Direction.Axis.X ? OUTLINE_HALF_WIDTH + OUTLINE_MARGIN : radius;
-        double z = facing.getAxis() == Direction.Axis.Z ? OUTLINE_HALF_WIDTH + OUTLINE_MARGIN : radius;
+        Direction.Axis axle = centered ? facing.getClockWise().getAxis() : facing.getAxis();
+        double x = axle == Direction.Axis.X ? halfWidth : radius;
+        double z = axle == Direction.Axis.Z ? halfWidth : radius;
         return new AABB(centre.x - x, centre.y - radius, centre.z - z, centre.x + x, centre.y + radius, centre.z + z);
     }
 
@@ -231,6 +240,8 @@ public final class BntWheelMountRenderer {
         if (tire == null) {
             return;
         }
+        float scale = BntWheelMounts.scale(be);
+        ms.scale(scale, scale, scale);
         Vec3 rotation = tire.rotation();
         ms.mulPose(Axis.XP.rotation((float)Math.toRadians(rotation.x)));
         ms.mulPose(Axis.YP.rotation((float)Math.toRadians(rotation.y)));

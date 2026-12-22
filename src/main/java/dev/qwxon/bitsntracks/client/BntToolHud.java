@@ -201,10 +201,12 @@ public final class BntToolHud {
                         rows.add(Row.value(Component.translatable(key), pixels(BntWheelMounts.offset(level.getBlockEntity(shown), axes[i])), colour, i == current));
                     }
                     boolean onMoves = current == axes.length;
-                    boolean wholeWheel = level.getBlockEntity(shown) instanceof BntWheelMountAccess mount && mount.bnt$isWheelWhole();
-                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.moves"),
-                        Component.translatable(wholeWheel ? "bits_n_tracks.tool_panel.moves.whole" : "bits_n_tracks.tool_panel.moves.wheel"),
-                        onMoves ? ACCENT : selected == null ? LABEL : TEXT, onMoves));
+                    if (BntToolState.hasMovesRow(level, shown)) {
+                        boolean wholeWheel = level.getBlockEntity(shown) instanceof BntWheelMountAccess mount && mount.bnt$isWheelWhole();
+                        rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.moves"),
+                            Component.translatable(wholeWheel ? "bits_n_tracks.tool_panel.moves.whole" : "bits_n_tracks.tool_panel.moves.wheel"),
+                            onMoves ? ACCENT : selected == null ? LABEL : TEXT, onMoves));
+                    }
                     if (selected != null && onMoves) {
                         actions.add(action("switch", SCROLL));
                         actions.add(action("axis", SHIFT, SCROLL));
@@ -303,7 +305,8 @@ public final class BntToolHud {
                 }
             }
             case VISIBILITY -> {
-                if (aimed == null && tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount) {
+                if (aimed == null && tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount
+                    && BntWheelMounts.hasParts(level.getBlockEntity(tunable))) {
                     BntMountPart current = BntToolState.mountPart();
                     for (BntMountPart part : BntMountPart.values()) {
                         rows.add(Row.value(Component.translatable(part.rowKey()), Component.translatable(BntWheelMounts.hidden(mount, part)
@@ -331,8 +334,14 @@ public final class BntToolHud {
                         .bar(pixels / (float)full));
                     actions.add(action("narrow", RMB));
                     actions.add(action("widen", SHIFT, RMB));
+                } else if (tunable != null && level.getBlockEntity(tunable) instanceof BntWheelMountAccess mount) {
+                    int size = mount.bnt$getWheelSize();
+                    rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.size"), Component.literal(size + "%"), TEXT, false)
+                        .bar(size / (float)BntWheelMounts.MAX_SIZE));
+                    actions.add(action("smaller", RMB));
+                    actions.add(action("bigger", SHIFT, RMB));
                 } else {
-                    rows.add(none("cogwheel"));
+                    rows.add(none("tunable"));
                 }
             }
             case SHAFT -> {

@@ -159,7 +159,7 @@ The Water Speed and Water Grip settings set how fast and how hard tracks paddle.
 
 Place a cogwheel beside another of the same size and style along its axle and they join into one wide wheel, with the track widening to match.
 Sneak while placing to keep them apart.
-The lever's Width mode narrows a cogwheel a quarter at a time, and a track is always as wide as its widest cogwheel.
+The lever's Size mode narrows a cogwheel a quarter at a time, and a track is always as wide as its widest cogwheel.
 
 ## Routing
 
@@ -235,11 +235,11 @@ Without a scroll wheel, bind Next and Previous Tool Mode and Scroll Up and Down 
 * **Tension**: right-click a track to select it, then scroll to tighten it, so it holds its line, or slacken it, so it sags and follows the ground.
 * **Visibility**: right-click a cogwheel to show or hide it.
 * **Physics**: right-click a cogwheel to switch its physics on or off. Shift + right-click a track to switch whether it holds or rolls freely while unpowered.
-* **Width**: right-click a cogwheel to narrow it a quarter at a time, and Shift + right-click to widen it. A track is as wide as its widest cogwheel.
+* **Size**: right-click a cogwheel to narrow it a quarter at a time, and Shift + right-click to widen it. A track is as wide as its widest cogwheel.
 * **Shaft**: right-click either end of a cogwheel to hide or show its shaft there. A hidden shaft connects to nothing, so a cogwheel without shafts only turns with its track.
 * **Reset**: right-click a cogwheel twice to reset alignment, hinges, the Track and Fit rows, visibility, track routing, free rolling and suspension tuning.
 
-Ctrl + left-click switches Offset, Pivot, Width, Shaft and Reset between one cogwheel and the whole track. On the whole track, Offset only moves the cogwheels that share the clicked one's physics setting.
+Ctrl + left-click switches Offset, Pivot, Size, Shaft and Reset between one cogwheel and the whole track. On the whole track, Offset only moves the cogwheels that share the clicked one's physics setting.
 
 </details>
 
@@ -271,10 +271,13 @@ Both of them also work on the wheel mounts from Create Aeronautics, so a wheeled
 
 * **Lever, Offset**: moves the wheel out along its axle, up and down, or across, a pixel at a time and up to two blocks each way. Per-track moves every wheel mount on the vehicle at once, so a wider stance is one scroll away. The Moves row picks whether the arm and spring stretch from the housing or move along with the wheel.
 * **Lever, Visibility**: hides the housing (with its shaft), the arm or the spring, so only the tyre is left if you like. Per-track does it on every wheel mount of the vehicle.
-* **Lever, Reset**: puts the wheel and its hidden parts back where they came from, and clears its Suspension Tool settings.
+* **Lever, Size**: right-click makes the wheel smaller and Shift + right-click makes it bigger, from half to twice its size, and the vehicle rides lower or higher to match. Per-track gives every wheel on the vehicle the same size.
+* **Lever, Reset**: puts the wheel and its hidden parts back where they came from, at their normal size, and clears its Suspension Tool settings.
 * **Suspension Tool**: tunes stiffness, damping, travel and grip on levels 1 to 15, with ranges sized for wheel mounts rather than cogwheels.
 
-Offsets and tuning are saved on the mount, and schematics keep them.
+Offsets, sizes and tuning are saved on the mount, and schematics keep them.
+
+The mounts from Create Offroad: Narrow Roads work too, apart from Visibility and the Moves row.
 
 With Create: Tracks or Create: Tracks+ installed, only one mod adjusts wheel mounts at a time.
 By default that is this one; turn off the Take Over Wheel Mounts setting to leave them to the other.
