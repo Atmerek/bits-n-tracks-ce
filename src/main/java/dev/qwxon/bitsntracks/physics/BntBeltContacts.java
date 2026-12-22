@@ -74,8 +74,9 @@ public final class BntBeltContacts {
     private static final double WALL_REACH = 0.25;
     private static final double RUN_PARALLEL = 0.95;
     private static final double ARC_FLOOR = 0.94;
-    private static final double STEP_HEIGHT = 1.125;
+    static final double STEP_HEIGHT = 1.125;
     private static final double STEP_CLEARANCE = 0.5;
+    private static final double LEDGE_HEIGHT = 2.25;
     private static final double FACING_LEVEL = 0.5;
     private static final double MIN_ARC = 1.0E-3;
     private static final double TAU = Math.PI * 2.0;
@@ -251,10 +252,12 @@ public final class BntBeltContacts {
             double from = Math.atan2(BntChainGeometry.planarY(upward, axis), BntChainGeometry.planarX(upward, axis)) - WHEEL_SWEEP;
             double sweep = WHEEL_SWEEP * 2.0;
             double length = radius * sweep;
+            double ledge = up == Direction.UP ? pose.transformPosition(centre).y - radius + STEP_HEIGHT : Double.NEGATIVE_INFINITY;
             DoubleFunction<BntBeltContact> probe = along -> {
                 double angle = from + sweep * along;
                 Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
-                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
+                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift,
+                    ledge);
             };
             faces(loads, probe, BntBeltDrape.probeCount(length), length, support, axis, wheel.getBlockPos());
         }
@@ -532,6 +535,12 @@ public final class BntBeltContacts {
         }
         int convexSide = area > 0.0 ? -1 : 1;
         double half = CogwheelSizeHelper.TRACK_HALF_THICKNESS;
+        double bottom = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < count; i++) {
+            Vec3 centre = pose.transformPosition(BntBeltPath.fromPlanar(planarU[i], planarV[i], alongAxis[i], axis));
+            bottom = Math.min(bottom, centre.y - radii[i] - half);
+        }
+        double ledge = bottom + LEDGE_HEIGHT;
 
         for (int i = 0; i < count; i++) {
             double[] run = runs[i];
@@ -553,7 +562,7 @@ public final class BntBeltContacts {
                     Mth.lerp(along, startU, endU), Mth.lerp(along, startV, endV), Mth.lerp(along, fromAxis, toAxis), axis)
                     .add(outward.scale(half));
                 return wallSample(level, subLevel, pose, massData, surface.subtract(outward.scale(half + WALL_HEADROOM)), surface, outward,
-                    assembly, true, lift);
+                    assembly, true, lift, ledge);
             };
             faces(loads, probe, BntBeltDrape.probeCount(run[0]), run[0], scale * (support[i] + support[next]) * 0.5, axis, controllerPos);
         }
@@ -581,7 +590,8 @@ public final class BntBeltContacts {
             DoubleFunction<BntBeltContact> probe = along -> {
                 double angle = from + turned * along;
                 Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
-                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift);
+                return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift,
+                    ledge);
             };
             faces(loads, probe, BntBeltDrape.probeCount(length), length, scale * support[i], axis, controllerPos);
         }
@@ -614,7 +624,7 @@ public final class BntBeltContacts {
     @Nullable
     private static BntBeltContact wallSample(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 from, Vec3 surface, Vec3 outward,
-        List<ServerSubLevel> assembly, boolean run, double room
+        List<ServerSubLevel> assembly, boolean run, double room, double ledge
     ) {
         ClipContext clipContext = new ClipContext(
             pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(WALL_REACH))),
@@ -642,10 +652,18 @@ public final class BntBeltContacts {
         SubLevel hitSubLevel = Sable.HELPER.getContaining(level, hit.getLocation());
         Vec3 worldHit = hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation());
         Vec3 localHit = pose.transformPositionInverse(worldHit);
+        boolean upright = Double.isFinite(ledge) && up.y >= FACING_LEVEL;
+        if (upright && Math.abs(normal.y) < FACING_LEVEL && worldHit.y <= ledge
+            && stepTop(level, worldHit, normal, subLevel, assembly, CAST_HEADROOM) <= ledge) {
+            return null;
+        }
         if (!run) {
             Vec3 worldCentre = pose.transformPosition(from);
             Vec3 corner = corner(level, worldHit, normal, worldCentre, subLevel, assembly);
             if (corner != null) {
+                if (upright && normal.y >= FACING_LEVEL) {
+                    return null;
+                }
                 if (swingsOver(corner, worldCentre, up, surface.subtract(from).length(), room)) {
                     return null;
                 }
@@ -661,7 +679,8 @@ public final class BntBeltContacts {
                     new Vector3d(radial.x, radial.y, radial.z), depth, hit.getBlockPos(), localRadial.scale(-1.0));
             }
             double bottom = worldCentre.y - surface.subtract(from).length();
-            if (Math.abs(normal.y) < FACING_LEVEL && stepTop(level, worldHit, normal, subLevel, assembly) - bottom <= STEP_HEIGHT) {
+            if (Math.abs(normal.y) < FACING_LEVEL
+                && stepTop(level, worldHit, normal, subLevel, assembly, STEP_HEIGHT + STEP_CLEARANCE) - bottom <= STEP_HEIGHT) {
                 normal.add(0.0, 1.0, 0.0).normalize();
             }
         }
@@ -737,9 +756,11 @@ public final class BntBeltContacts {
         return edge.add(face.scale(EDGE_DIVE));
     }
 
-    private static double stepTop(Level level, Vec3 hit, Vector3d normal, ServerSubLevel subLevel, List<ServerSubLevel> assembly) {
+    private static double stepTop(
+        Level level, Vec3 hit, Vector3d normal, ServerSubLevel subLevel, List<ServerSubLevel> assembly, double above
+    ) {
         Vec3 inside = hit.subtract(normal.x * EDGE_DIVE, normal.y * EDGE_DIVE, normal.z * EDGE_DIVE);
-        ClipContext clipContext = new ClipContext(inside.add(0.0, STEP_HEIGHT + STEP_CLEARANCE, 0.0), inside,
+        ClipContext clipContext = new ClipContext(inside.add(0.0, above, 0.0), inside,
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
         ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
         BlockHitResult found = level.clip(clipContext);

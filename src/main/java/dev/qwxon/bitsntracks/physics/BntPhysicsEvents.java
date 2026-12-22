@@ -2149,8 +2149,9 @@ public final class BntPhysicsEvents {
         }
 
         double maxCastHeight = above + CAST_HEADROOM;
-        boolean buried = BntGround.embedded(kbe.getLevel(), stood, pose.transformNormal(new Vector3d(up.x, up.y, up.z)),
+        boolean lifted = isInTrack(kbe) || BntGround.embedded(kbe.getLevel(), stood, pose.transformNormal(new Vector3d(up.x, up.y, up.z)),
             subLevel -> subLevel == containingSubLevel);
+        double climb = lifted ? Double.POSITIVE_INFINITY : Math.max(0.0, BntBeltContacts.STEP_HEIGHT - radius);
         double minExtension = NO_GROUND;
         Direction minNormal = Direction.UP;
         SubLevel minHitSubLevel = null;
@@ -2162,7 +2163,7 @@ public final class BntPhysicsEvents {
         BntPhysicsEvents.GroundHit[] hits = new BntPhysicsEvents.GroundHit[offsets.length];
         for (int sample = 0; sample < offsets.length; sample++) {
             BntPhysicsEvents.GroundHit hit = castGround(kbe, centre, stood, sampleAxis, offsets[sample], radius, maxCastHeight, above, below,
-                pose, containingSubLevel, buried);
+                pose, containingSubLevel, climb);
             if (hit == BLOCKED_GROUND) {
                 blocked = true;
                 hit = null;
@@ -2190,7 +2191,7 @@ public final class BntPhysicsEvents {
             for (int step = 0; step < EDGE_STEPS; step++) {
                 double half = (onTop + offTop) * 0.5;
                 BntPhysicsEvents.GroundHit probe = castGround(kbe, centre, stood, sampleAxis, half, radius, maxCastHeight, above, below,
-                    pose, containingSubLevel, buried);
+                    pose, containingSubLevel, climb);
                 if (probe != null && probe != BLOCKED_GROUND && probe.y() >= top.y() - EDGE_RISE * 0.5) {
                     onTop = half;
                 } else {
@@ -2260,7 +2261,7 @@ public final class BntPhysicsEvents {
     @Nullable
     private static BntPhysicsEvents.GroundHit castGround(
         KineticBlockEntity kbe, Vec3 centre, Vec3 standing, Vec3 sampleAxis, double sampleOffset, double radius, double maxCastHeight,
-        double above, double below, Pose3dc pose, SubLevel containingSubLevel, boolean buried
+        double above, double below, Pose3dc pose, SubLevel containingSubLevel, double climb
     ) {
         Vec3 upward = pressUp(kbe);
         double centreHeight = centre.dot(upward);
@@ -2321,7 +2322,7 @@ public final class BntPhysicsEvents {
                         return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (!(hitNormal.dot(0.0, 1.0, 0.0) < 0.5)) {
-                    if (buried || worldHit.y < standing.y) {
+                    if (worldHit.y < standing.y + climb) {
                         return new BntPhysicsEvents.GroundHit(hitHeight, dir, hitSubLevel, clipResult.getBlockPos(), false);
                     }
                 } else if (hitNormal.dot(up) >= 0.5
