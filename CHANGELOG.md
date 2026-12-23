@@ -50,6 +50,8 @@
 - Tracks with road wheels set to a side in Route mode no longer end up wrapped around the wrong side of a wheel, which could slow a tank to a crawl. Tracks saved that way are put right when the world loads.
 - Inserting a cogwheel into a track puts it into the stretch that was clicked, whichever way round the track was built.
 - Track advancements are no longer awarded when the click did not build a track.
+- Assembling or disassembling a vehicle through the middle of a two-wide cogwheel no longer duplicates its Suspension Piece.
+- Widening a cogwheel on a bogie and fitting a suspension arm to the new half no longer loses a Suspension Piece.
 - Loading a world no longer crashes the game with Sable 2.0.7.
 - Loading chunks with cogwheel chains no longer crashes the game with Sodium.
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.

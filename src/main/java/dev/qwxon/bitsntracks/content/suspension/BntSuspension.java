@@ -7,12 +7,15 @@ import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelShafts;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
+import dev.qwxon.bitsntracks.content.BntWideSide;
 import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -450,7 +453,13 @@ public final class BntSuspension {
     }
 
     public static void attach(KineticBlockEntity kinetic, int side, int facing, Direction up) {
-        for (KineticBlockEntity cog : withWidePartner(kinetic)) {
+        List<KineticBlockEntity> cogs = withWidePartner(kinetic);
+        for (KineticBlockEntity cog : cogs) {
+            if (isBogie(cog)) {
+                detach(cog.getLevel(), cog.getBlockPos(), cog, true);
+            }
+        }
+        for (KineticBlockEntity cog : cogs) {
             if (cog instanceof KineticBlockEntityPhysicsAccess access) {
                 access.bnt$setSuspension(side, facing);
                 access.bnt$setSuspensionUp(up);
@@ -543,6 +552,26 @@ public final class BntSuspension {
             Block.popResource(level, pos, new ItemStack(BitsNTracksItems.SUSPENSION_PIECE.get(), pieces));
         }
         return pieces;
+    }
+
+    public static void splitSharedPieces(Level level, Iterable<BlockPos> moving) {
+        Map<BlockPos, BlockPos> halves = new HashMap<>();
+        for (BlockPos pos : moving) {
+            BlockPos partnerPos = sharesPiece(level.getBlockEntity(pos)) ? BntCogwheelPairing.partnerPos(level, pos) : null;
+            if (partnerPos != null && sharesPiece(level.getBlockEntity(partnerPos))) {
+                halves.put(pos.immutable(), partnerPos.immutable());
+            }
+        }
+        halves.forEach((pos, partnerPos) -> {
+            BlockPos giving = BntCogwheelPairing.sideOf(level.getBlockState(pos)) == BntWideSide.NEGATIVE ? pos : partnerPos;
+            if (!halves.containsKey(partnerPos) && level.getBlockEntity(giving) instanceof KineticBlockEntity kinetic) {
+                clear(kinetic);
+            }
+        });
+    }
+
+    private static boolean sharesPiece(BlockEntity be) {
+        return hasPiece(be) && Math.abs(((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide()) != BOGIE;
     }
 
     private static void clear(KineticBlockEntity kinetic) {
