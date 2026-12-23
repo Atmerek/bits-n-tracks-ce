@@ -43,6 +43,7 @@
 ### Fixed
 
 - Cogwheels no longer stay tinted green after their network recovers from overstress.
+- Tires resized by another mod, such as Create: Scalable Wheels, are drawn at their real size on wheel mounts adjusted with the Cog Alignment Lever or Suspension Tool.
 - Linking cogwheels on different vehicles, or on a vehicle and the ground, no longer fills the screen with item stacks and drops the frame rate; the link is refused with a message.
 - A road wheel pushed up into the top of its track no longer leaves the track wrapped around it after it drops back.
 - Road wheels pushed far up by an edge or a step no longer drop out of the track for a moment.

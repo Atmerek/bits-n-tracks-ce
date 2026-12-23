@@ -219,7 +219,7 @@ public final class BntWheelMountRenderer {
         float scale = tire == null ? 1.0F : BntWheelMounts.scale(be);
         double drawn = tire == null ? OUTLINE_NO_TIRE : tire.radius() * scale;
         double radius = drawn + OUTLINE_MARGIN;
-        double halfWidth = OUTLINE_HALF_WIDTH * scale + OUTLINE_MARGIN;
+        double halfWidth = OUTLINE_HALF_WIDTH * scale * (tire == null ? 1.0F : tireScale(mount.getHeldItem(), tire)) + OUTLINE_MARGIN;
         boolean centered = BntNarrowRoads.centered(be.getBlockState());
         double reach = centered ? 0.0 : BntNarrowRoads.owns(be.getBlockState()) ? NARROW_REACH : -(MOUNT_Z + WHEEL_Z);
         double drop = mount.getLerpedExtension(1.0F) + (centered && tire != null ? drawn / 2.0 : 0.0);
@@ -233,6 +233,11 @@ public final class BntWheelMountRenderer {
         return new AABB(centre.x - x, centre.y - radius, centre.z - z, centre.x + x, centre.y + radius, centre.z + z);
     }
 
+    private static float tireScale(ItemStack stack, TireLike tire) {
+        TireLike stock = stack.getPrototype().get(OffroadDataComponents.TIRE);
+        return stock == null || stock.radius() <= 0.0F || !stock.model().equals(tire.model()) ? 1.0F : tire.radius() / stock.radius();
+    }
+
     private static void renderTire(WheelMountBlockEntity be, BlockState state, PoseStack ms, MultiBufferSource buffer, VertexConsumer vb,
                                    int light, int overlay) {
         ItemStack stack = be.getHeldItem();
@@ -240,7 +245,7 @@ public final class BntWheelMountRenderer {
         if (tire == null) {
             return;
         }
-        float scale = BntWheelMounts.scale(be);
+        float scale = BntWheelMounts.scale(be) * tireScale(stack, tire);
         ms.scale(scale, scale, scale);
         Vec3 rotation = tire.rotation();
         ms.mulPose(Axis.XP.rotation((float)Math.toRadians(rotation.x)));
