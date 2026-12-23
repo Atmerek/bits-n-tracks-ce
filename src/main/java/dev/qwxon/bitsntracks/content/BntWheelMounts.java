@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.interaction.BntToolSounds;
 import dev.qwxon.bitsntracks.physics.BntTuning;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.block.BlockEntitySubLevelActor;
+import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,11 +19,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.client.model.data.ModelProperty;
 import org.jetbrains.annotations.Nullable;
 
@@ -43,6 +47,7 @@ public final class BntWheelMounts {
     private static final int SIZE_STEP = 10;
     private static final double AIR_EXTENSION = 0.65;
     private static final double PROBE_MARGIN = 1.0;
+    private static final double BURIED_DEPTH = 0.05;
 
     private BntWheelMounts() {
     }
@@ -108,6 +113,15 @@ public final class BntWheelMounts {
         BlockState state = be.getBlockState();
         Vec3 stock = BntMountOwnership.takesOver() ? be.getBlockPos().relative(facing(state)).getCenter() : centre;
         return stock.add(plotOffset(state, access));
+    }
+
+    public static double buriedLift(BlockEntity be, Vec3 centre) {
+        if (!(be instanceof BntWheelMountAccess access) || !BntMountOwnership.active(be) || access.bnt$getWheelUp() >= 0.0F || be.getLevel() == null) {
+            return 0.0;
+        }
+        ClipContext clip = new ClipContext(centre, centre.subtract(0.0, BURIED_DEPTH, 0.0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
+        ((ClipContextExtension)clip).sable$setIgnoredSubLevel(Sable.HELPER.getContaining(be));
+        return be.getLevel().clip(clip).getType() == HitResult.Type.MISS ? 0.0 : -access.bnt$getWheelUp();
     }
 
     public static float offset(BlockEntity be, Axis axis) {

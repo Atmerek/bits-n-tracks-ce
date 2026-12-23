@@ -52,6 +52,7 @@
 - Track advancements are no longer awarded when the click did not build a track.
 - Assembling or disassembling a vehicle through the middle of a two-wide cogwheel no longer duplicates its Suspension Piece.
 - Widening a cogwheel on a bogie and fitting a suspension arm to the new half no longer loses a Suspension Piece.
+- Wheels lowered on Aeronautics wheel mounts no longer sink into the ground and stay there after a drop.
 - Loading a world no longer crashes the game with Sable 2.0.7.
 - Loading chunks with cogwheel chains no longer crashes the game with Sodium.
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.

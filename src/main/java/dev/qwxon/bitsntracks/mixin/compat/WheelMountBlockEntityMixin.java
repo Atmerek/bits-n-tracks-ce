@@ -30,6 +30,7 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -62,6 +63,8 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     private double bnt$yaw;
     @Unique
     private double bnt$lastYaw;
+    @Unique
+    private double bnt$probeLift;
     @Unique
     private final int[] bnt$tuning = BntTuning.defaults();
 
@@ -276,12 +279,36 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
     }
 
     @ModifyExpressionValue(
-        method = {"sable$physicsTick", "computeMaxExtensionToTerrain"},
+        method = "sable$physicsTick",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;getCenter()Lnet/minecraft/world/phys/Vec3;"),
         require = 0
     )
     private Vec3 bnt$shiftWheel(Vec3 centre) {
         return BntWheelMounts.shifted(this, centre);
+    }
+
+    @ModifyExpressionValue(
+        method = "computeMaxExtensionToTerrain",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/core/BlockPos;getCenter()Lnet/minecraft/world/phys/Vec3;"),
+        require = 0
+    )
+    private Vec3 bnt$startProbe(Vec3 centre) {
+        Vec3 shifted = BntWheelMounts.shifted(this, centre);
+        bnt$probeLift = BntWheelMounts.buriedLift(this, shifted);
+        return shifted.add(0.0, bnt$probeLift, 0.0);
+    }
+
+    @ModifyArg(
+        method = "computeMaxExtensionToTerrain",
+        at = @At(
+            value = "INVOKE",
+            target = "Ldev/ryanhcode/offroad/content/blocks/wheel_mount/WheelMountBlockEntity$TerrainCastResult;<init>(DLnet/minecraft/core/Direction;Ldev/ryanhcode/sable/sublevel/SubLevel;Lnet/minecraft/core/BlockPos;)V"
+        ),
+        index = 0,
+        require = 0
+    )
+    private double bnt$measureFromWheel(double extension) {
+        return extension - bnt$probeLift;
     }
 
     @ModifyExpressionValue(
@@ -304,7 +331,7 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         TireLike tire = ((WheelMountBlockEntity)(Object)this).getHeldItem().get(OffroadDataComponents.TIRE);
         return tire == null || !BntMountOwnership.active(this)
             ? original
-            : BntWheelMounts.probeLength(this, original, tire.radius() * BntWheelMounts.scale(this));
+            : BntWheelMounts.probeLength(this, original, tire.radius() * BntWheelMounts.scale(this)) + bnt$probeLift;
     }
 
     @ModifyExpressionValue(
