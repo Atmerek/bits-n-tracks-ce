@@ -141,7 +141,7 @@
     "bits_n_tracks.tool_panel.none.fitted": "Установите балансир подвески, чтобы настраивать",
     "bits_n_tracks.tool_panel.row.suspension": "Подвеска",
     "bits_n_tracks.tool_panel.suspension.none": "Нет",
-    "bits_n_tracks.tool_panel.key.shift": "Сдвиг",
+    "bits_n_tracks.tool_panel.key.shift": "Shift",
     "key.categories.bits_n_tracks": "Bits 'n' Tracks",
     "key.bits_n_tracks.next_mode": "Следующий режим инструмента",
     "key.bits_n_tracks.previous_mode": "Предыдущий режим инструмента",

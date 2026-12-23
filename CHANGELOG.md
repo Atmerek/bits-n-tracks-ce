@@ -68,6 +68,7 @@
 - Players and mobs collide with offset and suspended cogwheels where they are drawn, not where their block is, on vehicles and off them.
 - Hidden shaft ends and hidden cogwheels no longer block players and mobs, and the outline leaves out hidden shaft ends.
 - Sneaking on a vehicle's physics cogwheels no longer holds the player in place.
+- The Russian translation of the tool panel names the Shift key correctly.
 
 ## 3.1.0
 
