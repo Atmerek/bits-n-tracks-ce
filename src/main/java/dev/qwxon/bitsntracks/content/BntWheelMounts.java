@@ -86,6 +86,14 @@ public final class BntWheelMounts {
         return Math.max(0.0, AIR_EXTENSION * (BntTuning.TRAVEL.mountScale(access.bnt$getMountTuning(BntTuning.TRAVEL)) - 1.0));
     }
 
+    public static double extraClearance(BlockEntity be, double radius) {
+        if (!(be instanceof BntWheelMountAccess access) || !BntMountOwnership.active(be)) {
+            return 0.0;
+        }
+        double grown = radius * (scale(be) - 1.0) * (BntNarrowRoads.centered(be.getBlockState()) ? 1.5 : 1.0);
+        return Math.max(0.0, grown - access.bnt$getWheelUp());
+    }
+
     public static Vec3 plotOffset(BlockState state, BntWheelMountAccess access) {
         Direction facing = facing(state);
         Vec3 out = Vec3.atLowerCornerOf(facing.getNormal()).scale(access.bnt$getWheelOut());

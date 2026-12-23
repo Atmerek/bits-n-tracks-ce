@@ -293,6 +293,12 @@ public abstract class WheelMountBlockEntityMixin extends KineticBlockEntity impl
         return radius * BntWheelMounts.scale(this);
     }
 
+    @ModifyExpressionValue(method = "computeMaxExtension", at = @At(value = "CONSTANT", args = "doubleValue=-0.45"), require = 0)
+    private double bnt$liftWheel(double original) {
+        TireLike tire = ((WheelMountBlockEntity)(Object)this).getHeldItem().get(OffroadDataComponents.TIRE);
+        return tire == null ? original : original - BntWheelMounts.extraClearance(this, tire.radius());
+    }
+
     @ModifyExpressionValue(method = "computeMaxExtensionToTerrain", at = @At(value = "CONSTANT", args = "doubleValue=5.0"), require = 0)
     private double bnt$reachGround(double original) {
         TireLike tire = ((WheelMountBlockEntity)(Object)this).getHeldItem().get(OffroadDataComponents.TIRE);
