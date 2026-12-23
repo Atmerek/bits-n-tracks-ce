@@ -27,6 +27,7 @@ public abstract class PlaceCogwheelChainPacketMixin {
     @WrapMethod(method = "handle")
     private void bnt$placeAsOwn(ServerPlayer player, Operation<Void> original) {
         Level level = player.level();
+        CogwheelChain before = bnt$placedChain(level);
         BntCogwheels.setPlacementLevel(level);
         boolean previous = BntChainGeometry.beginOwn(BntChainGeometry.ownNodes(level, this.worldSpacePartialChain().getVisitedNodes()));
         try {
@@ -35,21 +36,25 @@ public abstract class PlaceCogwheelChainPacketMixin {
             BntChainGeometry.endOwn(previous);
             BntCogwheels.setPlacementLevel(null);
         }
-        bnt$award(player, level);
+        CogwheelChain placed = bnt$placedChain(level);
+        if (placed != null && placed != before) {
+            bnt$award(player, placed);
+        }
     }
 
     @Unique
-    private void bnt$award(ServerPlayer player, Level level) {
+    private CogwheelChain bnt$placedChain(Level level) {
         List<PlacingCogwheelNode> nodes = this.worldSpacePartialChain().getVisitedNodes();
         BlockPos controllerPos = nodes.isEmpty() || !level.isLoaded(nodes.get(0).pos()) ? null : BntChains.controllerPos(level, nodes.get(0).pos());
-        if (controllerPos == null || !BntCogwheels.isOwnChain(level, controllerPos)) {
-            return;
-        }
+        return controllerPos == null || !BntCogwheels.isOwnChain(level, controllerPos) ? null : BntChains.chainAt(level, controllerPos);
+    }
+
+    @Unique
+    private void bnt$award(ServerPlayer player, CogwheelChain chain) {
         BitsNTracksAdvancements.TRACK.award(player);
-        CogwheelChain chain = BntChains.chainAt(level, controllerPos);
-        if (chain != null && chain.getChainType() == BntCogwheelChainTypes.INDUSTRIAL_BELT_CHAIN.get()) {
+        if (chain.getChainType() == BntCogwheelChainTypes.INDUSTRIAL_BELT_CHAIN.get()) {
             BitsNTracksAdvancements.INDUSTRIAL_BELT.award(player);
-        } else if (chain != null && chain.getChainType() == BntCogwheelChainTypes.TANK_TREAD_CHAIN.get()) {
+        } else if (chain.getChainType() == BntCogwheelChainTypes.TANK_TREAD_CHAIN.get()) {
             BitsNTracksAdvancements.TANK_TREAD.award(player);
         }
     }

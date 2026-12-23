@@ -76,11 +76,74 @@ public final class BntChainEdit {
             }
         }
 
-        int start = cogs[0];
-        if (start < 0) {
+        if (cogs[0] < 0) {
             return edges;
         }
+        int[] ends = runEnds(chain.getSegments(), cogs);
+        if (descends(cogs, size)) {
+            int[] reversed = new int[count];
+            for (int i = 0; i < count; i++) {
+                reversed[i] = ends[count - 1 - i];
+            }
+            int[] reversedEdges = ascendingEdges(reversed, size);
+            for (int i = 0; i < count; i++) {
+                edges[i] = reversedEdges[count - 1 - i];
+            }
+        } else {
+            edges = ascendingEdges(cogs, size);
+        }
+        for (int i = 0; i < count; i++) {
+            int from = cogs[i];
+            int to = ends[i];
+            if (from >= 0 && to >= 0 && from != to) {
+                if (cyclicDistance(from, to, size) == 1) {
+                    edges[i] = from;
+                } else if (cyclicDistance(to, from, size) == 1) {
+                    edges[i] = to;
+                }
+            }
+        }
+        return edges;
+    }
 
+    private static int[] runEnds(List<CogwheelChainSegment> segments, int[] cogs) {
+        int count = cogs.length;
+        int[] ends = new int[count];
+        for (int i = 0; i < count; i++) {
+            ends[i] = cogs[i];
+            if (i >= segments.size() || segments.get(i).type() != SegmentType.BETWEEN_NODES) {
+                continue;
+            }
+            for (int step = 1; step < count; step++) {
+                int ahead = cogs[(i + step) % count];
+                if (ahead >= 0 && ahead != cogs[i]) {
+                    ends[i] = ahead;
+                    break;
+                }
+            }
+        }
+        return ends;
+    }
+
+    private static boolean descends(int[] cogs, int size) {
+        int turns = 0;
+        int previous = cogs[cogs.length - 1];
+        for (int cog : cogs) {
+            if (cog < 0) {
+                continue;
+            }
+            if (previous >= 0 && previous != cog) {
+                turns += Integer.compare(cyclicDistance(cog, previous, size), cyclicDistance(previous, cog, size));
+            }
+            previous = cog;
+        }
+        return turns < 0;
+    }
+
+    private static int[] ascendingEdges(int[] cogs, int size) {
+        int count = cogs.length;
+        int[] edges = new int[count];
+        int start = cogs[0];
         int pointer = start;
         int base = start;
         for (int i = 0; i < count; i++) {
