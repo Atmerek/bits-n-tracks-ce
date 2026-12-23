@@ -10,7 +10,10 @@ import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -25,7 +28,15 @@ public final class BntChainGeometry {
     private static final double STRAIGHT_BEND = Math.toRadians(2.0);
     private static final double REVERSE_WRAP = Math.PI;
     private static final int REWRAP_PASSES = 3;
+    private static final int KNOWN_ROUTES = 256;
     private static final ThreadLocal<Boolean> OWN = ThreadLocal.withInitial(() -> false);
+    private static final ThreadLocal<Map<RouteKey, Direction[]>> NEEDED_ROUTES = ThreadLocal.withInitial(
+        () -> new LinkedHashMap<>(16, 0.75F, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<RouteKey, Direction[]> eldest) {
+                return this.size() > KNOWN_ROUTES;
+            }
+        });
 
     private BntChainGeometry() {
     }
@@ -233,6 +244,12 @@ public final class BntChainGeometry {
         Layout settled = settled(xs, ys, radii, axis, pathNodes, previous);
         if (settled != null) {
             return settled;
+        }
+
+        if (previous != null && previous.sides().length == count && routes(pathNodes) == null
+            && !BntBeltRoute.uniform(previous.sides(), previous.sequence())) {
+            Layout fresh = solve(xs, ys, radii, axis, pathNodes, null, null);
+            return fresh == null || chirality(fresh) == chirality(previous) ? fresh : reversed(fresh);
         }
 
         boolean[] held = previous == null || previous.sides().length != count ? null : new boolean[count];
@@ -719,6 +736,138 @@ public final class BntChainGeometry {
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
         return BntBeltSolver.tangled(xs, ys, radii, layout.sides(), layout.sequence());
+    }
+
+    static Direction[] neededRoutes(List<PathedCogwheelNode> pathNodes, Direction[] routes) {
+        int count = pathNodes.size();
+        Axis axis = sharedAxis(pathNodes);
+        if (axis == null || count < 2) {
+            return routes;
+        }
+        double[] xs = new double[count];
+        double[] ys = new double[count];
+        double[] radii = new double[count];
+        fillLive(pathNodes, axis, xs, ys, radii);
+
+        double[] values = new double[count * 4 + 1];
+        values[count * 4] = axis.ordinal();
+        for (int i = 0; i < count; i++) {
+            values[i * 4] = xs[i];
+            values[i * 4 + 1] = ys[i];
+            values[i * 4 + 2] = radii[i];
+            values[i * 4 + 3] = routes[i] == null ? -1.0 : routes[i].ordinal();
+        }
+        RouteKey key = new RouteKey(values);
+        Map<RouteKey, Direction[]> known = NEEDED_ROUTES.get();
+        Direction[] needed = known.get(key);
+        if (needed == null) {
+            needed = solveNeededRoutes(pathNodes, routes);
+            known.put(key, needed);
+        }
+        return needed;
+    }
+
+    private static Direction[] solveNeededRoutes(List<PathedCogwheelNode> pathNodes, Direction[] routes) {
+        int count = routes.length;
+        Direction[] needed = new Direction[count];
+        Layout automatic = resolveWith(pathNodes, needed);
+        boolean dropped = false;
+        for (int i = 0; i < count; i++) {
+            if (routes[i] != null) {
+                if (reaches(pathNodes, automatic, i, routes[i])) {
+                    dropped = true;
+                } else {
+                    needed[i] = routes[i];
+                }
+            }
+        }
+        if (!dropped) {
+            return routes;
+        }
+
+        Layout layout = resolveWith(pathNodes, needed);
+        for (int i = 0; i < count; i++) {
+            if (routes[i] != null && needed[i] == null && !reaches(pathNodes, layout, i, routes[i])) {
+                return routes;
+            }
+        }
+        return needed;
+    }
+
+    private static Layout resolveWith(List<PathedCogwheelNode> pathNodes, Direction[] routes) {
+        Function<BlockPos, Direction> previous = BntChainMotion.swapRouteSource(routeSource(pathNodes, routes));
+        try {
+            return resolve(pathNodes, null);
+        } finally {
+            BntChainMotion.swapRouteSource(previous);
+        }
+    }
+
+    static Function<BlockPos, Direction> routeSource(List<PathedCogwheelNode> pathNodes, Direction[] routes) {
+        return localPos -> {
+            for (int i = 0; i < routes.length; i++) {
+                if (routes[i] != null && pathNodes.get(i).pos().equals(localPos)) {
+                    return routes[i];
+                }
+            }
+            return null;
+        };
+    }
+
+    private record RouteKey(double[] values) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof RouteKey key && Arrays.equals(this.values, key.values);
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(this.values);
+        }
+    }
+
+    static boolean suspicious(Layout layout) {
+        boolean[] seen = new boolean[layout.sides().length];
+        for (int node : layout.sequence()) {
+            if (seen[node] || layout.sides()[node] != layout.sides()[layout.sequence()[0]]) {
+                return true;
+            }
+            seen[node] = true;
+        }
+        return false;
+    }
+
+    static boolean misrouted(List<PathedCogwheelNode> pathNodes, Layout saved, Layout fresh) {
+        int count = pathNodes.size();
+        if (fresh == null || fresh.sides().length != count || saved.sides().length != count) {
+            return false;
+        }
+
+        if (routes(pathNodes) == null && !suspicious(fresh)) {
+            return suspicious(saved);
+        }
+
+        int[] savedVisits = new int[count];
+        int[] freshVisits = new int[count];
+        for (int node : saved.sequence()) {
+            savedVisits[node]++;
+        }
+        for (int node : fresh.sequence()) {
+            freshVisits[node]++;
+        }
+        int turn = chirality(saved) * chirality(fresh);
+        boolean wrong = false;
+        for (int node = 0; node < count; node++) {
+            Direction route = BntChainMotion.routeSide(pathNodes.get(node).pos());
+            boolean held = route != null && reaches(pathNodes, saved, node, route);
+            boolean met = route != null && reaches(pathNodes, fresh, node, route);
+            if (held && !met) {
+                return false;
+            }
+            wrong |= savedVisits[node] > Math.max(1, freshVisits[node])
+                || met && !held && savedVisits[node] > 0 && saved.sides()[node] != fresh.sides()[node] * turn;
+        }
+        return wrong;
     }
 
     private static double[] planarDirection(Direction route, Axis axis) {

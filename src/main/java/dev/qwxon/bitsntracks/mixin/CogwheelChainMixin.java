@@ -189,7 +189,8 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
         if (restored != null) {
             this.bnt$restoredLayout = null;
             this.bnt$restoredSignature = null;
-            if (BntChainEngagement.tangled(level, controllerPos, nodes, restored)) {
+            if (BntChainEngagement.tangled(level, controllerPos, nodes, restored)
+                || restoredSignature == null && BntChainEngagement.misrouted(level, controllerPos, nodes, restored)) {
                 restored = null;
             } else if ((restoredSignature == null || Arrays.equals(signature, restoredSignature))
                 && BntChainEngagement.stillHolds(level, controllerPos, nodes, restored)
