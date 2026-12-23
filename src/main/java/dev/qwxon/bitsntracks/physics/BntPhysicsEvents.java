@@ -299,7 +299,7 @@ public final class BntPhysicsEvents {
                     contact.mixin.bnt$setSpringImpulse(contact.push);
                 }
             }
-            paddle(level, bodies, contacts, pulls, timeStep);
+            paddle(level, frame == null ? null : frame.logicalPose(), massData, bodies, contacts, pulls, timeStep);
 
             for (BodyLoads body : bodies) {
                 for (BntBeltContacts.BntBeltWeight weight : body.belt().weights()) {
@@ -315,89 +315,89 @@ public final class BntPhysicsEvents {
     }
 
     private static void paddle(
-        Level level, List<BodyLoads> bodies, List<BntPhysicsEvents.WheelContact> contacts, Map<BlockPos, Double> pulls, double timeStep
+        Level level, @Nullable Pose3dc frame, @Nullable MassData massData, List<BodyLoads> bodies,
+        List<BntPhysicsEvents.WheelContact> contacts, Map<BlockPos, Double> pulls, double timeStep
     ) {
         double share = BntPhysicsTuning.getWaterSpeed();
         double grip = BntPhysicsTuning.getWaterGrip();
-        if (share <= 0.0 || grip <= 0.0) {
+        if (share <= 0.0 || grip <= 0.0 || frame == null
+            || massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
             return;
         }
-        Set<BlockPos> grounded = new HashSet<>();
+        double inverseMass = massData.getInverseMass();
+        Matrix3dc inverseInertia = massData.getInverseInertiaTensor();
+        if (!Double.isFinite(inverseMass) || inverseMass <= 0.0 || inverseInertia == null) {
+            return;
+        }
+        Map<BlockPos, Double> spent = new HashMap<>();
         for (BntPhysicsEvents.WheelContact contact : contacts) {
             if (contact.hasTraction && contact.tread != null) {
-                grounded.add(contact.tread);
+                spent.merge(contact.tread, contact.isDriven ? drivingImpulse(contact) : 0.0, Double::sum);
             }
         }
+        List<Stroke> strokes = new ArrayList<>();
         for (BodyLoads body : bodies) {
-            MassData massData = body.subLevel().getMassTracker();
-            if (massData == null || massData.isInvalid() || massData.getCenterOfMass() == null) {
-                continue;
-            }
-            double inverseMass = massData.getInverseMass();
-            Matrix3dc inverseInertia = massData.getInverseInertiaTensor();
-            if (!Double.isFinite(inverseMass) || inverseMass <= 0.0 || inverseInertia == null) {
-                continue;
-            }
-            List<Stroke> strokes = new ArrayList<>();
             for (BntBeltContacts.BntBeltPaddle paddle : body.belt().paddles().values()) {
                 if (!paddles(body, paddle)) {
                     continue;
                 }
                 BntBeltContacts.BntTread tread = body.belt().treads().get(paddle.tread);
                 double goal = share * tread.surfaceSpeed();
-                double cap = Math.min(grip * paddle.wetLength * tread.width(), pulls.getOrDefault(paddle.tread, 0.0)) * timeStep;
+                double pull = Math.max(0.0, pulls.getOrDefault(paddle.tread, 0.0) * timeStep - spent.getOrDefault(paddle.tread, 0.0));
+                double cap = Math.min(grip * paddle.wetLength * tread.width() * timeStep, pull);
                 double low = -cap;
                 double high = cap;
-                if (grounded.contains(paddle.tread)) {
+                if (spent.containsKey(paddle.tread)) {
                     low = goal < -DRIVE_EPSILON ? -cap : 0.0;
                     high = goal > DRIVE_EPSILON ? cap : 0.0;
                 }
                 if (high - low < 1.0E-9) {
                     continue;
                 }
-                Vector3dc direction = getTravelDirection(paddle.axis);
-                Vector3d lever = new Vector3d(paddle.forcePoint).sub(massData.getCenterOfMass());
+                Pose3dc own = paddle.subLevel.logicalPose();
+                Vector3dc travel = getTravelDirection(paddle.axis);
+                Vector3d direction = frame.transformNormalInverse(own.transformNormal(travel, new Vector3d()));
+                Vector3d lever = frame.transformPositionInverse(own.transformPosition(paddle.forcePoint, new Vector3d()))
+                    .sub(massData.getCenterOfMass());
                 Vector3d angular = lever.cross(direction, new Vector3d());
                 Vector3d turn = inverseInertia.transform(angular, new Vector3d());
                 double along = inverseMass + angular.dot(turn);
                 if (!Double.isFinite(along) || along <= 0.0) {
                     continue;
                 }
-                Vector3d velocity = paddle.subLevel.logicalPose()
-                    .transformNormalInverse(new Vector3d(Sable.HELPER.getVelocity(level, new Vector3d(paddle.forcePoint))));
-                strokes.add(new Stroke(paddle, direction, lever, turn, along, velocity.dot(direction), goal, low, high));
+                Vector3d velocity = own.transformNormalInverse(new Vector3d(Sable.HELPER.getVelocity(level, new Vector3d(paddle.forcePoint))));
+                strokes.add(new Stroke(body.carrier(), paddle, travel, direction, lever, turn, along, velocity.dot(travel), goal, low, high));
             }
-            if (strokes.isEmpty()) {
+        }
+
+        Vector3d deltaVelocity = new Vector3d();
+        Vector3d deltaAngularVelocity = new Vector3d();
+        Vector3d pointVelocity = new Vector3d();
+        for (int iteration = 0; iteration < TRACTION_ITERATIONS; iteration++) {
+            for (Stroke stroke : strokes) {
+                deltaAngularVelocity.cross(stroke.lever, pointVelocity).add(deltaVelocity);
+                double speed = stroke.speed + pointVelocity.dot(stroke.direction);
+                double next = Mth.clamp(stroke.impulse + (stroke.goal - speed) / stroke.along, stroke.low, stroke.high);
+                double applied = next - stroke.impulse;
+                stroke.impulse = next;
+                deltaVelocity.fma(applied * inverseMass, stroke.direction);
+                deltaAngularVelocity.fma(applied, stroke.turn);
+            }
+        }
+        for (Stroke stroke : strokes) {
+            if (Math.abs(stroke.impulse) < 1.0E-9) {
                 continue;
             }
-
-            Vector3d deltaVelocity = new Vector3d();
-            Vector3d deltaAngularVelocity = new Vector3d();
-            Vector3d pointVelocity = new Vector3d();
-            for (int iteration = 0; iteration < TRACTION_ITERATIONS; iteration++) {
-                for (Stroke stroke : strokes) {
-                    deltaAngularVelocity.cross(stroke.lever, pointVelocity).add(deltaVelocity);
-                    double speed = stroke.speed + pointVelocity.dot(stroke.direction);
-                    double next = Mth.clamp(stroke.impulse + (stroke.goal - speed) / stroke.along, stroke.low, stroke.high);
-                    double applied = next - stroke.impulse;
-                    stroke.impulse = next;
-                    deltaVelocity.fma(applied * inverseMass, stroke.direction);
-                    deltaAngularVelocity.fma(applied, stroke.turn);
-                }
-            }
-            for (Stroke stroke : strokes) {
-                if (Math.abs(stroke.impulse) < 1.0E-9) {
-                    continue;
-                }
-                body.carrier().bnt$getForceTotal()
-                    .applyImpulseAtPoint(stroke.paddle.subLevel, stroke.paddle.forcePoint, new Vector3d(stroke.direction).mul(stroke.impulse));
-                body.carrier().bnt$markQueuedForForceApplication();
-            }
+            stroke.carrier.bnt$getForceTotal()
+                .applyImpulseAtPoint(stroke.paddle.subLevel, stroke.paddle.forcePoint, new Vector3d(stroke.travel).mul(stroke.impulse));
+            stroke.carrier.bnt$markQueuedForForceApplication();
         }
     }
 
     private static final class Stroke {
+        private final KineticBlockEntityPhysicsAccess carrier;
         private final BntBeltContacts.BntBeltPaddle paddle;
+        private final Vector3dc travel;
         private final Vector3dc direction;
         private final Vector3dc lever;
         private final Vector3dc turn;
@@ -409,10 +409,12 @@ public final class BntPhysicsEvents {
         private double impulse;
 
         private Stroke(
-            BntBeltContacts.BntBeltPaddle paddle, Vector3dc direction, Vector3dc lever, Vector3dc turn,
-            double along, double speed, double goal, double low, double high
+            KineticBlockEntityPhysicsAccess carrier, BntBeltContacts.BntBeltPaddle paddle, Vector3dc travel, Vector3dc direction,
+            Vector3dc lever, Vector3dc turn, double along, double speed, double goal, double low, double high
         ) {
+            this.carrier = carrier;
             this.paddle = paddle;
+            this.travel = travel;
             this.direction = direction;
             this.lever = lever;
             this.turn = turn;
