@@ -18,6 +18,7 @@ import dev.qwxon.bitsntracks.interaction.BntCogwheelInteraction;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -47,7 +48,7 @@ public final class BntToolOutlines {
     private static BlockPos reachablePos;
     private static int reachableRoute;
     private static long reachableTick;
-    private static Set<Direction> reachable = Set.of();
+    private static Map<Direction, BntChainEngagement.Reach> reachable = Map.of();
 
     private BntToolOutlines() {
     }
@@ -381,19 +382,20 @@ public final class BntToolOutlines {
         if (result == null && pinnedSide == null) {
             return;
         }
-        boolean reachable = result == null || reachableRoutes(level, pos).contains(result);
+        BntChainEngagement.Reach side = result == null ? BntChainEngagement.Reach.OPEN : routeSides(level, pos).get(result);
+        boolean accepted = side == BntChainEngagement.Reach.OPEN || side == BntChainEngagement.Reach.MET && pinnedSide != null;
         BntToolVisuals.box("bnt_tool_route_aim", BntToolVisuals.marker(at(centre, result, reach), blockAxis, halfDepth),
-            reachable ? BntToolVisuals.HOVER : BntToolVisuals.WARNING, BntToolVisuals.THIN);
+            accepted ? BntToolVisuals.HOVER : BntToolVisuals.WARNING, BntToolVisuals.THIN);
     }
 
-    private static Set<Direction> reachableRoutes(ClientLevel level, BlockPos pos) {
+    private static Map<Direction, BntChainEngagement.Reach> routeSides(ClientLevel level, BlockPos pos) {
         long now = level.getGameTime();
         int route = level.getBlockEntity(pos) instanceof KineticBlockEntityPhysicsAccess access ? access.bnt$getTrackRouteSide() : -1;
         if (!pos.equals(reachablePos) || route != reachableRoute || now - reachableTick >= REACHABLE_REFRESH || now < reachableTick) {
             reachablePos = pos.immutable();
             reachableRoute = route;
             reachableTick = now;
-            reachable = BntChainEngagement.reachableRoutes(level, pos);
+            reachable = BntChainEngagement.routeSides(level, pos);
         }
         return reachable;
     }

@@ -847,7 +847,7 @@ public final class BntBeltSolver {
         for (int i = 0; i < count; i++) {
             double[] incoming = runs[(i - 1 + count) % count];
             double angle = wrap(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]);
-            grazed[i] = sweep(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]) > Math.PI;
+            grazed[i] = sweep(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]) > PHANTOM_ARC;
             parts[i * 2] = new double[]{
                 0.0, xs[i], ys[i], radii[i],
                 Math.atan2(incoming[4], incoming[3]), angle > PHANTOM_ARC ? 0.0 : angle, -sides[i]

@@ -280,7 +280,7 @@ public final class BntToolHud {
                     int side = access.bnt$getTrackRouteSide();
                     Component route = side < 0 || side >= Direction.values().length
                         ? Component.translatable("bits_n_tracks.tool_panel.route.automatic")
-                        : Component.translatable("bits_n_tracks.tool_panel.side." + Direction.values()[side].getOpposite().getName());
+                        : Component.translatable("bits_n_tracks.tool_panel.side." + Direction.values()[side].getName());
                     rows.add(Row.value(Component.translatable("bits_n_tracks.tool_panel.row.routing"), route, TEXT, false));
                     actions.add(action("wrap", RMB));
                     actions.add(action("unwrap", RMB));

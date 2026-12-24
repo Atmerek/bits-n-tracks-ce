@@ -246,6 +246,7 @@
     "bits_n_tracks.tool_panel.message.bogie.farthest": "Тележки не могут быть раздвинуты еще дальше",
     "bits_n_tracks.tool_panel.message.shaft.piece": "Валы, удерживающие балансиры подвески нельзя скрыть",
     "bits_n_tracks.tool_panel.message.route_unreachable": "Трак не может дотянуться до этой стороны",
+    "bits_n_tracks.tool_panel.message.route_met": "Трак уже проходит с этой стороны",
     "bits_n_tracks.tool_panel.message.on_track": "В гусенице",
     "bits_n_tracks.tool_panel.message.off_track": "Вне гусеницы",
     "chat.bits_n_tracks.suspension.first": "Нажмите ПКМ рядом с ним, чтобы установить балансир",

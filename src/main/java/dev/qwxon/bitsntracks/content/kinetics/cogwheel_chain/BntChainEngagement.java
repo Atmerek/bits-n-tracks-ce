@@ -26,7 +26,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.EnumSet;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -215,11 +215,16 @@ public final class BntChainEngagement {
         }
     }
 
-    public static Set<Direction> reachableRoutes(Level level, BlockPos pos) {
+    public enum Reach {
+        OPEN,
+        MET
+    }
+
+    public static Map<Direction, Reach> routeSides(Level level, BlockPos pos) {
         BlockPos controllerPos = BntChains.controllerPos(level, pos);
         CogwheelChain chain = BntChains.chainAt(level, controllerPos);
         if (controllerPos == null || chain == null) {
-            return Set.of();
+            return Map.of();
         }
         List<PathedCogwheelNode> nodes = chain.getChainPathCogwheelNodes();
         Axis axis = BntChainGeometry.sharedAxis(nodes);
@@ -229,7 +234,7 @@ public final class BntChainEngagement {
             index = nodeIndex(nodes, partnerPos.subtract(controllerPos));
         }
         if (axis == null || index < 0) {
-            return Set.of();
+            return Map.of();
         }
 
         BntChainGeometry.Layout held = chain instanceof BntChainGeometryRefresh refresh ? refresh.bnt$heldLayout() : null;
@@ -237,7 +242,7 @@ public final class BntChainEngagement {
             held = null;
         }
         BlockPos target = nodes.get(index).localPos();
-        Set<Direction> reachable = EnumSet.noneOf(Direction.class);
+        Map<Direction, Reach> sides = new EnumMap<>(Direction.class);
         try (BntRadiusProvider.Scope ignored = BntRadiusProvider.at(level, controllerPos)) {
             for (Direction face : Direction.values()) {
                 if (face.getAxis() == axis) {
@@ -249,16 +254,17 @@ public final class BntChainEngagement {
                     routes[i] = localPos.equals(target) ? face : routeSide(level, controllerPos.offset(localPos));
                 }
                 Direction[] needed = neededRoutes(level, controllerPos, nodes, routes);
-                if (Arrays.stream(needed).allMatch(Objects::isNull)) {
-                    reachable.add(face);
+                if (needed[index] == null) {
+                    sides.put(face, Reach.MET);
                     continue;
                 }
                 Function<BlockPos, Vec3> previous = BntChainMotion.swapDisplacementSource(
                     localPos -> alignmentDisplacement(level, controllerPos.offset(localPos)));
                 Function<BlockPos, Direction> previousRoutes = BntChainMotion.swapRouteSource(BntChainGeometry.routeSource(nodes, needed));
                 try {
-                    if (BntChainGeometry.reaches(nodes, BntChainGeometry.resolve(nodes, held), nodeIndex(nodes, target), face)) {
-                        reachable.add(face);
+                    BntChainGeometry.Layout layout = BntChainGeometry.resolve(nodes, held);
+                    if (BntChainGeometry.reaches(nodes, layout, index, face) && !BntChainGeometry.blocked(nodes, layout, index, face)) {
+                        sides.put(face, Reach.OPEN);
                     }
                 } finally {
                     BntChainMotion.swapDisplacementSource(previous);
@@ -266,7 +272,7 @@ public final class BntChainEngagement {
                 }
             }
         }
-        return reachable;
+        return sides;
     }
 
     private static int nodeIndex(List<PathedCogwheelNode> nodes, BlockPos localPos) {

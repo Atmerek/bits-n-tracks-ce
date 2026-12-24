@@ -35,6 +35,8 @@
 - Unpowered bare cogwheels roll more freely than tracks, so a single powered bare cogwheel can move a vehicle on good ground.
 - After picking a cogwheel with a Suspension Piece, the arm goes to the hinge spot you look closest to, so it can be placed from any viewing angle. On cogwheels with an upright axle, aiming at the upper or lower half of the cogwheel picks the end the arm hangs from. An arrow on the cogwheel shows which way the wheel will press. Where two arm directions share a hinge spot, moving the crosshair from the hinge toward a side picks it.
 - The Cog Alignment Lever's Width mode is called Size.
+- In Route mode the panel names the side of the cogwheel the track is on, instead of the run of track that was brought there.
+- Route mode refuses a side the track already runs on, and one that another cogwheel stands in the way of.
 - Debug logging moved to the common config, with a switch for each topic next to the main one.
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 - Tracks and cogwheels draw faster, most of all when Flywheel is off.
@@ -48,6 +50,7 @@
 - A road wheel pushed up into the top of its track no longer leaves the track wrapped around it after it drops back.
 - Road wheels pushed far up by an edge or a step no longer drop out of the track for a moment.
 - Tracks with road wheels set to a side in Route mode no longer end up wrapped around the wrong side of a wheel, which could slow a tank to a crawl. Tracks saved that way are put right when the world loads.
+- Route mode no longer turns some tracks inside out, with the belt crossing itself between the cogwheels.
 - Inserting a cogwheel into a track puts it into the stretch that was clicked, whichever way round the track was built.
 - Track advancements are no longer awarded when the click did not build a track.
 - Assembling or disassembling a vehicle through the middle of a two-wide cogwheel no longer duplicates its Suspension Piece.

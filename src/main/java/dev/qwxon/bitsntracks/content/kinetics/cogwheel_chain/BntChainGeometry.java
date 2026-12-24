@@ -615,6 +615,29 @@ public final class BntChainGeometry {
             && !BntBeltSolver.tangled(xs, ys, radii, layout.sides(), layout.sequence());
     }
 
+    public static boolean blocked(List<PathedCogwheelNode> pathNodes, Layout layout, int node, Direction route) {
+        int count = pathNodes.size();
+        Axis axis = sharedAxis(pathNodes);
+        int balance = Arrays.stream(layout.sequence()).map(at -> layout.sides()[at]).sum();
+        if (axis == null || layout.sides()[node] * balance >= 0) {
+            return false;
+        }
+        double[] xs = new double[count];
+        double[] ys = new double[count];
+        double[] radii = new double[count];
+        fillLive(pathNodes, axis, xs, ys, radii);
+        double[] face = planarDirection(route, axis);
+        for (int other = 0; other < count; other++) {
+            double dx = xs[other] - xs[node];
+            double dy = ys[other] - ys[node];
+            if (other != node && layout.sides()[other] * balance > 0 && dx * face[0] + dy * face[1] < 0.0
+                && Math.abs(dx * face[1] - dy * face[0]) < radii[other]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private record Placement(Layout layout, int side, double score) {
     }
 

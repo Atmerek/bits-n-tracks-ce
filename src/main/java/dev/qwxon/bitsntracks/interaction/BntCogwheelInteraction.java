@@ -147,10 +147,17 @@ public class BntCogwheelInteraction {
             ? null
             : Direction.values()[payload.zone()];
         int side = zone == null || zone.ordinal() == access.bnt$getTrackRouteSide() ? -1 : zone.ordinal();
-        if (side >= 0 && !BntChainEngagement.reachableRoutes(level, pos).contains(zone)) {
-            BntToolMessages.send(player, Component.translatable("bits_n_tracks.tool_panel.message.route_unreachable"));
-            BntToolSounds.refuse(player);
-            return;
+        if (side >= 0) {
+            BntChainEngagement.Reach reach = BntChainEngagement.routeSides(level, pos).get(zone);
+            boolean met = reach == BntChainEngagement.Reach.MET;
+            if (reach == null || met && access.bnt$getTrackRouteSide() < 0) {
+                BntToolMessages.send(player, Component.translatable(met
+                    ? "bits_n_tracks.tool_panel.message.route_met"
+                    : "bits_n_tracks.tool_panel.message.route_unreachable"));
+                BntToolSounds.refuse(player);
+                return;
+            }
+            side = met ? -1 : side;
         }
         Map<BlockPos, Integer> engagementBefore = BntChainEngagement.snapshot(level, pos);
         setRouteAt(level, pos, side);
