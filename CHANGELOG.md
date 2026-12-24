@@ -41,6 +41,7 @@
 - Create: Tracks and Create: Tracks+ can be installed together with this mod. The Take Over Wheel Mounts server setting picks which mod adjusts Aeronautics wheel mounts; by default this one does.
 - Tracks and cogwheels draw faster, most of all when Flywheel is off.
 - Vehicles standing still use less server time.
+- The mod is now called Bits 'n' Tracks Community Edition, without Create in front, and Bits 'n' Tracks CE in the mod list.
 
 ### Fixed
 
