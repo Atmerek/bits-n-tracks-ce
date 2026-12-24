@@ -67,6 +67,7 @@
 - Bare cogwheels and tires are solid on every side except the one their suspension presses with. They stop against walls, such as the side of a hole, instead of driving into them, and a vehicle lying on its side rests on them instead of sinking into the ground, without sliding away or bouncing when it falls.
 - Vehicles no longer sag and rock when a world loads, which could tip some of them over.
 - Parked vehicles with most of their weight at one end no longer rock back and forth on stiff suspension.
+- Vehicles standing still no longer creep when something pushes on them, such as loose cargo or a gun swinging on its mount.
 - A track or cogwheel braked before its engine starts stays braked when the engine comes up, instead of jerking forward or running at full speed.
 - Players and mobs collide with offset and suspended cogwheels where they are drawn, not where their block is, on vehicles and off them.
 - Hidden shaft ends and hidden cogwheels no longer block players and mobs, and the outline leaves out hidden shaft ends.

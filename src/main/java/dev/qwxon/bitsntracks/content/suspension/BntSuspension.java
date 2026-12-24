@@ -599,9 +599,20 @@ public final class BntSuspension {
         public Vec3 displacement(double rise) {
             double up = Math.max(-this.downCap, Math.min(this.upCap, rise));
             double height = this.reachUp + up;
-            double sign = Math.abs(this.reachAcross) < 1.0E-3 ? -this.side : Math.signum(this.reachAcross);
-            double reach = sign * Math.sqrt(Math.max(0.0, this.length * this.length - height * height));
+            double reach = this.swingSide() * Math.sqrt(Math.max(0.0, this.length * this.length - height * height));
             return this.across.scale(reach - this.reachAcross).add(this.up.scale(up));
+        }
+
+        public double swingSide() {
+            return Math.abs(this.reachAcross) < 1.0E-3 ? -this.side : Math.signum(this.reachAcross);
+        }
+
+        public double angle(double rise) {
+            return Math.asin(Math.max(-1.0, Math.min(1.0, (this.reachUp + rise) / this.length)));
+        }
+
+        public double riseAt(double angle) {
+            return this.length * Math.sin(angle) - this.reachUp;
         }
     }
 

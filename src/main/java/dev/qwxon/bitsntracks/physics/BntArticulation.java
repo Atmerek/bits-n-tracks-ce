@@ -31,11 +31,14 @@ public final class BntArticulation {
     private final Vector3d[][] drifts;
     private final double[][] inverse;
     private final int freeAxes;
+    private final double[] masses;
 
     private BntArticulation(
-        Map<ServerSubLevel, Integer> index, Vector3d[] centres, Vector3d[][] spins, Vector3d[][] drifts, double[][] inverse, int freeAxes
+        Map<ServerSubLevel, Integer> index, double[] masses, Vector3d[] centres, Vector3d[][] spins, Vector3d[][] drifts,
+        double[][] inverse, int freeAxes
     ) {
         this.index = index;
+        this.masses = masses;
         this.centres = centres;
         this.spins = spins;
         this.drifts = drifts;
@@ -159,7 +162,7 @@ public final class BntArticulation {
             }
         }
         double[][] inverse = invert(matrix);
-        return inverse == null ? null : new BntArticulation(index, centres, spins, drifts, inverse, axes.size());
+        return inverse == null ? null : new BntArticulation(index, masses, centres, spins, drifts, inverse, axes.size());
     }
 
     private static List<Integer> subtree(int start, List<List<Integer>> children) {
@@ -242,6 +245,34 @@ public final class BntArticulation {
         change[1] = velocity.y();
         change[2] = velocity.z();
         return change;
+    }
+
+    public Vector3d drift(double[] change) {
+        Vector3d momentum = new Vector3d();
+        double total = 0.0;
+        for (int i = 0; i < this.masses.length; i++) {
+            total += this.masses[i];
+            for (int d = 0; d < change.length; d++) {
+                momentum.fma(this.masses[i] * change[d], this.drifts[d][i]);
+            }
+        }
+        return total > 0.0 ? momentum.div(total) : momentum;
+    }
+
+    public Vector3d speed(ServerSubLevel body, double[] change) {
+        return sum(this.drifts, this.index.get(body), change);
+    }
+
+    public Vector3d spin(ServerSubLevel body, double[] change) {
+        return sum(this.spins, this.index.get(body), change);
+    }
+
+    private static Vector3d sum(Vector3d[][] parts, @Nullable Integer at, double[] change) {
+        Vector3d sum = new Vector3d();
+        for (int d = 0; at != null && d < change.length; d++) {
+            sum.fma(change[d], parts[d][at]);
+        }
+        return sum;
     }
 
     public double[] rest() {

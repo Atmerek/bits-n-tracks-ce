@@ -58,6 +58,19 @@ public final class BntBeltHold {
         return access.bnt$getBeltHold();
     }
 
+    public static double last(KineticBlockEntity wheel) {
+        return BntCogwheelPairing.beltTwin(wheel) instanceof KineticBlockEntityPhysicsAccess access ? access.bnt$getBeltHold() : 0.0;
+    }
+
+    public static void keep(Level level, KineticBlockEntity wheel) {
+        if (BntCogwheelPairing.beltTwin(wheel) instanceof KineticBlockEntityPhysicsAccess access) {
+            long now = BntPonderPhysics.clock(level);
+            if (access.bnt$getBeltHoldTick() != now) {
+                access.bnt$setBeltHold(now, carried(access, now));
+            }
+        }
+    }
+
     private static double carried(KineticBlockEntityPhysicsAccess access, long now) {
         long tick = access.bnt$getBeltHoldTick();
         return tick >= now - CARRY_TICKS && tick <= now + CARRY_TICKS ? access.bnt$getBeltHold() : 0.0;

@@ -24,6 +24,26 @@ public final class BntBuoyancy {
     private BntBuoyancy() {
     }
 
+    public static boolean wet(Level level, ServerSubLevel subLevel, List<KineticBlockEntity> wheels) {
+        Pose3d pose = subLevel.logicalPose();
+        BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
+        Vector3d centre = new Vector3d();
+        for (KineticBlockEntity wheel : wheels) {
+            BlockPos pos = wheel.getBlockPos();
+            pose.transformPosition(centre.set(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5));
+            for (int x = Mth.floor(centre.x - REACH); x <= Mth.floor(centre.x + REACH); x++) {
+                for (int y = Mth.floor(centre.y - REACH); y <= Mth.floor(centre.y + REACH); y++) {
+                    for (int z = Mth.floor(centre.z - REACH); z <= Mth.floor(centre.z + REACH); z++) {
+                        if (VoxelNeighborhoodState.isLiquid(level.getBlockState(cursor.set(x, y, z)))) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     public static void apply(Level level, ServerSubLevel subLevel, List<KineticBlockEntity> wheels, double timeStep) {
         Pose3d pose = subLevel.logicalPose();
         BlockPos.MutableBlockPos cursor = new BlockPos.MutableBlockPos();
