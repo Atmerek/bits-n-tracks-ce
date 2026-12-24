@@ -1,3 +1,5 @@
+![Bits 'n' Tracks](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/00_title.png)
+
 # Bits 'n' Tracks Community Edition
 
 [![Available on Modrinth](https://cdn.jsdelivr.net/npm/@intergrav/devins-badges@3.3.1/assets/cozy/available/modrinth_vector.svg)](https://modrinth.com/mod/bits-n-tracks-ce)
