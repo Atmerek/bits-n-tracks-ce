@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks.client.flywheel;
 import dev.engine_room.flywheel.api.instance.InstanceHandle;
 import dev.engine_room.flywheel.api.instance.InstanceType;
 import dev.engine_room.flywheel.lib.instance.AbstractInstance;
+import dev.qwxon.bitsntracks.client.BntLight;
 import net.minecraft.world.phys.Vec3;
 
 public final class BntSpanInstance extends AbstractInstance {
@@ -47,8 +48,9 @@ public final class BntSpanInstance extends AbstractInstance {
     }
 
     public BntSpanInstance light(int from, int to) {
-        lightFrom = from;
-        lightTo = to;
+        int extra = BntLight.extra(from, to);
+        lightFrom = BntLight.withExtra(from, extra);
+        lightTo = BntLight.withExtra(to, extra);
         return this;
     }
 

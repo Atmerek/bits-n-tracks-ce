@@ -32,10 +32,10 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.mixin.accessor.KineticBlockEntityEffectsAccessor;
 import dev.qwxon.bitsntracks.mixin.accessor.KineticEffectHandlerAccessor;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -99,7 +99,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     @Override
     public void updateLight(float partialTick) {
         relight = true;
-        track.relight();
+        track.invalidate();
     }
 
     @Override
@@ -185,7 +185,8 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
                 refresh();
             }
             if (relight) {
-                packedLight = LevelRenderer.getLightColor(level, pos);
+                ClientSubLevel vehicle = BntFlywheel.vehicle(blockEntity);
+                packedLight = vehicle == null ? computePackedLight() : vehicle.scaleLightColor(computePackedLight());
             }
             boolean inView = hidden && !resting && BntFlywheel.visible(blockEntity, PIECE_BOUNDS);
             if (cog != null) {

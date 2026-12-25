@@ -22,7 +22,6 @@ import java.util.WeakHashMap;
 import java.util.function.Function;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
@@ -33,7 +32,6 @@ import org.joml.Vector3f;
 public class BntClientCompat {
     private static final String STRUTS_LIGHTER = "com.cake.struts.content.IAntiClippedShadowLighter";
     private static final int UNLIT = Integer.MIN_VALUE;
-    private static final int LIGHT_REACH = 1 << 20;
     private static final ThreadLocal<ChainLights> CHAIN_LIGHTS = ThreadLocal.withInitial(ChainLights::new);
 
     public static Pose3dc drawnPose(SubLevel subLevel) {
@@ -50,74 +48,41 @@ public class BntClientCompat {
         ChainLights lights = CHAIN_LIGHTS.get();
         ChainLight cache = lights.byChain.computeIfAbsent(be, ignored -> new ChainLight());
         int tick = be.getLevel() == null ? AnimationTickHolder.getTicks() : AnimationTickHolder.getTicks(be.getLevel());
-        if (!cache.started || cache.tick != tick) {
+        if (cache.tick != tick) {
             cache.tick = tick;
-            cache.started = false;
             cache.cells.clear();
-            cache.fallback = UNLIT;
         }
         lights.current = cache;
-    }
-
-    public static int fallbackLight(BlockEntity be) {
-        ChainLight cache = CHAIN_LIGHTS.get().current;
-        if (cache == null) {
-            return LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos());
-        }
-        if (cache.fallback == UNLIT) {
-            cache.fallback = LevelRenderer.getLightColor(be.getLevel(), be.getBlockPos());
-        }
-        return cache.fallback;
     }
 
     public static void endChainLight() {
         CHAIN_LIGHTS.get().current = null;
     }
 
-    public static int chainLight(Function<Vector3f, Integer> lighter, Vector3f point) {
+    public static int chainLight(BlockEntity be, Function<Vector3f, Integer> lighter, Vector3f point) {
         ChainLights lights = CHAIN_LIGHTS.get();
         ChainLight cache = lights.current;
-        if (cache == null || !lights.isStruts(lighter)) {
+        if (cache == null || be == null || be.getLevel() == null || !lights.isStruts(lighter)) {
             return lighter.apply(point);
         }
 
         int x = Mth.floor(point.x);
         int y = Mth.floor(point.y);
         int z = Mth.floor(point.z);
-        if (!cache.started) {
-            cache.started = true;
-            cache.originX = x;
-            cache.originY = y;
-            cache.originZ = z;
-        }
+        int[] cell = cache.cells.computeIfAbsent(BlockPos.asLong(x, y, z), key -> {
+            int[] sides = new int[27];
+            Arrays.fill(sides, UNLIT);
+            return sides;
+        });
 
-        int dx = x - cache.originX;
-        int dy = y - cache.originY;
-        int dz = z - cache.originZ;
-        if (Math.abs(dx) >= LIGHT_REACH || Math.abs(dy) >= LIGHT_REACH || Math.abs(dz) >= LIGHT_REACH) {
-            return lighter.apply(point);
+        int sideX = BntLight.side(point.x);
+        int sideY = BntLight.side(point.y);
+        int sideZ = BntLight.side(point.z);
+        int slot = sideX * 9 + sideY * 3 + sideZ;
+        if (cell[slot] == UNLIT) {
+            cell[slot] = BntLight.near(be.getLevel(), be.getBlockPos().offset(x, y, z), sideX, sideY, sideZ);
         }
-
-        long key = ((long)(dx + LIGHT_REACH) << 42) | ((long)(dy + LIGHT_REACH) << 21) | (dz + LIGHT_REACH);
-        int[] cell = cache.cells.get(key);
-        if (cell == null) {
-            cell = new int[27];
-            Arrays.fill(cell, UNLIT);
-            cache.cells.put(key, cell);
-        }
-
-        int slot = lightSide(point.x) * 9 + lightSide(point.y) * 3 + lightSide(point.z);
-        int light = cell[slot];
-        if (light == UNLIT) {
-            light = lighter.apply(point);
-            cell[slot] = light;
-        }
-        return light;
-    }
-
-    private static int lightSide(float value) {
-        float offset = value - (float)Math.round(value);
-        return Math.abs(offset) < 0.3F ? (offset > 0.0F ? 1 : 2) : 0;
+        return cell[slot];
     }
 
     public static float getPartialTick() {
@@ -240,11 +205,6 @@ public class BntClientCompat {
 
     private static final class ChainLight {
         private final Long2ObjectOpenHashMap<int[]> cells = new Long2ObjectOpenHashMap<>();
-        private boolean started;
         private int tick;
-        private int originX;
-        private int originY;
-        private int originZ;
-        private int fallback = UNLIT;
     }
 }

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3dc;
 
 public final class BntFlywheel {
@@ -58,6 +59,11 @@ public final class BntFlywheel {
             return camera.distanceToSqr(position.x(), position.y(), position.z());
         }
         return camera.distanceToSqr(Vec3.atCenterOf(be.getBlockPos()));
+    }
+
+    @Nullable
+    static ClientSubLevel vehicle(BlockEntity be) {
+        return Sable.HELPER.getContainingClient(be) instanceof ClientSubLevel subLevel ? subLevel : null;
     }
 
     static int ticks() {

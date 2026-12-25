@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.render.ChainQuadBuilder.VertexEmitter;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.qwxon.bitsntracks.client.BntLight;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import java.util.ArrayList;
 import java.util.List;
@@ -693,12 +694,6 @@ public final class BntTankTread {
         }
     }
 
-    private static int lerpPackedLight(int from, int to, float t) {
-        int block = (int)Mth.lerp(t, from & 65535, to & 65535);
-        int sky = (int)Mth.lerp(t, from >> 16 & 65535, to >> 16 & 65535);
-        return block | sky << 16;
-    }
-
     private static float[][] sheet(double[][] uv) {
         float[][] faces = new float[uv.length][];
         for (int face = 0; face < uv.length; face++) {
@@ -750,7 +745,7 @@ public final class BntTankTread {
             float t = this.lengthSqr > 1.0E-8
                 ? Mth.clamp((float)(middle.dot(this.target.relTo()) / this.lengthSqr), 0.0F, 1.0F)
                 : 0.0F;
-            return lerpPackedLight(this.target.lightFrom(), this.target.lightTo(), t);
+            return BntLight.between(this.target.lightFrom(), this.target.lightTo(), t);
         }
     }
 

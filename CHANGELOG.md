@@ -60,6 +60,7 @@
 - Loading a world no longer crashes the game with Sable 2.0.7.
 - Loading chunks with cogwheel chains no longer crashes the game with Sodium.
 - The game no longer crashes when a block disconnects itself from a rotation network that becomes overstressed, and worlds stuck in that crash load again.
+- Tracks and chains are lit by the lamps, shade and coloured light around them instead of always looking like they stand under the open sky.
 - Grousers bend with the track instead of sinking into it and flickering where it sags.
 - Cogwheels, tracks and suspension no longer show through blocks and through themselves on Apple Silicon Macs with Flywheel on.
 - Tracks lying on their side no longer bend up toward blocks above them.

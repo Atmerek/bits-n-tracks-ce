@@ -13,6 +13,7 @@ import dev.qwxon.bitsntracks.client.BntTrackCache;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTankTread;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackSink;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +40,7 @@ final class BntTrackVisual implements BntTrackSink {
     private final KineticBlockEntity be;
     private final Vec3 offset;
     private final Map<Model, BntInstancePool<BntSpanInstance>> pools = new HashMap<>();
+    private ClientSubLevel vehicle;
     private ResourceLocation texture;
     private Vec3 origin = Vec3.ZERO;
     private volatile boolean dirty = true;
@@ -62,12 +64,6 @@ final class BntTrackVisual implements BntTrackSink {
 
     void invalidate() {
         dirty = true;
-    }
-
-    void relight() {
-        if (!resting) {
-            dirty = true;
-        }
     }
 
     void frame(float partialTick, boolean resting) {
@@ -155,6 +151,7 @@ final class BntTrackVisual implements BntTrackSink {
             pool.begin();
         }
 
+        vehicle = BntFlywheel.vehicle(be);
         BntTrackSink previous = BntTrackSink.CURRENT.get();
         BntTrackSink.CURRENT.set(this);
         try {
@@ -197,7 +194,7 @@ final class BntTrackVisual implements BntTrackSink {
         end(instance, 0, source);
         end(instance, 1, destination);
         instance.texture(minV, maxV)
-            .light(lightFrom, lightTo)
+            .light(lit(lightFrom), lit(lightTo))
             .stamp(stampTicks, stampPartial, (float)reach)
             .scroll(scrollV)
             .setChanged();
@@ -211,7 +208,7 @@ final class BntTrackVisual implements BntTrackSink {
         instance.frame(0, middle.subtract(length), width, thick)
             .frame(1, middle.add(length), width, thick)
             .texture(0.0F, 1.0F)
-            .light(light, light)
+            .light(lit(light), lit(light))
             .stamp(stampTicks, stampPartial, (float)reach)
             .travel(drift, along, alongRate)
             .setChanged();
@@ -226,10 +223,14 @@ final class BntTrackVisual implements BntTrackSink {
         instance.frame(0, from.at().add(origin).add(offset), from.across(), from.thick())
             .frame(1, to.at().add(origin).add(offset), to.across(), to.thick())
             .texture(0.0F, 1.0F)
-            .light(lightFrom, lightTo)
+            .light(lit(lightFrom), lit(lightTo))
             .stamp(stampTicks, stampPartial, (float)reach)
             .slide(along, alongRate, spread)
             .setChanged();
+    }
+
+    private int lit(int light) {
+        return vehicle == null ? light : vehicle.scaleLightColor(light);
     }
 
     private void end(BntSpanInstance instance, int end, List<Vec3> corners) {

@@ -21,6 +21,7 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.TrackModelBehaviourAccess;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
+import dev.qwxon.bitsntracks.client.BntLight;
 import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntTrackCache;
@@ -195,14 +196,8 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             target = "Ljava/util/function/Function;apply(Ljava/lang/Object;)Ljava/lang/Object;"
         )
     )
-    private Object bnt$fixLightClipping(Function<Vector3f, Integer> lighter, Object vecObj, @Local(argsOnly = true) KineticBlockEntity be) {
-        Vector3f vec = (Vector3f)vecObj;
-        int light = BntClientCompat.chainLight(lighter, vec);
-        if (light == 0 && be != null && be.getLevel() != null) {
-            light = BntClientCompat.fallbackLight(be);
-        }
-
-        return light;
+    private Object bnt$lightAtChain(Function<Vector3f, Integer> lighter, Object point, @Local(argsOnly = true) KineticBlockEntity be) {
+        return BntClientCompat.chainLight(be, lighter, (Vector3f)point);
     }
 
     @Inject(
@@ -327,7 +322,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         double segLenSq = relTo.lengthSqr();
         VertexEmitter emitter = (x, y, z, u, v, nx, ny, nz) -> {
             float t = segLenSq > 1.0E-8 ? Mth.clamp((float)((x * relTo.x + y * relTo.y + z * relTo.z) / segLenSq), 0.0F, 1.0F) : 0.0F;
-            int vertexLight = bnt$lerpPackedLight(lightAtSource, lightAtDest, t);
+            int vertexLight = BntLight.between(lightAtSource, lightAtDest, t);
             vc.addVertex(poseMatrix, x, y, z)
                 .setColor(1.0F, 1.0F, 1.0F, 1.0F)
                 .setUv(u, v)
@@ -453,13 +448,6 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             ordered[i] = d[bestReversed == 0 ? i + bestShift & 3 : bestShift - i + 4 & 3];
         }
         return Arrays.asList(ordered);
-    }
-
-    @Unique
-    private static int bnt$lerpPackedLight(int light1, int light2, float t) {
-        int block = (int)Mth.lerp(t, light1 & 65535, light2 & 65535);
-        int sky = (int)Mth.lerp(t, light1 >> 16 & 65535, light2 >> 16 & 65535);
-        return block | sky << 16;
     }
 
     @Unique
