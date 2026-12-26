@@ -18,7 +18,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -77,7 +76,7 @@ public class BitsNTracksBlocks {
             builder.initialProperties(SharedProperties::wooden).properties(p -> p.mapColor(MapColor.DIRT));
         }
         return builder
-            .properties(BlockBehaviour.Properties::noOcclusion)
+            .properties(p -> p.noOcclusion().forceSolidOn())
             .tag(BnbBlockTags.COGWHEEL_CHAIN_NO_SMALL_OFFSET.tag)
             .item()
             .build()
