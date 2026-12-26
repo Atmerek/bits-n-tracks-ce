@@ -72,6 +72,7 @@
 - Vehicles no longer sag and rock when a world loads, which could tip some of them over.
 - Parked vehicles with most of their weight at one end no longer rock back and forth on stiff suspension.
 - Vehicles standing still no longer creep when something pushes on them, such as loose cargo or a gun swinging on its mount.
+- Vehicles standing on another moving vehicle, such as a ship or a transporter, ride along with it instead of being left behind.
 - Team heads face forward when worn, and sit at the same height as vanilla heads when worn or in an item frame.
 - A track or cogwheel braked before its engine starts stays braked when the engine comes up, instead of jerking forward or running at full speed.
 - Players and mobs collide with offset and suspended cogwheels where they are drawn, not where their block is, on vehicles and off them.

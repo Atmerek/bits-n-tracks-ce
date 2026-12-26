@@ -136,6 +136,12 @@ public final class BntGround {
         return normal;
     }
 
+    public static Vector3d carry(Level level, @Nullable SubLevel ground, Vector3dc worldPoint) {
+        return ground == null || ground.isRemoved()
+            ? new Vector3d()
+            : Sable.HELPER.getVelocity(level, ground, ground.logicalPose().transformPositionInverse(worldPoint, new Vector3d()), new Vector3d());
+    }
+
     public static Vector3d flow(Level level, @Nullable BlockPos pos, @Nullable Direction face) {
         Vector3d flow = new Vector3d();
         if (pos == null || face == null || !(level.getBlockState(pos).getBlock() instanceof BeltBlock)

@@ -96,6 +96,8 @@ public final class BntBeltContacts {
         double penetration;
         double normalMass;
         BntGround.Surface ground;
+        @Nullable
+        SubLevel under;
         BlockPos groundPos;
         Direction groundFace;
         double support;
@@ -727,7 +729,9 @@ public final class BntBeltContacts {
         contact.forcePoint = forcePoint;
         contact.normal = normal;
         contact.penetration = depth - ENGAGE;
-        contact.velocity = Sable.HELPER.getVelocity(level, JOMLConversion.toJOML(localPoint));
+        contact.under = Sable.HELPER.getContaining(level, hit.getLocation());
+        contact.velocity = Sable.HELPER.getVelocity(level, JOMLConversion.toJOML(localPoint))
+            .sub(BntGround.carry(level, contact.under, pose.transformPosition(forcePoint, new Vector3d())));
         contact.approach = contact.velocity.dot(worldNormal);
         contact.normalMass = 1.0 / inverseNormalMass;
         contact.ground = BntGround.of(level, hit.getBlockPos());
@@ -881,7 +885,9 @@ public final class BntBeltContacts {
         contact.forcePoint = forcePoint;
         contact.normal = normal;
         contact.penetration = lift - ENGAGE;
-        contact.velocity = Sable.HELPER.getVelocity(level, JOMLConversion.toJOML(new Vec3(chord.x, localHit.y, chord.z)));
+        contact.under = hitSubLevel;
+        contact.velocity = Sable.HELPER.getVelocity(level, JOMLConversion.toJOML(new Vec3(chord.x, localHit.y, chord.z)))
+            .sub(BntGround.carry(level, hitSubLevel, pose.transformPosition(forcePoint, new Vector3d())));
         contact.approach = contact.velocity.y;
         contact.normalMass = 1.0 / inverseNormalMass;
         contact.ground = BntGround.of(level, hit.getBlockPos());

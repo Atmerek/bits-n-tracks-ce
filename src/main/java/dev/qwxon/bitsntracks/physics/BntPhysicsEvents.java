@@ -231,8 +231,17 @@ public final class BntPhysicsEvents {
                 }
                 if (frame != null) {
                     for (BntPhysicsEvents.WheelContact contact : contacts) {
-                        contact.lead = frame.logicalPose().transformNormalInverse(BntStepMotion.lead(contact.subLevel, contact.ownPoint()));
-                        contact.unseen = frame.logicalPose().transformNormalInverse(BntStepMotion.unseen(contact.subLevel, contact.ownPoint()));
+                        Vector3d lead = BntStepMotion.lead(contact.subLevel, contact.ownPoint());
+                        Vector3d unseen = BntStepMotion.unseen(contact.subLevel, contact.ownPoint());
+                        if (contact.under instanceof ServerSubLevel under && !under.isRemoved()) {
+                            BntStepMotion.sample(under, step, timeStep, DimensionPhysicsData.getGravity(level));
+                            Vector3d spot = under.logicalPose().transformPositionInverse(contact.worldPoint());
+                            Vector3d swing = BntStepMotion.swing(under, spot).sub(BntStepMotion.swing(contact.subLevel, contact.ownPoint()));
+                            lead.sub(BntStepMotion.lead(under, spot)).fma(0.5, swing);
+                            unseen.sub(BntStepMotion.change(under, spot)).sub(swing);
+                        }
+                        contact.lead = frame.logicalPose().transformNormalInverse(lead);
+                        contact.unseen = frame.logicalPose().transformNormalInverse(unseen);
                     }
                 }
                 solveTraction(level, assembly, frame, massData, contacts, timeStep, step, articulation, kick,
@@ -354,7 +363,8 @@ public final class BntPhysicsEvents {
                 BntBeltHold.keep(level, wheel);
             }
             for (BntPhysicsEvents.WheelContact contact : body.contacts()) {
-                Vector3d velocity = Sable.HELPER.getVelocity(level, contact.subLevel, contact.ownPoint(), new Vector3d());
+                Vector3d velocity = Sable.HELPER.getVelocity(level, contact.subLevel, contact.ownPoint(), new Vector3d())
+                    .sub(BntGround.carry(level, contact.under, contact.worldPoint()));
                 contact.localVelocity = (contact.framePose == null ? contact.pose : contact.framePose)
                     .transformNormalInverse(new Vector3d(velocity));
                 contact.verticalSpeed = contact.wall ? contact.localVelocity.dot(contact.normal) : velocity.y;
@@ -788,7 +798,10 @@ public final class BntPhysicsEvents {
         Vec3 centre = arm == null ? seat : seat.add(arm.displacement(settled));
         Vec3 point = pose.transformPosition(centre.subtract(upward.scale(radius)));
         Vector3d velocity = Sable.HELPER.getVelocity(level, new Vector3d(centre.x, centre.y, centre.z));
-        Vector3d flow = grounded ? BntGround.flow(level, reach.cast().minInteractingBlock, reach.cast().normal) : new Vector3d();
+        Vector3d flow = grounded
+            ? BntGround.flow(level, reach.cast().minInteractingBlock, reach.cast().normal)
+                .add(BntGround.carry(level, reach.cast().subLevel, new Vector3d(point.x, point.y, point.z)))
+            : new Vector3d();
         Vec3 overGround = new Vec3(velocity.x - flow.x, velocity.y - flow.y, velocity.z - flow.z);
         return new GroundContact(
             grounded ? reach.cast().minInteractingBlock : null,
@@ -928,7 +941,8 @@ public final class BntPhysicsEvents {
             return null;
         }
 
-        Vector3d velocity = Sable.HELPER.getVelocity(kbe.getLevel(), new Vector3d(forcePoint));
+        Vector3d velocity = Sable.HELPER.getVelocity(kbe.getLevel(), new Vector3d(forcePoint))
+            .sub(BntGround.carry(kbe.getLevel(), reach.cast().subLevel, pose.transformPosition(forcePoint, new Vector3d())));
         double verticalSpeed = velocity.y;
         Vector3d localVelocity = pose.transformNormalInverse(new Vector3d(velocity));
         if (wasLiftedUp && verticalSpeed < -0.5 && mixin.bnt$getMaxAirExtension() >= BntPhysicsTuning.getLandingSoundMinFallBlocks()) {
@@ -963,6 +977,7 @@ public final class BntPhysicsEvents {
         contact.sideD = groundAxis(sideD, flatUp);
         contact.localVelocity = localVelocity;
         contact.ground = ground;
+        contact.under = reach.cast().subLevel;
         contact.groundPos = reach.cast().minInteractingBlock;
         contact.groundFace = reach.cast().normal;
         contact.patch = BntGround.patch(radius) * (BntCogwheelPairing.isWide(state) ? 0.5 : 1.0);
@@ -1192,6 +1207,7 @@ public final class BntPhysicsEvents {
         contact.support = belt.support;
         contact.normalMass = belt.normalMass;
         contact.ground = belt.ground;
+        contact.under = belt.under;
         contact.groundPos = belt.groundPos;
         contact.groundFace = belt.groundFace;
         contact.patch = belt.length;
@@ -2447,6 +2463,8 @@ public final class BntPhysicsEvents {
         Vector3d lead = new Vector3d();
         Vector3d unseen = new Vector3d();
         @Nullable
+        SubLevel under;
+        @Nullable
         BlockPos groundPos;
         @Nullable
         Direction groundFace;
@@ -2530,6 +2548,10 @@ public final class BntPhysicsEvents {
 
         Vector3d ownPoint() {
             return this.ownPoint != null ? this.ownPoint : this.forcePoint;
+        }
+
+        Vector3d worldPoint() {
+            return this.pose.transformPosition(this.ownPoint(), new Vector3d());
         }
 
         void spring(double sprung) {

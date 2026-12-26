@@ -342,13 +342,14 @@ public final class BntWheelEffects {
             if (ground.getRenderShape() == RenderShape.INVISIBLE) {
                 return null;
             }
-            Vector3d flow = BntGround.flow(level, hit.getBlockPos(), hit.getDirection());
-            moving = moving.subtract(flow.x, flow.y, flow.z);
             location = hit.getLocation();
             SubLevel hitSubLevel = Sable.HELPER.getContaining(level, location);
             if (hitSubLevel != null) {
                 location = hitSubLevel.logicalPose().transformPosition(location);
             }
+            Vector3d flow = BntGround.flow(level, hit.getBlockPos(), hit.getDirection())
+                .add(BntGround.carry(level, hitSubLevel, new Vector3d(location.x, location.y, location.z)));
+            moving = moving.subtract(flow.x, flow.y, flow.z);
         }
 
         return new Sample(location, ground, location.dot(drive.travel()), slip(moving, belt, drive), moving.dot(drive.travel()), step, moving, false);

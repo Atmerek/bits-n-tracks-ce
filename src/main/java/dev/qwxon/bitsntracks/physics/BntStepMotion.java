@@ -23,6 +23,11 @@ public final class BntStepMotion {
     private final Vector3d leadAngular = new Vector3d();
     private final Vector3d unseenLinear = new Vector3d();
     private final Vector3d unseenAngular = new Vector3d();
+    private final Vector3d seenSpeed = new Vector3d();
+    private final Vector3d seenSpin = new Vector3d();
+    private final Vector3d changeLinear = new Vector3d();
+    private final Vector3d changeAngular = new Vector3d();
+    private double timeStep;
     private long step = Long.MIN_VALUE;
     private boolean predicted;
 
@@ -36,6 +41,9 @@ public final class BntStepMotion {
             return;
         }
         BntStepMotion motion = MOTIONS.computeIfAbsent(body, ignored -> new BntStepMotion());
+        if (motion.step == step) {
+            return;
+        }
         Pose3d pose = body.logicalPose();
         Vector3d speed = handle.getLinearVelocity(new Vector3d());
         Vector3d spin = handle.getAngularVelocity(new Vector3d());
@@ -67,6 +75,17 @@ public final class BntStepMotion {
             motion.unseenLinear.zero();
             motion.unseenAngular.zero();
         }
+        if (followed) {
+            double weight = Math.min(1.0, timeStep / UNSEEN_MEMORY);
+            motion.changeLinear.lerp(limited(new Vector3d(speed).sub(motion.seenSpeed)), weight);
+            motion.changeAngular.lerp(limited(new Vector3d(spin).sub(motion.seenSpin)), weight);
+        } else {
+            motion.changeLinear.zero();
+            motion.changeAngular.zero();
+        }
+        motion.seenSpeed.set(speed);
+        motion.seenSpin.set(spin);
+        motion.timeStep = timeStep;
         motion.position.set(pose.position());
         motion.orientation.set(pose.orientation());
         motion.speed.set(speed);
@@ -97,6 +116,20 @@ public final class BntStepMotion {
     public static Vector3d unseen(ServerSubLevel body, Vector3dc point) {
         BntStepMotion motion = MOTIONS.get(body);
         return motion == null ? new Vector3d() : at(body, point, motion.unseenLinear, motion.unseenAngular);
+    }
+
+    public static Vector3d change(ServerSubLevel body, Vector3dc point) {
+        BntStepMotion motion = MOTIONS.get(body);
+        return motion == null ? new Vector3d() : at(body, point, motion.changeLinear, motion.changeAngular);
+    }
+
+    public static Vector3d swing(ServerSubLevel body, Vector3dc point) {
+        BntStepMotion motion = MOTIONS.get(body);
+        if (motion == null) {
+            return new Vector3d();
+        }
+        Vector3d turning = at(body, point, new Vector3d(), motion.seenSpin);
+        return motion.seenSpin.cross(turning, turning).mul(motion.timeStep);
     }
 
     private static Vector3d at(ServerSubLevel body, Vector3dc point, Vector3dc linear, Vector3dc angular) {
