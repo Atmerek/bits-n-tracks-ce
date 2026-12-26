@@ -43,6 +43,7 @@
 - Tracks and cogwheels draw faster, most of all when Flywheel is off.
 - Vehicles standing still use less server time.
 - The mod is now called Bits 'n' Tracks Community Edition, without Create in front, and Bits 'n' Tracks CE in the mod list.
+- Industrial Belt tracks and tires have a more detailed texture with lugs along their edges.
 - Alesrr's Head wears his current skin.
 
 ### Fixed
