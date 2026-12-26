@@ -1003,7 +1003,7 @@ public final class BntPhysicsEvents {
         contact.stiffness = BntTuning.STIFFNESS.scale(kbe);
         contact.damping = BntTuning.DAMPING.scale(kbe);
         if (arm == null) {
-            contact.hasTraction = contact.hasTraction && reach.rise() > -RIGID_SLOP;
+            contact.hovering = reach.rise() <= -RIGID_SLOP;
             contact.penetration = reach.rise();
             contact.compression = reach.rise();
         } else {
@@ -1617,6 +1617,7 @@ public final class BntPhysicsEvents {
 
         Map<BlockPos, double[]> treads = new HashMap<>();
         for (BntPhysicsEvents.WheelContact contact : contacts) {
+            contact.hasTraction = contact.hasTraction && (!contact.hovering || contact.push > 0.0);
             if (contact.hasTraction) {
                 double[] tread = treads.computeIfAbsent(contact.tread, ignored -> new double[7]);
                 if (!contact.wall) {
@@ -2532,6 +2533,7 @@ public final class BntPhysicsEvents {
         double lateralImpulse;
         @Nullable
         BlockPos tread;
+        boolean hovering;
         boolean hasTraction;
         boolean isDriven;
         boolean bare;
