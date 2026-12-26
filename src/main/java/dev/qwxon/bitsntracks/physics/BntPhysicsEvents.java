@@ -411,15 +411,11 @@ public final class BntPhysicsEvents {
                 double goal = share * tread.surfaceSpeed();
                 double pull = Math.max(0.0, pulls.getOrDefault(paddle.tread, 0.0) * timeStep - spent.getOrDefault(paddle.tread, 0.0));
                 double cap = Math.min(grip * paddle.wetLength * tread.width() * timeStep, pull);
-                double low = -cap;
-                double high = cap;
-                if (spent.containsKey(paddle.tread)) {
-                    low = goal < -DRIVE_EPSILON ? -cap : 0.0;
-                    high = goal > DRIVE_EPSILON ? cap : 0.0;
-                }
-                if (high - low < 1.0E-9) {
+                if (cap < 1.0E-9) {
                     continue;
                 }
+                double low = goal < 0.0 ? -cap : 0.0;
+                double high = goal > 0.0 ? cap : 0.0;
                 Pose3dc own = paddle.subLevel.logicalPose();
                 Vector3dc travel = getTravelDirection(paddle.axis);
                 Vector3d direction = frame.transformNormalInverse(own.transformNormal(travel, new Vector3d()));
@@ -494,7 +490,7 @@ public final class BntPhysicsEvents {
 
     private static boolean paddles(BodyLoads body, BntBeltContacts.BntBeltPaddle paddle) {
         BntBeltContacts.BntTread tread = body.belt().treads().get(paddle.tread);
-        return tread != null && tread.driven() && paddle.wetLength > 0.0;
+        return tread != null && Math.abs(tread.surfaceSpeed()) > DRIVE_EPSILON && paddle.wetLength > 0.0;
     }
 
     private static void aimWeightStress(

@@ -108,7 +108,7 @@ public final class BntPhysicsTuning {
             .comment("Share of its grip a powered cogwheel without a track can use to drive, so wheels on bare cogwheels push only weakly and tracks do the real work. Turning by running bare cogwheels at different speeds is weakened by the same share. Holding against a sideways slide and braking are not affected. 0 lets bare cogwheels only roll.")
             .defineInRange("bareDriveGrip", 0.15, 0.0, 1.0);
         WATER_SPEED = builder
-            .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. A track that also touches the bottom or the shore drives as on land and only paddles while it is slower than that, so it can climb out but is never held back. 0 turns paddling off.")
+            .comment("Share of its own speed a track can drive a floating vehicle at by paddling with the underside of its belt in water. Paddling only pushes a vehicle up to that speed and never holds it back, so it glides on when its tracks stop. A track that also touches the bottom or the shore drives as on land as well, so it can climb out. 0 turns paddling off.")
             .defineInRange("waterSpeed", 0.15, 0.0, 1.0);
         WATER_GRIP = builder
             .comment("How hard a paddling track can push for each square block of belt underside in the water. The push is still limited by the power the track gets, like on land (see trackDrivePower).")
