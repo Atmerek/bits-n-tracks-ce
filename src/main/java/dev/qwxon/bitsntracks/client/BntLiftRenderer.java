@@ -27,6 +27,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 public final class BntLiftRenderer {
     private static final float BELT_FACE = 5.0F / 16.0F;
     private static final float CORNER = 2.0F / 16.0F;
+    private static final float END_OVERHANG = 0.05F / 16.0F;
     private static final float CAP = 0.75F;
     private static final float CAP_CENTRE = 0.25F;
     private static final float CORNER_ARC = CORNER * Mth.HALF_PI;
@@ -39,6 +40,7 @@ public final class BntLiftRenderer {
     private static final float PACKAGE_SIZE = 1.0F;
     private static final float FLAT_GAP = 0.03125F;
     private static final float BLOCK_GAP = 0.21875F;
+    private static final float BLOCK_STEP = 0.015625F;
     private static final int MAX_COPIES = 4;
 
     private record Spot(float height, float out, float turn) {
@@ -62,10 +64,10 @@ public final class BntLiftRenderer {
                 return new Spot(along, BELT_FACE, 0.0F);
             }
             if (over >= CORNER_ARC) {
-                return new Spot(length, BELT_FACE - CORNER - (over - CORNER_ARC), Mth.HALF_PI);
+                return new Spot(length + END_OVERHANG, BELT_FACE - CORNER - (over - CORNER_ARC), Mth.HALF_PI);
             }
             float turn = over / CORNER;
-            return new Spot(length - CORNER + CORNER * Mth.sin(turn), BELT_FACE - CORNER + CORNER * Mth.cos(turn), turn);
+            return new Spot(length - CORNER + (CORNER + END_OVERHANG) * Mth.sin(turn), BELT_FACE - CORNER + CORNER * Mth.cos(turn), turn);
         }
     }
 
@@ -140,7 +142,7 @@ public final class BntLiftRenderer {
             float offset = i - (copies - 1) / 2.0F;
             ms.pushPose();
             if (block) {
-                ms.translate(offset * BLOCK_GAP, 0.0F, 0.0F);
+                ms.translate(offset * BLOCK_GAP, i * BLOCK_STEP, i * BLOCK_STEP);
             } else {
                 ms.translate(offset * FLAT_GAP, 0.0F, offset * FLAT_GAP);
             }
