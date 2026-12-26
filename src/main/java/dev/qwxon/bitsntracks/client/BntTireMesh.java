@@ -68,7 +68,7 @@ public final class BntTireMesh {
             ? wide ? BntChainTextures.INDUSTRIAL_BELT_WIDE : BntChainTextures.INDUSTRIAL_BELT
             : wide ? BntChainTextures.TRACK_BELT_WIDE : BntChainTextures.TRACK_BELT;
         return new Key(CogwheelSizeHelper.getTrackRadius(state.getBlock()), state.getValue(BlockStateProperties.AXIS),
-            BntCogwheelPairing.seamOffset(state), quarters, texture, cogwheel.bnt$getGrousers() > 0, BntBeltLinks.repeatLength(),
+            BntCogwheelPairing.seamOffset(state), quarters, BntTrackPaintTexture.of(texture, cogwheel.trackPaint()), cogwheel.bnt$getGrousers() > 0, BntBeltLinks.repeatLength(),
             BntGrousers.spacing());
     }
 

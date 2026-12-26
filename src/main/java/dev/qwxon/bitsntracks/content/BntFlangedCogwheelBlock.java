@@ -8,6 +8,7 @@ import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.interaction.BntReach;
 import dev.qwxon.bitsntracks.interaction.BntToolSounds;
 import net.minecraft.sounds.SoundEvents;
@@ -222,7 +223,8 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
         ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult
     ) {
         if (BntPaint.handles(stack)) {
-            return BntPaint.apply(stack, level, pos, player, hand);
+            ItemInteractionResult tire = BntTrackPaint.applyToTire(stack, level, pos, player, hand, hitResult);
+            return tire == null ? BntPaint.apply(stack, level, pos, player, hand) : tire;
         }
         if (!stack.is(BitsNTracksItems.GROUSER.get())) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

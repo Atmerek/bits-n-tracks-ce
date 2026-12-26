@@ -44,12 +44,15 @@ public final class BntPaint {
         return dye(stack) != NONE || washes(stack);
     }
 
+    public static int colour(ItemStack stack) {
+        return washes(stack) ? NONE : dye(stack);
+    }
+
     public static ItemInteractionResult apply(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (!(level.getBlockEntity(pos) instanceof BntFlangedCogwheelBlockEntity cogwheel)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        boolean washing = washes(stack);
-        int colour = washing ? NONE : dye(stack);
+        int colour = colour(stack);
         if (cogwheel.paint() == colour) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
@@ -64,6 +67,12 @@ public final class BntPaint {
         if (partnerPos != null && level.getBlockEntity(partnerPos) instanceof BntFlangedCogwheelBlockEntity partner) {
             partner.setPaint(colour);
         }
+        spend(stack, level, pos, player, hand);
+        return ItemInteractionResult.SUCCESS;
+    }
+
+    public static void spend(ItemStack stack, Level level, BlockPos pos, Player player, InteractionHand hand) {
+        boolean washing = washes(stack);
         level.playSound(null, pos, washing ? SoundEvents.BOTTLE_EMPTY : SoundEvents.DYE_USE, SoundSource.BLOCKS, 1.0F, 1.0F);
         level.gameEvent(player, GameEvent.BLOCK_CHANGE, pos);
         if (!player.hasInfiniteMaterials()) {
@@ -73,6 +82,5 @@ public final class BntPaint {
                 stack.shrink(1);
             }
         }
-        return ItemInteractionResult.SUCCESS;
     }
 }

@@ -77,6 +77,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
     private double beltFit;
     private int grousers;
     private int paint = BntPaint.NONE;
+    private int trackPaint = BntPaint.NONE;
     private Item tire = Items.AIR;
     private Item tireTypeOf = Items.AIR;
     private CogwheelChainType tireType;
@@ -308,6 +309,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.trackRolls = item != null;
         if (item == null) {
             this.grousers = 0;
+            this.trackPaint = BntPaint.NONE;
         }
         BntTrackPlane.invalidate();
     }
@@ -425,6 +427,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         this.beltFit = tag.getDouble("BntBeltFit");
         this.grousers = Math.max(0, tag.getInt("BntGrousers"));
         this.paint = tag.contains("BntPaint", Tag.TAG_INT) ? tag.getInt("BntPaint") & 0xFFFFFF : BntPaint.NONE;
+        this.trackPaint = tag.contains("BntTrackPaint", Tag.TAG_INT) ? tag.getInt("BntTrackPaint") & 0xFFFFFF : BntPaint.NONE;
         ResourceLocation tireId = tag.contains("BntTire") ? ResourceLocation.tryParse(tag.getString("BntTire")) : null;
         this.tire = tireId == null ? Items.AIR : BuiltInRegistries.ITEM.get(tireId);
         this.trackStraight = tag.getBoolean("BntTrackStraight");
@@ -510,6 +513,9 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         }
         if (this.paint != BntPaint.NONE) {
             tag.putInt("BntPaint", this.paint);
+        }
+        if (this.trackPaint != BntPaint.NONE) {
+            tag.putInt("BntTrackPaint", this.trackPaint);
         }
         if (this.tire != Items.AIR) {
             tag.putString("BntTire", BuiltInRegistries.ITEM.getKey(this.tire).toString());
@@ -847,6 +853,16 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
             return;
         }
         this.paint = colour;
+        this.setChanged();
+        this.sendData();
+    }
+
+    public int trackPaint() {
+        return this.trackPaint;
+    }
+
+    public void setTrackPaint(int paint) {
+        this.trackPaint = paint == BntPaint.NONE ? BntPaint.NONE : paint & 0xFFFFFF;
         this.setChanged();
         this.sendData();
     }

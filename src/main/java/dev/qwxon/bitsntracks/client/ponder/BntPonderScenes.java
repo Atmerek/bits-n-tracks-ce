@@ -42,7 +42,8 @@ public final class BntPonderScenes {
             .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::grousers)
             .addStoryBoard("tire/rover", BntTireScenes::introduction)
             .addStoryBoard("flanged_cogwheel/braking", BntFlangedCogwheelScenes::braking)
-            .addStoryBoard("bob", BntBobScenes::rolling);
+            .addStoryBoard("bob", BntBobScenes::rolling)
+            .addStoryBoard("track/introduction", BntFlangedCogwheelScenes::dyeing);
 
         helper.forComponents(BitsNTracksItems.INDUSTRIAL_BELT.getId())
             .addStoryBoard("conveyor/transport", BntConveyorScenes::transport)

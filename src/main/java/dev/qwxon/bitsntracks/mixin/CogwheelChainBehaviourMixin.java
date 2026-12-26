@@ -14,6 +14,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -109,6 +110,7 @@ public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviour
     )
     private void bnt$dropGrousers(boolean drop, boolean effects, CallbackInfoReturnable<ItemStack> cir) {
         BntGrousers.destroyed((CogwheelChainBehaviour)(Object)this);
+        BntTrackPaint.destroyed((CogwheelChainBehaviour)(Object)this);
     }
 
     @Inject(

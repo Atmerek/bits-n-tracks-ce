@@ -446,9 +446,10 @@ public final class BntFlangedCogwheelScenes {
 
     public static void dyeing(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("flanged_cogwheel_dyeing", "Dyeing Cogwheels");
+        scene.title("flanged_cogwheel_dyeing", "Dyeing Cogwheels and Tracks");
         scene.configureBasePlate(0, 0, 9);
 
+        Vec3 trackTop = util.vector().of(4.5, 3.6, 5.5);
         BlockPos left = util.grid().at(2, 2, 5);
         BlockPos right = util.grid().at(6, 2, 5);
         Selection controller = util.select().position(left);
@@ -464,38 +465,47 @@ public final class BntFlangedCogwheelScenes {
         scene.idle(5);
         scene.world().showSection(wheels, Direction.DOWN);
         scene.idle(20);
-        caption(scene, "Any dye can paint a flanged cogwheel");
+        caption(scene, "Any dye can paint cogwheels, tracks and tires");
         scene.addKeyframe();
 
         scene.overlay().showControls(leftFace, Pointing.DOWN, 30).rightClick().withItem(new ItemStack(Items.RED_DYE));
         scene.idle(15);
-        setPaint(scene, controller, DyeColor.RED.getTextureDiffuseColor());
+        setPaint(scene, controller, "BntPaint", DyeColor.RED.getTextureDiffuseColor());
         scene.idle(20);
-        caption(scene, "Right-click it with a dye to paint its flanges, while the track and the teeth keep their own colour", leftFace);
-        scene.addKeyframe();
+        caption(scene, "Right-click the side of a cogwheel to paint its flanges", leftFace);
 
         scene.overlay().showControls(rightFace, Pointing.DOWN, 30).rightClick().withItem(new ItemStack(Items.LIGHT_BLUE_DYE));
         scene.idle(15);
-        setPaint(scene, rightWheel, DyeColor.LIGHT_BLUE.getTextureDiffuseColor());
+        setPaint(scene, rightWheel, "BntPaint", DyeColor.LIGHT_BLUE.getTextureDiffuseColor());
         scene.idle(20);
         caption(scene, "Each cogwheel takes its own colour, and dyes from other mods work too");
         scene.addKeyframe();
 
-        scene.overlay().showControls(leftFace, Pointing.DOWN, 30).rightClick().withItem(PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        scene.overlay().showControls(trackTop, Pointing.DOWN, 30).rightClick().withItem(new ItemStack(Items.YELLOW_DYE));
         scene.idle(15);
-        setPaint(scene, controller, BntPaint.NONE);
+        setPaint(scene, controller, "BntTrackPaint", DyeColor.YELLOW.getTextureDiffuseColor());
         scene.idle(20);
-        caption(scene, "A water bottle washes the paint off again", leftFace);
-        caption(scene, "A broken cogwheel keeps its colour as an item");
+        caption(scene, "Right-click the track to paint it. Belts and tires get stripes along their edges", trackTop);
+        setChainType(scene, controller, BitsNTracksItems.TANK_TREAD.asStack(), BntCogwheelChainTypes.TANK_TREAD_CHAIN.getId());
+        scene.idle(20);
+        caption(scene, "A Tank Tread is painted all over", trackTop);
+        scene.addKeyframe();
+
+        scene.overlay().showControls(trackTop, Pointing.DOWN, 30).rightClick().withItem(PotionContents.createItemStack(Items.POTION, Potions.WATER));
+        scene.idle(15);
+        setPaint(scene, controller, "BntTrackPaint", BntPaint.NONE);
+        scene.idle(20);
+        caption(scene, "A water bottle washes the paint off again", trackTop);
+        caption(scene, "A broken cogwheel keeps its colour as an item. A track that is taken off loses it");
         scene.markAsFinished();
     }
 
-    private static void setPaint(CreateSceneBuilder scene, Selection wheel, int colour) {
+    private static void setPaint(CreateSceneBuilder scene, Selection wheel, String layer, int colour) {
         scene.world().modifyBlockEntityNBT(wheel, KineticBlockEntity.class, tag -> {
             if (colour == BntPaint.NONE) {
-                tag.remove("BntPaint");
+                tag.remove(layer);
             } else {
-                tag.putInt("BntPaint", colour & 0xFFFFFF);
+                tag.putInt(layer, colour & 0xFFFFFF);
             }
         }, false);
     }

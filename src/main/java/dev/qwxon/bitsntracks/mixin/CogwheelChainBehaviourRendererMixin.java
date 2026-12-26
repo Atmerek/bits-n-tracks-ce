@@ -25,10 +25,12 @@ import dev.qwxon.bitsntracks.client.BntLight;
 import dev.qwxon.bitsntracks.client.BntRenderTypes;
 import dev.qwxon.bitsntracks.client.BntShaderHand;
 import dev.qwxon.bitsntracks.client.BntTrackCache;
+import dev.qwxon.bitsntracks.client.BntTrackPaintTexture;
 import dev.qwxon.bitsntracks.client.BntTreadView;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.TrackModelRenderContext;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltFaces;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
@@ -38,6 +40,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainMotion;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainTextures;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTankTread;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackSink;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.physics.BntRadiusProvider;
@@ -88,9 +91,10 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         boolean custom = BntCogwheels.isOwnCogwheel(be.getBlockState());
         int quarters = BntCogwheelWidth.chainQuarters(be);
         boolean grousers = BntGrousers.fitted(be);
+        int paint = BntTrackPaint.of(be);
         CogwheelChain chain = chainBehaviour == null ? null : chainBehaviour.getControlledChain();
         BntTrackCache cache = chain != null && (track || custom) && BntTrackSink.current() == null
-            ? BntTrackCache.of(be, (quarters * 2 + (grousers ? 1 : 0)) * 4 + (track ? 2 : 0) + (custom ? 1 : 0))
+            ? BntTrackCache.of(be, paint + 1 << 7 | (quarters * 2 + (grousers ? 1 : 0)) * 4 + (track ? 2 : 0) + (custom ? 1 : 0))
             : null;
         if (cache != null) {
             if (cache.fresh(be, chain)) {
@@ -106,6 +110,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         TrackModelRenderContext.setRenderingCustomChain(custom);
         TrackModelRenderContext.setChainQuarters(quarters);
         TrackModelRenderContext.setGrousers(grousers);
+        TrackModelRenderContext.setPaint(paint);
         BntClientCompat.beginChainLight(be);
         BntTreadView.begin(ms.last().pose(), be.getLevel());
 
@@ -128,6 +133,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
             TrackModelRenderContext.setRenderingCustomChain(false);
             TrackModelRenderContext.setChainQuarters(BntCogwheelWidth.SINGLE);
             TrackModelRenderContext.setGrousers(false);
+            TrackModelRenderContext.setPaint(BntPaint.NONE);
             BntBeltLinks.clearLoop();
             BntClientCompat.endChainLight();
             BntTreadView.end();
@@ -268,6 +274,9 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         } else if (TrackModelRenderContext.isRenderingTrack() && !industrialBelt) {
             ownTexture = true;
             renderTexture = BntChainTextures.TRACK_BELT;
+        }
+        if (isCustomBeltPlacement) {
+            renderTexture = BntTrackPaintTexture.of(renderTexture, TrackModelRenderContext.paint());
         }
 
         float linkSquish = isCustomBeltPlacement ? BntBeltLinks.squish() : textureSquish;

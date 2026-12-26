@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.qwxon.bitsntracks.client.BntBeltClick;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntLeverMode;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.CogAlignmentLeverItem;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = CogwheelChainInteractionHandler.class, remap = false)
 public class CogwheelChainInteractionHandlerMixin {
     @Unique
-    private static boolean bnt$grousersOnly;
+    private static boolean bnt$ownTracksOnly;
 
     @Shadow
     private static BlockPos selectedController;
@@ -34,31 +35,32 @@ public class CogwheelChainInteractionHandlerMixin {
 
     @Inject(method = "isActive", at = @At("HEAD"), cancellable = true)
     private static void bnt$activateForLever(LocalPlayer player, CallbackInfoReturnable<Boolean> cir) {
-        bnt$grousersOnly = false;
+        bnt$ownTracksOnly = false;
         if (bnt$tensionLever(player)) {
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "isActive", at = @At("RETURN"), cancellable = true)
-    private static void bnt$activateForGrousers(LocalPlayer player, CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValueZ() && player != null && player.getMainHandItem().is(BitsNTracksItems.GROUSER.get())) {
-            bnt$grousersOnly = true;
+    private static void bnt$activateForGrousersAndDyes(LocalPlayer player, CallbackInfoReturnable<Boolean> cir) {
+        if (!cir.getReturnValueZ() && player != null
+            && (player.getMainHandItem().is(BitsNTracksItems.GROUSER.get()) || BntPaint.handles(player.getMainHandItem()))) {
+            bnt$ownTracksOnly = true;
             cir.setReturnValue(true);
         }
     }
 
     @Inject(method = "clientTick", at = @At("TAIL"))
-    private static void bnt$selectOwnTracksForGrousers(CallbackInfo ci) {
-        if (bnt$grousersOnly && selectedController != null
+    private static void bnt$selectOwnTracks(CallbackInfo ci) {
+        if (bnt$ownTracksOnly &&selectedController != null
             && !BntCogwheels.isOwnChain(Minecraft.getInstance().level, selectedController)) {
             clearSelection();
         }
     }
 
     @Inject(method = "onUse", at = @At("HEAD"), cancellable = true)
-    private static void bnt$fitGrousers(CallbackInfoReturnable<Boolean> cir) {
-        if (BntBeltClick.fitGrousers()) {
+    private static void bnt$useOnTrack(CallbackInfoReturnable<Boolean> cir) {
+        if (BntBeltClick.fitGrousers() || BntBeltClick.paintTrack()) {
             cir.setReturnValue(true);
         }
     }

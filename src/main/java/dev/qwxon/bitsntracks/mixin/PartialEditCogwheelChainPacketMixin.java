@@ -10,8 +10,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEdit;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
@@ -49,10 +51,14 @@ public abstract class PartialEditCogwheelChainPacketMixin {
             && smart.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour behaviour
             && behaviour.getControlledChain() instanceof BntChainGeometryRefresh chain
             && (chain.bnt$isOwn() || BntCogwheels.isOwnChain(level, controllerPos));
+        int paint = own ? BntTrackPaint.at(level, controllerPos) : BntPaint.NONE;
         BntCogwheels.setPlacementLevel(level);
         boolean previous = BntChainGeometry.beginOwn(own);
         try {
             original.call(player);
+            if (paint != BntPaint.NONE) {
+                BntTrackPaint.write(level, controllerPos, paint);
+            }
         } finally {
             BntChainGeometry.endOwn(previous);
             BntCogwheels.setPlacementLevel(null);

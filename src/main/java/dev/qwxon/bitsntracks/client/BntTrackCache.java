@@ -12,6 +12,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -156,6 +157,7 @@ public final class BntTrackCache {
             hash = 31 * hash + node.side();
         }
         hash = 31 * hash + BntCogwheelWidth.chainQuarters(be);
+        hash = 31 * hash + BntTrackPaint.of(be);
         hash = 31 * hash + BntBeltLinks.at(level, be.getBlockPos());
         hash = 31 * hash + Float.hashCode(BntBeltTension.at(level, be.getBlockPos()));
         hash = 31 * hash + Double.hashCode(BntBeltLinks.steerKey(level, be.getBlockPos()));

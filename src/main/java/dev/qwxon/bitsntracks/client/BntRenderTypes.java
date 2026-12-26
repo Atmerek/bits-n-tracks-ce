@@ -7,6 +7,7 @@ import dev.qwxon.bitsntracks.content.suspension.BntBogieRenderer;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionPieceRenderer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Function;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -43,6 +44,7 @@ public final class BntRenderTypes extends RenderType {
             .setTextureState(BLOCK_SHEET)
             .createCompositeState(true));
     private static final List<RenderType> FIXED = new ArrayList<>();
+    private static final List<RenderType> PAINTED = new CopyOnWriteArrayList<>();
 
     private BntRenderTypes(String name, VertexFormat format, VertexFormat.Mode mode, int size, boolean crumbling, boolean sort,
         Runnable setup, Runnable clear) {
@@ -51,6 +53,10 @@ public final class BntRenderTypes extends RenderType {
 
     public static RenderType track(ResourceLocation texture) {
         return TRACK.apply(texture);
+    }
+
+    static void painted(ResourceLocation texture) {
+        PAINTED.add(track(texture));
     }
 
     public static RenderType solid() {
@@ -86,6 +92,9 @@ public final class BntRenderTypes extends RenderType {
         }
         MultiBufferSource.BufferSource source = Minecraft.getInstance().renderBuffers().bufferSource();
         for (RenderType type : FIXED) {
+            source.endBatch(type);
+        }
+        for (RenderType type : PAINTED) {
             source.endBatch(type);
         }
     }

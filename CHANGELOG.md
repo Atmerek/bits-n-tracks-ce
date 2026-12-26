@@ -7,7 +7,8 @@
 - Tires: right-click a physics cogwheel twice with Create's belt or the Industrial Belt to wrap it in a tire that grips and pulls like a track. Tires roll freely while unpowered, take grousers, and come off with a Wrench.
 - A Ponder scene for tires, with Bob driving a rover on them.
 - Flanged cogwheels can be dyed: right-click one with any dye to paint its flanges, or with a water bottle to wash the paint off. A dyed cogwheel keeps its colour when broken, and dyes from other mods work too.
-- A Ponder scene for dyeing cogwheels.
+- Tracks and tires can be dyed the same way by right-clicking them. Create's belt and the Industrial Belt get stripes along their edges, and a Tank Tread is painted all over.
+- A Ponder scene for dyeing cogwheels and tracks.
 - Suspension Controller: raises, lowers and tilts a vehicle on its Suspension Pieces while driving. Set Ride Height, Pitch and Roll with its three sliders or with redstone, and give it rotation to move.
 - A Ponder scene and an advancement for the Suspension Controller.
 - CC: Tweaked support: computers can set the Suspension Controller, brake tracks, tune Suspension Pieces and read a cogwheel's speed, stress, ground contact and suspension travel.

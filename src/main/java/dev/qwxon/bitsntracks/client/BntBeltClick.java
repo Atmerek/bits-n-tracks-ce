@@ -7,11 +7,14 @@ import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.interaction.BntGrouserPayload;
+import dev.qwxon.bitsntracks.interaction.BntTrackPaintPayload;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -92,6 +95,22 @@ public final class BntBeltClick {
         }
         PacketDistributor.sendToServer(new BntGrouserPayload(controllerPos));
         player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    public static boolean paintTrack() {
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null || !BntPaint.handles(player.getMainHandItem())) {
+            return false;
+        }
+        BlockPos controllerPos = CogwheelChainInteractionHandler.getSelectedController();
+        if (controllerPos == null || !BntCogwheels.isOwnChain(player.level(), controllerPos)) {
+            return false;
+        }
+        if (BntTrackPaint.at(player.level(), controllerPos) != BntPaint.colour(player.getMainHandItem())) {
+            PacketDistributor.sendToServer(new BntTrackPaintPayload(controllerPos));
+            player.swing(InteractionHand.MAIN_HAND);
+        }
         return true;
     }
 
