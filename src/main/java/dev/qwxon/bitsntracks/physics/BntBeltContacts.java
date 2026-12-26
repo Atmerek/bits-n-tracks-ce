@@ -96,6 +96,8 @@ public final class BntBeltContacts {
         double penetration;
         double normalMass;
         BntGround.Surface ground;
+        BlockPos groundPos;
+        Direction groundFace;
         double support;
         double length;
         double coverage = 1.0;
@@ -317,7 +319,7 @@ public final class BntBeltContacts {
         if (depth <= ENGAGE - WALL_REACH) {
             return null;
         }
-        return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit.getBlockPos(), outward);
+        return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit, outward);
     }
 
     private static BntTread tread(
@@ -676,7 +678,7 @@ public final class BntBeltContacts {
                 Vec3 radial = toCentre.scale(1.0 / distance);
                 Vec3 localRadial = pose.transformNormalInverse(radial);
                 return wallContact(level, subLevel, pose, massData, pose.transformPositionInverse(corner),
-                    new Vector3d(radial.x, radial.y, radial.z), depth, hit.getBlockPos(), localRadial.scale(-1.0));
+                    new Vector3d(radial.x, radial.y, radial.z), depth, hit, localRadial.scale(-1.0));
             }
             double bottom = worldCentre.y - surface.subtract(from).length();
             if (Math.abs(normal.y) < FACING_LEVEL
@@ -705,13 +707,13 @@ public final class BntBeltContacts {
         if (!lying && downward > FACING_LEVEL && depth <= room * downward) {
             return null;
         }
-        return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit.getBlockPos(), outward);
+        return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit, outward);
     }
 
     @Nullable
     private static BntBeltContact wallContact(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 localPoint, Vector3d worldNormal, double depth,
-        BlockPos block, Vec3 outward
+        BlockHitResult hit, Vec3 outward
     ) {
         Vector3d forcePoint = new Vector3d(localPoint.x, localPoint.y, localPoint.z);
         Vector3d normal = pose.transformNormalInverse(new Vector3d(worldNormal));
@@ -728,7 +730,9 @@ public final class BntBeltContacts {
         contact.velocity = Sable.HELPER.getVelocity(level, JOMLConversion.toJOML(localPoint));
         contact.approach = contact.velocity.dot(worldNormal);
         contact.normalMass = 1.0 / inverseNormalMass;
-        contact.ground = BntGround.of(level, block);
+        contact.ground = BntGround.of(level, hit.getBlockPos());
+        contact.groundPos = hit.getBlockPos();
+        contact.groundFace = hit.getDirection();
         contact.wall = true;
         contact.outward = new Vector3d(outward.x, outward.y, outward.z);
         return contact;
@@ -881,6 +885,8 @@ public final class BntBeltContacts {
         contact.approach = contact.velocity.y;
         contact.normalMass = 1.0 / inverseNormalMass;
         contact.ground = BntGround.of(level, hit.getBlockPos());
+        contact.groundPos = hit.getBlockPos();
+        contact.groundFace = hit.getDirection();
         return contact;
     }
 

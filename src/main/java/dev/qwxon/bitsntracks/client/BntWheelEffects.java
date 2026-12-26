@@ -324,6 +324,7 @@ public final class BntWheelEffects {
         }
         BlockState ground;
         Vec3 location;
+        Vec3 moving = moving(level, point);
         if (!Double.isNaN(surface) && surface - world.y < WATER_DEPTH) {
             ground = Blocks.WATER.defaultBlockState();
             location = new Vec3(world.x, surface, world.z);
@@ -341,6 +342,8 @@ public final class BntWheelEffects {
             if (ground.getRenderShape() == RenderShape.INVISIBLE) {
                 return null;
             }
+            Vector3d flow = BntGround.flow(level, hit.getBlockPos(), hit.getDirection());
+            moving = moving.subtract(flow.x, flow.y, flow.z);
             location = hit.getLocation();
             SubLevel hitSubLevel = Sable.HELPER.getContaining(level, location);
             if (hitSubLevel != null) {
@@ -348,7 +351,6 @@ public final class BntWheelEffects {
             }
         }
 
-        Vec3 moving = moving(level, point);
         return new Sample(location, ground, location.dot(drive.travel()), slip(moving, belt, drive), moving.dot(drive.travel()), step, moving, false);
     }
 

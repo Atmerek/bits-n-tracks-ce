@@ -328,6 +328,7 @@ public final class BntPhysicsEvents {
             }
             for (BntPhysicsEvents.WheelContact contact : bodyContacts) {
                 contact.settle();
+                contact.follow(level);
             }
             contacts.addAll(bodyContacts);
             double standing = 0.0;
@@ -358,6 +359,7 @@ public final class BntPhysicsEvents {
                     .transformNormalInverse(new Vector3d(velocity));
                 contact.verticalSpeed = contact.wall ? contact.localVelocity.dot(contact.normal) : velocity.y;
                 contact.settle();
+                contact.follow(level);
                 contact.climbRate = 0.0;
                 contact.longitudinalImpulse = 0.0;
                 contact.lateralImpulse = 0.0;
@@ -716,7 +718,7 @@ public final class BntPhysicsEvents {
     }
 
     public record GroundContact(
-        @Nullable BlockPos ground, Vec3 point, Drive drive, double rolling, double sideways, double vertical
+        @Nullable BlockPos ground, Vec3 point, Drive drive, double rolling, double sideways, double vertical, Vector3dc flow
     ) {
         public boolean grounded() {
             return this.ground != null;
@@ -786,14 +788,16 @@ public final class BntPhysicsEvents {
         Vec3 centre = arm == null ? seat : seat.add(arm.displacement(settled));
         Vec3 point = pose.transformPosition(centre.subtract(upward.scale(radius)));
         Vector3d velocity = Sable.HELPER.getVelocity(level, new Vector3d(centre.x, centre.y, centre.z));
-        Vec3 worldVelocity = new Vec3(velocity.x, velocity.y, velocity.z);
+        Vector3d flow = grounded ? BntGround.flow(level, reach.cast().minInteractingBlock, reach.cast().normal) : new Vector3d();
+        Vec3 overGround = new Vec3(velocity.x - flow.x, velocity.y - flow.y, velocity.z - flow.z);
         return new GroundContact(
             grounded ? reach.cast().minInteractingBlock : null,
             point,
             drive,
-            worldVelocity.dot(drive.travel()),
-            worldVelocity.dot(drive.side()),
-            velocity.y
+            overGround.dot(drive.travel()),
+            overGround.dot(drive.side()),
+            velocity.y,
+            flow
         );
     }
 
@@ -959,6 +963,8 @@ public final class BntPhysicsEvents {
         contact.sideD = groundAxis(sideD, flatUp);
         contact.localVelocity = localVelocity;
         contact.ground = ground;
+        contact.groundPos = reach.cast().minInteractingBlock;
+        contact.groundFace = reach.cast().normal;
         contact.patch = BntGround.patch(radius) * (BntCogwheelPairing.isWide(state) ? 0.5 : 1.0);
         contact.normalMass = 1.0 / inverseNormalMass;
         contact.tread = !isConnected ? kbe.getBlockPos()
@@ -1186,6 +1192,8 @@ public final class BntPhysicsEvents {
         contact.support = belt.support;
         contact.normalMass = belt.normalMass;
         contact.ground = belt.ground;
+        contact.groundPos = belt.groundPos;
+        contact.groundFace = belt.groundFace;
         contact.patch = belt.length;
         contact.tread = belt.tread;
         contact.hasTraction = true;
@@ -1634,7 +1642,8 @@ public final class BntPhysicsEvents {
             double leadAlong = contact.lead.dot(contact.normalD);
             double longitudinalSpeed = contact.localVelocity.dot(contact.normalD) + leadAlong;
             contact.targetSpeed = targetSpeed;
-            contact.goalLongitudinal = longitudinalSpeed + response * (targetSpeed - longitudinalSpeed) - leadAlong;
+            contact.goalLongitudinal = longitudinalSpeed
+                + response * (targetSpeed + contact.flow.dot(contact.normalD) - longitudinalSpeed) - leadAlong;
             contact.pressure = tread[3];
             double spread = contact.ground.soft() ? BntGround.spread(contact.pressure) : 1.0;
             contact.friction = trackGrip * contact.touchingFriction * spread;
@@ -1675,7 +1684,8 @@ public final class BntPhysicsEvents {
                     double leadAlong = contact.lead.dot(contact.normalD);
                     double longitudinalSpeed = contact.localVelocity.dot(contact.normalD) + leadAlong;
                     contact.targetSpeed += correction * turning;
-                    contact.goalLongitudinal = longitudinalSpeed + response * (contact.targetSpeed - longitudinalSpeed) - leadAlong;
+                    contact.goalLongitudinal = longitudinalSpeed
+                        + response * (contact.targetSpeed + contact.flow.dot(contact.normalD) - longitudinalSpeed) - leadAlong;
                 }
             }
         }
@@ -1690,7 +1700,7 @@ public final class BntPhysicsEvents {
                 contact.yawRate = commandedYawRate;
                 double leadAcross = contact.lead.dot(contact.sideD);
                 double lateralSpeed = contact.localVelocity.dot(contact.sideD) + leadAcross;
-                double scrubSpeed = commandedYawRate
+                double scrubSpeed = contact.flow.dot(contact.sideD) + commandedYawRate
                     * pivotScrub
                     * (contact.lever.z() * contact.sideD.x() - contact.lever.x() * contact.sideD.z());
                 contact.goalLateral = lateralSpeed - response * (lateralSpeed - scrubSpeed) - leadAcross;
@@ -1877,8 +1887,8 @@ public final class BntPhysicsEvents {
         int count = 0;
         for (BntPhysicsEvents.WheelContact contact : contacts) {
             if (contact.hasTraction) {
-                velocity.fma(contact.localVelocity.dot(contact.normalD), contact.normalD)
-                    .fma(contact.localVelocity.dot(contact.sideD), contact.sideD);
+                velocity.fma(contact.localVelocity.dot(contact.normalD) - contact.flow.dot(contact.normalD), contact.normalD)
+                    .fma(contact.localVelocity.dot(contact.sideD) - contact.flow.dot(contact.sideD), contact.sideD);
                 count++;
             }
         }
@@ -2436,6 +2446,11 @@ public final class BntPhysicsEvents {
         Vector3d localVelocity;
         Vector3d lead = new Vector3d();
         Vector3d unseen = new Vector3d();
+        @Nullable
+        BlockPos groundPos;
+        @Nullable
+        Direction groundFace;
+        Vector3d flow = new Vector3d();
         double compression;
         double lean = 1.0;
         double overTravel;
@@ -2538,6 +2553,11 @@ public final class BntPhysicsEvents {
                 }
             }
             this.stood = now;
+        }
+
+        void follow(Level level) {
+            this.flow = (this.framePose == null ? this.pose : this.framePose)
+                .transformNormalInverse(BntGround.flow(level, this.groundPos, this.groundFace));
         }
     }
 

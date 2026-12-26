@@ -3,6 +3,9 @@ package dev.qwxon.bitsntracks.physics;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.simibubi.create.content.kinetics.belt.BeltBlock;
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
+import com.simibubi.create.content.kinetics.belt.BeltSlope;
 import dev.qwxon.bitsntracks.BitsNTracks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.ryanhcode.sable.Sable;
@@ -131,6 +134,35 @@ public final class BntGround {
             subLevel.logicalPose().transformNormal(normal);
         }
         return normal;
+    }
+
+    public static Vector3d flow(Level level, @Nullable BlockPos pos, @Nullable Direction face) {
+        Vector3d flow = new Vector3d();
+        if (pos == null || face == null || !(level.getBlockState(pos).getBlock() instanceof BeltBlock)
+            || !(level.getBlockEntity(pos) instanceof BeltBlockEntity belt) || belt.getBeltMovementSpeed() == 0.0F) {
+            return flow;
+        }
+        BlockState state = belt.getBlockState();
+        BeltSlope slope = state.getValue(BeltBlock.SLOPE);
+        Direction facing = state.getValue(BeltBlock.HORIZONTAL_FACING);
+        boolean flat = slope == BeltSlope.HORIZONTAL;
+        if (!flat && !slope.isDiagonal() || flat && face.getAxis() != Direction.Axis.Y || face.getAxis() == facing.getClockWise().getAxis()) {
+            return flow;
+        }
+        Direction along = belt.getMovementFacing();
+        double speed = Math.abs(belt.getBeltMovementSpeed()) * 20.0;
+        double rise = flat ? 0.0 : along == facing == (slope == BeltSlope.UPWARD) ? speed : -speed;
+        flow.set(along.getStepX() * speed, rise, along.getStepZ() * speed);
+        boolean returning = flat ? face == Direction.DOWN
+            : face == Direction.DOWN || face == (slope == BeltSlope.UPWARD ? facing : facing.getOpposite());
+        if (returning) {
+            flow.negate();
+        }
+        SubLevel subLevel = Sable.HELPER.getContaining(level, pos);
+        if (subLevel != null) {
+            subLevel.logicalPose().transformNormal(flow);
+        }
+        return flow;
     }
 
     public static boolean sparks(BlockState state) {

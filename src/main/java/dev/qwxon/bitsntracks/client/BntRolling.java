@@ -63,6 +63,7 @@ public final class BntRolling {
             if (contact == null || !contact.grounded()) {
                 return COASTING;
             }
+            speed -= along(subLevel, contact.flow(), be.getBlockState().getValue(BlockStateProperties.AXIS), BntSuspension.up(be));
             if (Math.abs(speed) < STILL) {
                 return 0.0F;
             }
@@ -86,11 +87,12 @@ public final class BntRolling {
         if (!belt.touching(level, subLevel)) {
             return COASTING;
         }
-        if (Math.abs(belt.speed) < STILL) {
+        double speed = belt.speed - belt.carried;
+        if (Math.abs(speed) < STILL) {
             return 0.0F;
         }
         double radius = CogwheelSizeHelper.getChainRadius(track.getBlockState().getBlock());
-        return radius < 1.0E-6 ? 0.0F : (float)(own.side() * belt.speed / (radius * BLOCKS_PER_SECOND_PER_RPM_RADIUS));
+        return radius < 1.0E-6 ? 0.0F : (float)(own.side() * speed / (radius * BLOCKS_PER_SECOND_PER_RPM_RADIUS));
     }
 
     private static boolean far(SubLevel subLevel) {
@@ -131,14 +133,18 @@ public final class BntRolling {
         if (belts.size() > 512) {
             belts.clear();
         }
-        Belt result = new Belt(now, speed, engaged);
+        Belt result = new Belt(now, speed, lowest, engaged);
         belts.put(controllerPos, result);
         return result;
     }
 
     private static double along(Level level, SubLevel subLevel, BlockPos pos, Axis axis, Direction up) {
         Vector3d centre = new Vector3d(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
-        Vector3d velocity = subLevel.logicalPose().transformNormalInverse(new Vector3d(Sable.HELPER.getVelocity(level, centre)));
+        return along(subLevel, Sable.HELPER.getVelocity(level, centre), axis, up);
+    }
+
+    private static double along(SubLevel subLevel, Vector3dc motion, Axis axis, Direction up) {
+        Vector3d velocity = subLevel.logicalPose().transformNormalInverse(new Vector3d(motion));
         Vec3 travel = BntSuspension.along(axis).cross(BntSuspension.vector(up));
         if (travel.lengthSqr() >= 0.25) {
             return velocity.x * travel.x + velocity.y * travel.y + velocity.z * travel.z;
@@ -159,12 +165,16 @@ public final class BntRolling {
     private static final class Belt {
         private final long tick;
         private final double speed;
+        @Nullable
+        private final PathedCogwheelNode lowest;
         private final List<BlockPos> engaged;
         private Boolean touching;
+        private double carried;
 
-        private Belt(long tick, double speed, List<BlockPos> engaged) {
+        private Belt(long tick, double speed, @Nullable PathedCogwheelNode lowest, List<BlockPos> engaged) {
             this.tick = tick;
             this.speed = speed;
+            this.lowest = lowest;
             this.engaged = engaged;
         }
 
@@ -178,6 +188,8 @@ public final class BntRolling {
                     BntPhysicsEvents.GroundContact contact = BntPhysicsEvents.groundContact(kinetic, subLevel);
                     if (contact != null && contact.grounded()) {
                         this.touching = true;
+                        this.carried = this.lowest == null ? 0.0
+                            : this.lowest.side() * along(subLevel, contact.flow(), this.lowest.rotationAxis(), Direction.UP);
                         break;
                     }
                 }

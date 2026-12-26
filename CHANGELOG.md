@@ -28,6 +28,7 @@
 - Wheels stop at walls instead of passing into them, and suspension arms settle properly on sloped ground.
 - On a vehicle tipped onto its side or back, cogwheels, tracks and suspension work against whatever faces their underside, such as tunnel walls and ceilings, pressing only as hard as they are squeezed.
 - Vehicles driving on Create's own belts climb edges up to a slab high instead of stopping at the smallest one. The Create Belt Climbing server setting turns this off.
+- Running conveyor belts carry the tracks, tires and cogwheels standing on them, so vehicles can ride a conveyor.
 - Tracks pull with the stress capacity their network has to spare, divided by their speed, instead of with the stress impact of their cogwheels. A stronger engine or lower gearing pulls harder, and more or bigger cogwheels add nothing. The Drive Force per Stress setting is replaced by Pull per Spare Stress.
 - Cogwheels with physics on charge only their share of the vehicle's weight in stress, not the stress impact of their size.
 - A vehicle's weight costs the same stress at the same speed whatever size its cogwheels are, so bigger cogwheels no longer make a vehicle cheaper to run.
