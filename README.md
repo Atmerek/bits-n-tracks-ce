@@ -83,6 +83,13 @@ Every track is strung between cogwheels like a Bits 'n' Bobs chain.
 A track grips by the weight resting on it, and less on dirt, sand, gravel, clay, snow and mud than on stone.
 Datapacks can change the grip of any block.
 The run of track between cogwheels drapes over terrain and carries the vehicle over obstacles.
+The rest of the loop touches the world too: the front climbs walls and steps as far as the engine and grip allow, and the top pushes along a low ceiling.
+
+![Dyed belts, tires and a dyed Tank Tread](https://raw.githubusercontent.com/Atmerek/bits-n-tracks-ce/main/docs/readme/18_dyed_tracks.png)
+
+Dyes work on tracks and tires as well: right-click one to paint it, or use a water bottle to wash the paint off.
+Belts get stripes along their edges, and a Tank Tread is painted all over.
+A track or tire that is taken off loses its colour.
 
 ## Conveyors
 
@@ -102,6 +109,8 @@ Items always go up, whichever way the shafts turn.
 
 A track runs at the speed of its links, set by the size and rotational speed of its cogwheels, and pushes the vehicle to match it.
 Steer by running the tracks at different speeds, for example by slowing, stopping or reversing one side.
+
+Vehicles can also be carried: they ride along on ships, transporters and other moving vehicles they stand on, and running conveyor belts move them.
 
 <details>
 <summary>Stress, grip and turning limits</summary>
@@ -152,6 +161,7 @@ A tire rolls freely while unpowered and pushes with full grip when powered; Shif
 
 A vehicle that floats can swim on its tracks: the underside of a track in the water paddles it along at a share of the track's speed, 0.15 by default.
 Steering works the same way as on land, only slower, and a track that reaches the bottom or the shore drives out as on land.
+When the tracks stop, the vehicle glides on until the water slows it down.
 Whether a vehicle floats depends on its blocks, so an amphibious hull needs light ones such as wool or planks.
 The Water Speed and Water Grip settings set how fast and how hard tracks paddle.
 
@@ -180,6 +190,7 @@ That cogwheel then turns the other way, like a belt crossed over a pulley.
 A **Suspension Piece** gives a physics cogwheel a sprung mount.
 
 * **Arm**: right-click a physics cogwheel of any size to select it, then look beside it and right-click where the green preview fits. The arm pivots on the cogwheel's top corner, which needs a block touching it along the axle, and the lever's Pivot mode can move that hinge. If blocks on both sides could hold it, it mounts on the side you are looking toward. Uses one piece.
+* **Arm, upward or sideways**: on a bare cogwheel or a tire the arm can also press the wheel up against a ceiling or sideways against a wall, for example in a tunnel. An arrow on the cogwheel shows which way it will press. Cogwheels with an upright axle take arms on their sides.
 * **Bogie**: select a physics cogwheel, then right-click one of the same size next to it. Medium, medium-large and large cogwheels take a larger bogie and pair two blocks apart, with one block between them. The bogie hangs from a block right above its cogwheels or the gap between them, or one next to that spot along the axle, and blocks can sit on top of it. Uses two pieces.
 * **Wide bogie**: the same between two two-wide cogwheels, each pair turning into two separate wheels with the bogie between them. Uses two pieces.
 
