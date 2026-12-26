@@ -11,7 +11,6 @@ import dev.qwxon.bitsntracks.content.conveyor.BntLift;
 import net.createmod.catnip.levelWrappers.WrappedLevel;
 import net.createmod.catnip.render.CachedBuffers;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.ItemRenderer;
@@ -80,7 +79,7 @@ public final class BntLiftRenderer {
         BlockPos bottom = BntLift.bottom(belt);
         int[] lights = new int[belt.beltLength];
         for (int i = 0; i < lights.length; i++) {
-            lights[i] = level instanceof WrappedLevel ? light : LevelRenderer.getLightColor(level, bottom.above(i));
+            lights[i] = level instanceof WrappedLevel ? light : BntLight.at(level, bottom.above(i));
         }
 
         ms.pushPose();

@@ -1,10 +1,13 @@
 package dev.qwxon.bitsntracks.client;
 
+import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockAndTintGetter;
+import org.jetbrains.annotations.Nullable;
 
 public final class BntLight {
     private static final int BLOCK = 0x000000FF;
@@ -13,6 +16,14 @@ public final class BntLight {
     private static final float EDGE = 0.3F;
 
     private BntLight() {
+    }
+
+    public static int at(BlockAndTintGetter level, BlockPos pos) {
+        return aboard(Sable.HELPER.getContainingClient(pos), LevelRenderer.getLightColor(level, pos));
+    }
+
+    public static int aboard(@Nullable ClientSubLevel vehicle, int light) {
+        return vehicle == null ? light : vehicle.scaleLightColor(light);
     }
 
     public static int near(BlockAndTintGetter level, BlockPos cell, int sideX, int sideY, int sideZ) {

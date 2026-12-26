@@ -9,6 +9,7 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPlane;
+import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
 import dev.ryanhcode.sable.sublevel.ClientSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -53,14 +54,21 @@ public class BntClientCompat {
             cache.cells.clear();
         }
         lights.current = cache;
+        lights.vehicle = Sable.HELPER.getContainingClient(be);
     }
 
     public static void endChainLight() {
-        CHAIN_LIGHTS.get().current = null;
+        ChainLights lights = CHAIN_LIGHTS.get();
+        lights.current = null;
+        lights.vehicle = null;
     }
 
     public static int chainLight(BlockEntity be, Function<Vector3f, Integer> lighter, Vector3f point) {
         ChainLights lights = CHAIN_LIGHTS.get();
+        return BntLight.aboard(lights.vehicle, plotLight(lights, be, lighter, point));
+    }
+
+    private static int plotLight(ChainLights lights, BlockEntity be, Function<Vector3f, Integer> lighter, Vector3f point) {
         ChainLight cache = lights.current;
         if (cache == null || be == null || be.getLevel() == null || !lights.isStruts(lighter)) {
             return lighter.apply(point);
@@ -188,6 +196,7 @@ public class BntClientCompat {
     private static final class ChainLights {
         private final Map<BlockEntity, ChainLight> byChain = new WeakHashMap<>();
         private ChainLight current;
+        private ClientSubLevel vehicle;
         private Class<?> struts;
 
         private boolean isStruts(Object lighter) {
