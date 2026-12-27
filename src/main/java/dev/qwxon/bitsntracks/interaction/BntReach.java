@@ -15,15 +15,18 @@ public final class BntReach {
     }
 
     public static boolean block(Level level, Player player, BlockPos pos) {
-        Vec3 centre = Vec3.atCenterOf(pos);
-        SubLevel subLevel = Sable.HELPER.getContaining(level, centre);
-        Vec3 world = subLevel == null ? centre : subLevel.logicalPose().transformPosition(centre);
         double reach = player.blockInteractionRange() + MARGIN;
-        return player.getEyePosition().distanceToSqr(world) <= reach * reach && mayEdit(level, player, world);
+        return player.getEyePosition().distanceToSqr(inWorld(level, pos)) <= reach * reach && player.mayBuild() && mayUse(level, player, pos);
     }
 
-    private static boolean mayEdit(Level level, Player player, Vec3 world) {
-        return player.mayBuild() && level.mayInteract(player, BlockPos.containing(world));
+    public static boolean mayUse(Level level, Player player, BlockPos pos) {
+        return level.mayInteract(player, BlockPos.containing(inWorld(level, pos)));
+    }
+
+    private static Vec3 inWorld(Level level, BlockPos pos) {
+        Vec3 centre = Vec3.atCenterOf(pos);
+        SubLevel subLevel = Sable.HELPER.getContaining(level, centre);
+        return subLevel == null ? centre : subLevel.logicalPose().transformPosition(centre);
     }
 
     public static boolean track(Level level, Player player, BlockPos controller) {

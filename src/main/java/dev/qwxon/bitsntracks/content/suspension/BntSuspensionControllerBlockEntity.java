@@ -10,6 +10,7 @@ import dev.qwxon.bitsntracks.compat.BntDriveBySable;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlocks;
 import dev.qwxon.bitsntracks.interaction.BntControllerSliderPayload;
+import dev.qwxon.bitsntracks.interaction.BntReach;
 import dev.simulated_team.simulated.content.blocks.behaviour.HoldTipBehaviour;
 import dev.simulated_team.simulated.util.hold_interaction.BlockHoldInteraction;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
@@ -66,7 +67,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
 
     private volatile float[] program = NO_PROGRAM;
     private float[] syncedProgram = NO_PROGRAM;
-    private Object programOwner;
+    private final Object[] programOwners = new Object[Channel.COUNT];
     private final int[] signals = new int[Channel.COUNT];
     private final boolean[] wired = new boolean[Channel.COUNT];
     private final int[] settings = new int[] {DEFAULT_HEIGHT, NEUTRAL_SETTING, NEUTRAL_SETTING};
@@ -170,14 +171,24 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
     public synchronized void program(Object owner, Channel channel, double value) {
         float[] next = this.program.clone();
         next[channel.ordinal()] = (float)Mth.clamp(value, -1.0, 1.0);
-        this.programOwner = owner;
+        this.programOwners[channel.ordinal()] = owner;
         this.program = next;
     }
 
     public synchronized void releaseProgram(Object owner) {
-        if (this.programOwner == owner) {
-            this.programOwner = null;
-            this.program = NO_PROGRAM;
+        float[] next = this.program.clone();
+        boolean released = false;
+        boolean held = false;
+        for (int i = 0; i < Channel.COUNT; i++) {
+            if (this.programOwners[i] == owner) {
+                this.programOwners[i] = null;
+                next[i] = Float.NaN;
+                released = true;
+            }
+            held |= !Float.isNaN(next[i]);
+        }
+        if (released) {
+            this.program = held ? next : NO_PROGRAM;
         }
     }
 
@@ -274,7 +285,8 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         if (player == null || payload.channel() < 0 || payload.channel() >= Channel.COUNT) {
             return;
         }
-        if (!BlockHoldInteraction.inInteractionRange(player, payload.pos().getCenter(), 1.0)) {
+        if (!BlockHoldInteraction.inInteractionRange(player, payload.pos().getCenter(), 1.0)
+            || !BntReach.mayUse(player.level(), player, payload.pos())) {
             return;
         }
         if (player.level().getBlockEntity(payload.pos()) instanceof BntSuspensionControllerBlockEntity be) {
@@ -520,7 +532,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             this.sendData();
         }
         this.moving = moved;
-        this.chargeStress(moved || this.groundLoaded());
+        this.chargeStress((moved || this.groundLoaded()) && BntRideControl.controllerOf(this) == this);
         this.report();
         float[] programmed = this.program;
         boolean changed = programmed != this.syncedProgram;
@@ -564,6 +576,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
         }
         tag.putByte("Wired", wiredBits);
         if (clientPacket) {
+            tag.putFloat("Impact", this.chargedImpact);
             tag.putDouble("CentreX", this.centreX);
             tag.putDouble("CentreZ", this.centreZ);
             tag.putDouble("HalfLength", this.halfLength);
@@ -611,6 +624,7 @@ public class BntSuspensionControllerBlockEntity extends KineticBlockEntity imple
             this.halfWidth = Math.max(MIN_HALF_SPAN, tag.getDouble("HalfWidth"));
         }
         if (clientPacket) {
+            this.chargedImpact = tag.getFloat("Impact");
             int[] bits = tag.getIntArray("Program");
             float[] received = NO_PROGRAM;
             if (bits.length == Channel.COUNT) {
