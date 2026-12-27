@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.physics;
 
+import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.BntDebug;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
@@ -43,7 +44,7 @@ public final class BntPowerDrive {
     public static Map<BlockPos, Double> pulls(List<Driver> drivers, boolean report) {
         Map<BlockPos, Double> pulls = new HashMap<>();
         double force = BntPhysicsTuning.getDrivePower();
-        if (force <= 0.0) {
+        if (force <= 0.0 || !IRotate.StressImpact.isEnabled()) {
             for (Driver driver : drivers) {
                 pulls.put(driver.key(), Double.POSITIVE_INFINITY);
             }
