@@ -22,6 +22,7 @@
 - The Cog Alignment Lever resizes the wheels on Aeronautics wheel mounts, from half to twice their size.
 - A Ponder scene for resizing wheels.
 - The Cog Alignment Lever's Offset and Size modes work on the wheel mounts of Create Offroad: Narrow Roads.
+- Japanese translation, by kazuto06302.
 
 ### Changed
 

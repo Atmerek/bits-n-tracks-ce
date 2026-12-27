@@ -331,5 +331,6 @@ Community Edition by **Atmerek** and **Alesrr**, with contributions from **Cubes
 Translations:
 - Russian by **Hanahaki**
 - Simplified Chinese by **Shift5times**
+- Japanese by **kazuto06302**
 
 Made with love ❤️
