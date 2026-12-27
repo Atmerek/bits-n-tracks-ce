@@ -14,6 +14,7 @@ public final class BntBeltSolver {
     private static final double CLIP_TOLERANCE = 1.0E-4;
     private static final double GRAZE_TURN = Math.PI / 6.0;
     private static final double PHANTOM_ARC = Math.PI * 1.5;
+    private static final double LENGTH_TOLERANCE = 1.0E-6;
 
     private BntBeltSolver() {
     }
@@ -379,8 +380,11 @@ public final class BntBeltSolver {
     }
 
     public static int[] contactSequence(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] force, int[] order) {
+        return sequenceOf(xs, ys, radii, sides, contacts(xs, ys, radii, force), order);
+    }
+
+    static int[] sequenceOf(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] touched, int[] order) {
         int count = xs.length;
-        boolean[] touched = contacts(xs, ys, radii, force);
         List<Integer> sequence = new ArrayList<>(count);
         for (int node : order == null ? new int[0] : order) {
             if (node >= 0 && node < count && touched[node] && !sequence.contains(node)) {
@@ -486,6 +490,9 @@ public final class BntBeltSolver {
 
     private static int[] solveSides(double[] xs, double[] ys, double[] radii, int[] pinned) {
         int[] uniform = solveUniformSides(xs, ys, radii, pinned);
+        if (pinned != null && Arrays.stream(pinned).allMatch(side -> side != 0)) {
+            return uniform;
+        }
         int[] mixed = solveMixedSides(xs, ys, radii, pinned);
         if (uniform == null) {
             return mixed;
@@ -578,6 +585,7 @@ public final class BntBeltSolver {
     private static int[] solveMixedSides(double[] xs, double[] ys, double[] radii, int[] pinned) {
         int count = xs.length;
         int outer = outerSide(xs, ys);
+        Turns turns = new Turns(xs, ys, radii);
         int[] best = null;
         long bestCrossings = Long.MAX_VALUE;
         int bestFlips = Integer.MAX_VALUE;
@@ -613,16 +621,16 @@ public final class BntBeltSolver {
                             if (!allowed(pinned, (step + 1) % count, nextSide)) {
                                 continue;
                             }
-                            double[] cost = stepCost(xs, ys, radii, step, previousSide, currentSide, nextSide, outer);
-                            if (cost == null) {
+                            double cost = turns.cost(step, previousSide, currentSide, nextSide);
+                            if (Double.isNaN(cost)) {
                                 continue;
                             }
                             int to = state(currentSide, nextSide);
                             if (flipsTo[step + 1][to] == Integer.MAX_VALUE) {
                                 continue;
                             }
-                            int flips = flipsTo[step + 1][to] + (int) cost[0];
-                            double length = lengthTo[step + 1][to] + cost[1];
+                            int flips = flipsTo[step + 1][to] + (nextSide == outer ? 0 : 1);
+                            double length = lengthTo[step + 1][to] + cost;
                             if (flips < flipsTo[step][from]
                                 || (flips == flipsTo[step][from] && length < lengthTo[step][from])) {
                                 flipsTo[step][from] = flips;
@@ -643,11 +651,15 @@ public final class BntBeltSolver {
                 int examined = 0;
                 while (!queue.isEmpty() && examined < MAX_CANDIDATES) {
                     Partial partial = queue.poll();
+                    if (bestCrossings == 0 && (partial.flips > bestFlips
+                        || partial.flips == bestFlips && partial.length > bestLength + LENGTH_TOLERANCE)) {
+                        break;
+                    }
                     if (partial.step > count) {
                         examined++;
-                        long crossings = crossings(xs, ys, radii, partial.sides);
+                        long crossings = turns.crossings(partial.sides, bestCrossings);
                         int flips = countInside(partial.sides, outer);
-                        double length = beltLength(xs, ys, radii, partial.sides);
+                        double length = turns.length(partial.sides);
                         if (length == Double.MAX_VALUE) {
                             continue;
                         }
@@ -671,16 +683,16 @@ public final class BntBeltSolver {
                         if (!allowed(pinned, (partial.step + 1) % count, nextSide)) {
                             continue;
                         }
-                        double[] cost = stepCost(xs, ys, radii, partial.step, previousSide, currentSide, nextSide, outer);
-                        if (cost == null) {
+                        double cost = turns.cost(partial.step, previousSide, currentSide, nextSide);
+                        if (Double.isNaN(cost)) {
                             continue;
                         }
                         int to = state(currentSide, nextSide);
                         if (flipsTo[partial.step + 1][to] == Integer.MAX_VALUE) {
                             continue;
                         }
-                        int walkedFlips = partial.walkedFlips + (int) cost[0];
-                        double walkedLength = partial.walkedLength + cost[1];
+                        int walkedFlips = partial.walkedFlips + (nextSide == outer ? 0 : 1);
+                        double walkedLength = partial.walkedLength + cost;
                         int[] extended = partial.sides;
                         if (extended.length < count) {
                             extended = Arrays.copyOf(partial.sides, partial.sides.length + 1);
@@ -698,21 +710,117 @@ public final class BntBeltSolver {
         return best;
     }
 
-    private static double[] stepCost(double[] xs, double[] ys, double[] radii,
-                                     int node, int previousSide, int currentSide, int nextSide, int outer) {
-        int count = xs.length;
-        int previous = (node - 1 + count) % count;
-        int current = node % count;
-        int next = (node + 1) % count;
-        double[] incoming = tangent(xs[previous], ys[previous], previousSide * radii[previous],
-            xs[current], ys[current], currentSide * radii[current]);
-        double[] outgoing = tangent(xs[current], ys[current], currentSide * radii[current],
-            xs[next], ys[next], nextSide * radii[next]);
-        if (incoming == null || outgoing == null) {
-            return null;
+    private static final class Turns {
+        private static final int STATES = 12;
+        private static final int RUN = 8;
+
+        private final double[] radii;
+        private final int count;
+        private final double[][] runs;
+        private final double[] wraps;
+        private final double[][] parts;
+        private final boolean[] grazes;
+        private final byte[] meets;
+
+        private Turns(double[] xs, double[] ys, double[] radii) {
+            this.radii = radii;
+            this.count = xs.length;
+            this.runs = new double[this.count * 4][];
+            this.wraps = new double[this.count * RUN];
+            this.parts = new double[this.count * STATES][];
+            this.grazes = new boolean[this.count * RUN];
+            this.meets = new byte[this.parts.length * this.parts.length];
+            for (int i = 0; i < this.count; i++) {
+                int next = (i + 1) % this.count;
+                for (int state = 0; state < 4; state++) {
+                    double[] run = tangent(xs[i], ys[i], sideOfStateFirst(state) * radii[i],
+                        xs[next], ys[next], sideOfStateSecond(state) * radii[next]);
+                    this.runs[i * 4 + state] = run;
+                    this.parts[i * STATES + RUN + state] = run == null ? null : new double[]{
+                        1.0, xs[i] + run[1], ys[i] + run[2], xs[next] + run[3], ys[next] + run[4]
+                    };
+                }
+            }
+            for (int i = 0; i < this.count; i++) {
+                for (int turn = 0; turn < RUN; turn++) {
+                    double[] incoming = this.runs[(i - 1 + this.count) % this.count * 4 + turn / 2];
+                    double[] outgoing = this.runs[i * 4 + turn % 4];
+                    if (incoming == null || outgoing == null) {
+                        this.wraps[i * RUN + turn] = Double.NaN;
+                        continue;
+                    }
+                    int side = sideOfStateSecond(turn / 2);
+                    double swept = sweep(side, incoming[3], incoming[4], outgoing[1], outgoing[2]);
+                    double angle = swept > TAU - GRAZE_TURN ? 0.0 : swept;
+                    this.wraps[i * RUN + turn] = angle;
+                    this.grazes[i * RUN + turn] = swept > PHANTOM_ARC;
+                    this.parts[i * STATES + turn] = new double[]{
+                        0.0, xs[i], ys[i], radii[i],
+                        Math.atan2(incoming[4], incoming[3]), angle > PHANTOM_ARC ? 0.0 : angle, -side
+                    };
+                }
+            }
         }
-        double angle = wrap(currentSide, incoming[3], incoming[4], outgoing[1], outgoing[2]);
-        return new double[]{nextSide == outer ? 0.0 : 1.0, angle * radii[current] + outgoing[0]};
+
+        private static int turn(int previousSide, int currentSide, int nextSide) {
+            return state(previousSide, currentSide) * 2 + (nextSide > 0 ? 0 : 1);
+        }
+
+        private int turnAt(int[] sides, int node) {
+            return turn(sides[(node - 1 + this.count) % this.count], sides[node], sides[(node + 1) % this.count]);
+        }
+
+        double cost(int step, int previousSide, int currentSide, int nextSide) {
+            int node = step % this.count;
+            double wrap = this.wraps[node * RUN + turn(previousSide, currentSide, nextSide)];
+            return Double.isNaN(wrap) ? wrap : wrap * this.radii[node] + this.runs[node * 4 + state(currentSide, nextSide)][0];
+        }
+
+        double length(int[] sides) {
+            double total = 0.0;
+            for (int i = 0; i < this.count; i++) {
+                double[] run = this.runs[i * 4 + state(sides[i], sides[(i + 1) % this.count])];
+                if (run == null) {
+                    return Double.MAX_VALUE;
+                }
+                total += run[0];
+            }
+            for (int i = 0; i < this.count; i++) {
+                total += this.wraps[i * RUN + this.turnAt(sides, i)] * this.radii[i];
+            }
+            return total;
+        }
+
+        long crossings(int[] sides, long limit) {
+            int primitives = this.count * 2;
+            int[] ids = new int[primitives];
+            boolean[] grazed = new boolean[this.count];
+            for (int i = 0; i < this.count; i++) {
+                int run = state(sides[i], sides[(i + 1) % this.count]);
+                if (this.runs[i * 4 + run] == null) {
+                    return Long.MAX_VALUE;
+                }
+                int turn = this.turnAt(sides, i);
+                ids[i * 2] = i * STATES + turn;
+                ids[i * 2 + 1] = i * STATES + RUN + run;
+                grazed[i] = this.grazes[i * RUN + turn];
+            }
+            long found = 0;
+            for (int i = 0; i < primitives; i++) {
+                int row = ids[i] * this.parts.length;
+                for (int j = i + 2; j < primitives; j++) {
+                    byte met = this.meets[row + ids[j]];
+                    if (met == 0) {
+                        met = (byte)(intersects(this.parts[ids[i]], this.parts[ids[j]]) ? 1 : -1);
+                        this.meets[row + ids[j]] = met;
+                    }
+                    if (met > 0 && !(i == 0 && j == primitives - 1) && !bridged(i, j, grazed, primitives) && ++found > limit) {
+                        return found;
+                    }
+                }
+            }
+            return found;
+        }
     }
 
     private static double beltLength(double[] xs, double[] ys, double[] radii, int[] sides) {
@@ -831,6 +939,10 @@ public final class BntBeltSolver {
     }
 
     static long crossings(double[] xs, double[] ys, double[] radii, int[] sides) {
+        return crossings(xs, ys, radii, sides, Long.MAX_VALUE);
+    }
+
+    private static long crossings(double[] xs, double[] ys, double[] radii, int[] sides, long limit) {
         int count = xs.length;
         double[][] runs = new double[count][];
         for (int i = 0; i < count; i++) {
@@ -865,8 +977,8 @@ public final class BntBeltSolver {
                 if (j == i + 1 || (i == 0 && j == primitives - 1) || bridged(i, j, grazed, primitives)) {
                     continue;
                 }
-                if (intersects(parts[i], parts[j])) {
-                    found++;
+                if (intersects(parts[i], parts[j]) && ++found > limit) {
+                    return found;
                 }
             }
         }

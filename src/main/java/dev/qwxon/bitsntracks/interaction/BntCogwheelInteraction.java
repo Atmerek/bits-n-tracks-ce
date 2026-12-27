@@ -148,7 +148,7 @@ public class BntCogwheelInteraction {
             : Direction.values()[payload.zone()];
         int side = zone == null || zone.ordinal() == access.bnt$getTrackRouteSide() ? -1 : zone.ordinal();
         if (side >= 0) {
-            BntChainEngagement.Reach reach = BntChainEngagement.routeSides(level, pos).get(zone);
+            BntChainEngagement.Reach reach = BntChainEngagement.reach(level, pos, zone);
             boolean met = reach == BntChainEngagement.Reach.MET;
             if (reach == null || met && access.bnt$getTrackRouteSide() < 0) {
                 BntToolMessages.send(player, Component.translatable(met

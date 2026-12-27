@@ -421,9 +421,9 @@ public final class BntChainGeometry {
         }
 
         int[] order = previous == null ? null : previous.sequence();
-        int[] sequence = BntBeltSolver.contactSequence(xs, ys, radii, sides, requested, order);
+        int[] sequence = BntBeltSolver.sequenceOf(xs, ys, radii, sides, free, order);
         for (int pass = 0; pass < REWRAP_PASSES; pass++) {
-            int[] rewrapped = rewrap(xs, ys, radii, sides, sequence, null, requested, order);
+            int[] rewrapped = rewrap(xs, ys, radii, sides, sequence, null, free, order);
             if (rewrapped == null) {
                 break;
             }
@@ -446,6 +446,7 @@ public final class BntChainGeometry {
             force[other] = true;
         }
         force[node] = true;
+        boolean[] touched = BntBeltSolver.contacts(xs, ys, radii, force);
 
         Placement best = null;
         double bestLength = Double.MAX_VALUE;
@@ -462,11 +463,15 @@ public final class BntChainGeometry {
                         continue;
                     }
                     pins[node] = side;
-                    Layout candidate = arrange(xs, ys, radii, order, pins, force);
-                    if (candidate == null || BntBeltSolver.tangled(xs, ys, radii, candidate.sides(), candidate.sequence())) {
+                    Layout candidate = arrange(xs, ys, radii, order, pins, touched);
+                    if (candidate == null) {
                         continue;
                     }
                     double score = score(xs, ys, radii, candidate, node, target);
+                    if (score < Math.max(ROUTE_REACH, best == null ? ROUTE_REACH : best.score()) - ORIENTATION_TOLERANCE
+                        || BntBeltSolver.tangled(xs, ys, radii, candidate.sides(), candidate.sequence())) {
+                        continue;
+                    }
                     double length = length(xs, ys, radii, candidate);
                     int changed = changedSides(layout, candidate, node);
                     boolean tie = best != null && Math.abs(score - best.score()) <= ORIENTATION_TOLERANCE;
@@ -507,7 +512,7 @@ public final class BntChainGeometry {
         return pins;
     }
 
-    private static Layout arrange(double[] xs, double[] ys, double[] radii, int[] order, int[] pinned, boolean[] force) {
+    private static Layout arrange(double[] xs, double[] ys, double[] radii, int[] order, int[] pinned, boolean[] touched) {
         int length = order.length;
         double[] px = new double[length];
         double[] py = new double[length];
@@ -536,9 +541,12 @@ public final class BntChainGeometry {
             sides[order[i]] = solved[i];
         }
 
-        int[] sequence = BntBeltSolver.contactSequence(xs, ys, radii, sides, force, order);
+        int[] sequence = BntBeltSolver.sequenceOf(xs, ys, radii, sides, touched, order);
+        if (Arrays.equals(sequence, order)) {
+            return new Layout(sequence, sides);
+        }
         for (int pass = 0; pass < REWRAP_PASSES; pass++) {
-            int[] rewrapped = rewrap(xs, ys, radii, sides, sequence, pinned, force, order);
+            int[] rewrapped = rewrap(xs, ys, radii, sides, sequence, pinned, touched, order);
             if (rewrapped == null) {
                 break;
             }
@@ -642,7 +650,7 @@ public final class BntChainGeometry {
     }
 
     private static int[] rewrap(double[] xs, double[] ys, double[] radii, int[] sides, int[] sequence,
-                                int[] pinned, boolean[] requested, int[] order) {
+                                int[] pinned, boolean[] touched, int[] order) {
         int length = sequence.length;
         if (length < 3) {
             return null;
@@ -677,7 +685,7 @@ public final class BntChainGeometry {
                 changed = true;
             }
         }
-        return changed ? BntBeltSolver.contactSequence(xs, ys, radii, sides, requested, order) : null;
+        return changed ? BntBeltSolver.sequenceOf(xs, ys, radii, sides, touched, order) : null;
     }
 
 

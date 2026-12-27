@@ -18,7 +18,6 @@ import dev.qwxon.bitsntracks.interaction.BntCogwheelInteraction;
 import dev.qwxon.bitsntracks.content.BntWheelMounts;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -44,11 +43,9 @@ public final class BntToolOutlines {
     private static final int MAX_OUTLINES = 64;
     private static final double SHAFT_STUB = 2.0 / 16.0;
     private static final double SHAFT_RADIUS = 2.0 / 16.0;
-    private static final long REACHABLE_REFRESH = 10L;
-    private static BlockPos reachablePos;
-    private static int reachableRoute;
-    private static long reachableTick;
-    private static Map<Direction, BntChainEngagement.Reach> reachable = Map.of();
+    private static List<Object> reachKey = List.of();
+    @Nullable
+    private static BntChainEngagement.Reach reach;
 
     private BntToolOutlines() {
     }
@@ -382,22 +379,20 @@ public final class BntToolOutlines {
         if (result == null && pinnedSide == null) {
             return;
         }
-        BntChainEngagement.Reach side = result == null ? BntChainEngagement.Reach.OPEN : routeSides(level, pos).get(result);
+        BntChainEngagement.Reach side = result == null ? BntChainEngagement.Reach.OPEN : reach(level, pos, result);
         boolean accepted = side == BntChainEngagement.Reach.OPEN || side == BntChainEngagement.Reach.MET && pinnedSide != null;
         BntToolVisuals.box("bnt_tool_route_aim", BntToolVisuals.marker(at(centre, result, reach), blockAxis, halfDepth),
             accepted ? BntToolVisuals.HOVER : BntToolVisuals.WARNING, BntToolVisuals.THIN);
     }
 
-    private static Map<Direction, BntChainEngagement.Reach> routeSides(ClientLevel level, BlockPos pos) {
-        long now = level.getGameTime();
-        int route = level.getBlockEntity(pos) instanceof KineticBlockEntityPhysicsAccess access ? access.bnt$getTrackRouteSide() : -1;
-        if (!pos.equals(reachablePos) || route != reachableRoute || now - reachableTick >= REACHABLE_REFRESH || now < reachableTick) {
-            reachablePos = pos.immutable();
-            reachableRoute = route;
-            reachableTick = now;
-            reachable = BntChainEngagement.routeSides(level, pos);
+    @Nullable
+    private static BntChainEngagement.Reach reach(ClientLevel level, BlockPos pos, Direction face) {
+        List<Object> key = BntChainEngagement.routeKey(level, pos, face);
+        if (!key.equals(reachKey)) {
+            reachKey = key;
+            reach = BntChainEngagement.reach(level, pos, face);
         }
-        return reachable;
+        return reach;
     }
 
     private static Vec3 at(Vec3 centre, @Nullable Direction side, double reach) {
