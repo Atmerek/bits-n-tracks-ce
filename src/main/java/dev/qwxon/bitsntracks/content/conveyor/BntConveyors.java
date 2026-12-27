@@ -15,6 +15,7 @@ import dev.qwxon.bitsntracks.access.BntBeltInventoryAccess;
 import dev.qwxon.bitsntracks.access.BntConveyorAccess;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import java.util.List;
+import java.util.function.IntPredicate;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -184,9 +185,15 @@ public final class BntConveyors {
     }
 
     public static boolean setCleats(Level level, BlockPos start, boolean cleats) {
+        return setCleats(level, start, segment -> cleats);
+    }
+
+    public static boolean setCleats(Level level, BlockPos start, IntPredicate fitted) {
         List<BlockPos> chain = BeltBlock.getBeltChain(level, start);
         boolean changed = false;
+        int segment = 0;
         for (BlockPos pos : chain) {
+            boolean cleats = fitted.test(segment++);
             if (BeltHelper.getSegmentBE(level, pos) instanceof BntConveyorAccess access && access.bnt$hasCleats() != cleats) {
                 access.bnt$setCleats(cleats);
                 changed = true;
