@@ -2,6 +2,9 @@ package dev.qwxon.bitsntracks.mixin;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.CogwheelChain;
+import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
@@ -10,12 +13,15 @@ import dev.qwxon.bitsntracks.access.TrackModelBehaviourAccess;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
 import dev.qwxon.bitsntracks.content.BntVisualized;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.physics.CogwheelSizeHelper;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -111,6 +117,28 @@ public abstract class CogwheelChainBehaviourMixin implements TrackModelBehaviour
     private void bnt$dropGrousers(boolean drop, boolean effects, CallbackInfoReturnable<ItemStack> cir) {
         BntGrousers.destroyed((CogwheelChainBehaviour)(Object)this);
         BntTrackPaint.destroyed((CogwheelChainBehaviour)(Object)this);
+    }
+
+    @WrapMethod(method = "tryReplaceWithResidualChain")
+    private boolean bnt$keepTrackPaint(boolean isCreative, Operation<Boolean> original) {
+        CogwheelChainBehaviour self = (CogwheelChainBehaviour)(Object)this;
+        Level level = self.getLevel();
+        BlockPos controllerPos = BntChains.controllerPos(self);
+        int paint = level == null || controllerPos == null ? BntPaint.NONE : BntTrackPaint.at(level, controllerPos);
+        List<BlockPos> remaining = new ArrayList<>();
+        if (paint != BntPaint.NONE) {
+            for (PathedCogwheelNode node : BntChains.nodes(level, controllerPos)) {
+                BlockPos nodePos = controllerPos.offset(node.localPos());
+                if (!nodePos.equals(self.getPos())) {
+                    remaining.add(nodePos);
+                }
+            }
+        }
+        boolean replaced = original.call(isCreative);
+        if (replaced && !remaining.isEmpty()) {
+            BntTrackPaint.write(level, remaining.get(0), paint);
+        }
+        return replaced;
     }
 
     @Inject(
