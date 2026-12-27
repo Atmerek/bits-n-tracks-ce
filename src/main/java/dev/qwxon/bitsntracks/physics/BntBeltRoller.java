@@ -16,7 +16,7 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
+import net.createmod.catnip.data.WorldAttached;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -43,8 +43,8 @@ public final class BntBeltRoller {
     private static final double CLIMB_SPEED = 2.0;
     private static final double HOLD_RATE = 10.0;
     private static final double LIFT = 0.75;
-    private static final Map<ServerLevel, Map<BlockPos, Lift>> LIFTS = new WeakHashMap<>();
-    private static final Map<ServerLevel, Set<ServerSubLevel>> MOVING = new WeakHashMap<>();
+    private static final WorldAttached<Map<BlockPos, Lift>> LIFTS = new WorldAttached<>(ignored -> new HashMap<>());
+    private static final WorldAttached<Set<ServerSubLevel>> MOVING = new WorldAttached<>(ignored -> new ReferenceOpenHashSet<>());
 
     private static final class Lift {
         final ServerSubLevel subLevel;
@@ -71,7 +71,7 @@ public final class BntBeltRoller {
             ||!(Sable.HELPER.getContaining(level, pos) instanceof ServerSubLevel subLevel) || subLevel.isRemoved()) {
             return result;
         }
-        MOVING.computeIfAbsent(level, ignored -> new ReferenceOpenHashSet<>()).add(subLevel);
+        MOVING.get(level).add(subLevel);
         if (other == null || !(level.getBlockEntity(pos) instanceof BeltBlockEntity belt)) {
             return result;
         }
@@ -79,7 +79,7 @@ public final class BntBeltRoller {
         if (out == null || (point.x - pos.getX() - 0.5) * out.getStepX() + (point.z - pos.getZ() - 0.5) * out.getStepZ() < END_FACE) {
             return result;
         }
-        Map<BlockPos, Lift> lifts = LIFTS.computeIfAbsent(level, ignored -> new HashMap<>());
+        Map<BlockPos, Lift> lifts = LIFTS.get(level);
         Lift lift = lifts.get(pos);
         if (lift == null) {
             lift = new Lift(subLevel, out, Sable.HELPER.getContaining(level, other) instanceof ServerSubLevel ground ? ground : null);
@@ -93,12 +93,12 @@ public final class BntBeltRoller {
 
     public static void lift(SubLevelPhysicsSystem physicsSystem, ServerLevel level, double timeStep) {
         if (!BntPhysicsTuning.isCreateBeltClimbingEnabled()) {
-            MOVING.remove(level);
-            LIFTS.remove(level);
+            MOVING.get(level).clear();
+            LIFTS.get(level).clear();
             return;
         }
         Set<ServerSubLevel> moving = MOVING.get(level);
-        if (moving != null && !moving.isEmpty()) {
+        if (!moving.isEmpty()) {
             for (ServerSubLevel subLevel : moving) {
                 if (!subLevel.isRemoved()) {
                     physicsSystem.getPipeline().wakeUp(subLevel);
@@ -107,7 +107,7 @@ public final class BntBeltRoller {
             moving.clear();
         }
         Map<BlockPos, Lift> lifts = LIFTS.get(level);
-        if (lifts == null || lifts.isEmpty()) {
+        if (lifts.isEmpty()) {
             return;
         }
         double gravity = DimensionPhysicsData.getGravity(level).length();
