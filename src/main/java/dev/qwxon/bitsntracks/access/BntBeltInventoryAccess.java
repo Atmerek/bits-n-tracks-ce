@@ -12,6 +12,8 @@ public interface BntBeltInventoryAccess {
 
     boolean bnt$orderBy(boolean positive);
 
+    void bnt$turnOver(int length);
+
     void bnt$setLeaving(TransportedItemStack stack);
 
     void bnt$ageLeaving();

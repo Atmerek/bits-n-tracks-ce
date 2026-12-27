@@ -157,6 +157,24 @@ public final class BntConveyors {
                 }
             }
         }
+        if (industrial && isVertical(level.getBlockState(chain.getFirst()))) {
+            carryOver(level, chain);
+        }
+    }
+
+    private static void carryOver(LevelAccessor level, List<BlockPos> chain) {
+        BeltBlockEntity start = BeltHelper.getSegmentBE(level, chain.getFirst());
+        BeltBlockEntity end = BeltHelper.getSegmentBE(level, chain.getLast());
+        if (start == null || end == null || start == end || start.isController() || !end.isController()) {
+            return;
+        }
+        BeltInventory from = end.getInventory();
+        start.setController(chain.getFirst());
+        BeltInventory to = start.getInventory();
+        to.read(from.write(level.registryAccess()), level.registryAccess());
+        ((BntBeltInventoryAccess) to).bnt$turnOver(chain.size());
+        from.getTransportedItems().clear();
+        ((BntConveyorAccess) start).bnt$lift().copy(((BntConveyorAccess) end).bnt$lift());
     }
 
     public static void settle(BeltBlockEntity belt) {

@@ -15,6 +15,12 @@ public final class BntLiftState {
     public float run = Float.NaN;
     public float anchor;
 
+    public void copy(BntLiftState other) {
+        phase = other.phase;
+        spin = other.spin;
+        stalled = other.stalled;
+    }
+
     public void write(CompoundTag tag) {
         tag.putFloat(PHASE, phase);
         tag.putInt(SPIN, spin);

@@ -82,6 +82,16 @@ public abstract class BeltInventoryMixin implements BntBeltInventoryAccess {
     }
 
     @Override
+    public void bnt$turnOver(int length) {
+        beltMovementPositive = !beltMovementPositive;
+        for (TransportedItemStack item : items) {
+            item.beltPosition = length - item.beltPosition;
+            item.prevBeltPosition = length - item.prevBeltPosition;
+            item.insertedAt = length - 1 - item.insertedAt;
+        }
+    }
+
+    @Override
     public void bnt$setLeaving(TransportedItemStack stack) {
         lazyClientItem = stack;
         lazyClientItem.locked = false;
