@@ -112,7 +112,7 @@ public abstract class CogwheelChainBehaviourRendererMixin {
         TrackModelRenderContext.setGrousers(grousers);
         TrackModelRenderContext.setPaint(paint);
         BntClientCompat.beginChainLight(be);
-        BntTreadView.begin(ms.last().pose(), be.getLevel());
+        BntTreadView.begin(ms.last().pose(), be.getLevel(), cache != null && BntTrackCache.parked(be));
 
         try {
             if (cache == null) {

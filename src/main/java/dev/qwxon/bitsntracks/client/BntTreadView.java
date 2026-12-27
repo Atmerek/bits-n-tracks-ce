@@ -12,6 +12,7 @@ public final class BntTreadView {
 
     private boolean seen;
     private boolean shadow;
+    private boolean kept;
     private double eyeX;
     private double eyeY;
     private double eyeZ;
@@ -19,9 +20,10 @@ public final class BntTreadView {
     private BntTreadView() {
     }
 
-    public static void begin(Matrix4f pose, Level level) {
+    public static void begin(Matrix4f pose, Level level, boolean kept) {
         BntTreadView view = CURRENT.get();
         view.seen = false;
+        view.kept = kept;
         view.shadow = BntShaderHand.shadowPass();
         if (view.shadow || level == null || level != Minecraft.getInstance().level
             || Math.abs(RenderSystem.getProjectionMatrix().m23()) < 1.0E-3F) {
@@ -39,11 +41,12 @@ public final class BntTreadView {
         BntTreadView view = CURRENT.get();
         view.seen = false;
         view.shadow = false;
+        view.kept = false;
     }
 
     public static Vec3 eyeFrom(Vec3 point) {
         BntTreadView view = CURRENT.get();
-        return view.seen ? new Vec3(view.eyeX - point.x, view.eyeY - point.y, view.eyeZ - point.z) : null;
+        return view.seen && !view.kept ? new Vec3(view.eyeX - point.x, view.eyeY - point.y, view.eyeZ - point.z) : null;
     }
 
     public static boolean links(Vec3 point) {

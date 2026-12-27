@@ -120,6 +120,10 @@ public final class BntTrackCache {
         mesh.replay(pose, true, buffer, (float)(2.0 * Math.PI * rotation) * elapsed);
     }
 
+    public static boolean parked(KineticBlockEntity be) {
+        return rotation(be) == 0.0F;
+    }
+
     private static float rotation(KineticBlockEntity be) {
         if (!(be.getBehaviour(CogwheelChainBehaviour.TYPE) instanceof CogwheelChainBehaviour behaviour)) {
             return 0.0F;
