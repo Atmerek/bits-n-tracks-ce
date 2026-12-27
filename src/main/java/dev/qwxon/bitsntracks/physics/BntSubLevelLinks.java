@@ -56,6 +56,24 @@ public final class BntSubLevelLinks {
         return links;
     }
 
+    public static List<ServerSubLevel> beyond(
+        ServerLevel level, PhysicsPipeline pipeline, Collection<ServerSubLevel> bodies, ServerSubLevel start, ServerSubLevel cut
+    ) {
+        List<Link> links = within(level, pipeline, bodies);
+        List<ServerSubLevel> reached = new ArrayList<>();
+        reached.add(start);
+        for (int i = 0; i < reached.size(); i++) {
+            ServerSubLevel body = reached.get(i);
+            for (Link link : links) {
+                ServerSubLevel other = link.a() == body ? link.b() : link.b() == body ? link.a() : null;
+                if (other != null && other != cut && !reached.contains(other)) {
+                    reached.add(other);
+                }
+            }
+        }
+        return reached;
+    }
+
     private static boolean carriesLoad(PhysicsConstraintConfiguration<?> configuration) {
         if (configuration instanceof RotaryConstraintConfiguration || configuration instanceof FixedConstraintConfiguration) {
             return true;
