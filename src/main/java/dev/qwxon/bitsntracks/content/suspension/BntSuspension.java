@@ -574,9 +574,26 @@ public final class BntSuspension {
         return hasPiece(be) && Math.abs(((KineticBlockEntityPhysicsAccess)be).bnt$getSuspensionSide()) != BOGIE;
     }
 
-    private static void clear(KineticBlockEntity kinetic) {
+    private static boolean holdsMountedSpread(KineticBlockEntity kinetic) {
         double mounted = isBogie(kinetic) ? mountedSpread(kinetic.getBlockState()) : 0.0;
-        if (mounted > 0.0 && Math.abs(bogieSpread(kinetic) - mounted) < 1.0E-4) {
+        return mounted > 0.0 && Math.abs(bogieSpread(kinetic) - mounted) < 1.0E-4;
+    }
+
+    public static void keepOffBogie(KineticBlockEntity bogie, KineticBlockEntity half) {
+        if (!isBogie(bogie) || isWideBogie(bogie) || !(half instanceof KineticBlockEntityPhysicsAccess access)) {
+            return;
+        }
+        if (holdsMountedSpread(bogie)) {
+            Vec3 across = across(axis(bogie.getBlockState()));
+            double offset = across.dot(pivotOffset(bogie));
+            access.bnt$setAlignmentOffsetX((float)(across.x * offset));
+            access.bnt$setAlignmentOffsetZ((float)(across.z * offset));
+        }
+        access.bnt$setPivotOffset(0.0F, 0.0F, 0.0F);
+    }
+
+    private static void clear(KineticBlockEntity kinetic) {
+        if (holdsMountedSpread(kinetic)) {
             spreadCog(kinetic, 0.0);
         }
         ((KineticBlockEntityPhysicsAccess)kinetic).bnt$setSuspension(0, 0);

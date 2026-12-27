@@ -118,6 +118,9 @@ public final class BntCogwheelPairing {
         copySettings(partner, self);
         selfBe.setChanged();
         if (selfBe instanceof KineticBlockEntity kinetic) {
+            if (partnerBe instanceof KineticBlockEntity bogie) {
+                BntSuspension.keepOffBogie(bogie, kinetic);
+            }
             kinetic.sendData();
         }
 
