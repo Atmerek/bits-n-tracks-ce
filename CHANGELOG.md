@@ -82,6 +82,7 @@
 - Vehicles standing on another moving vehicle, such as a ship or a transporter, ride along with it instead of being left behind.
 - A vehicle locked or joined to the ship it stands on no longer holds the ship up in the air.
 - Grousers drop as items when an explosion, a machine or a command removes the cogwheel that holds the track, instead of being lost.
+- Inserting a cogwheel next to a matching one pairs both of them into a two-wide cogwheel, not just the new one.
 - Team heads face forward when worn, and sit at the same height as vanilla heads when worn or in an item frame.
 - A track or cogwheel braked before its engine starts stays braked when the engine comes up, instead of jerking forward or running at full speed.
 - Players and mobs collide with offset and suspended cogwheels where they are drawn, not where their block is, on vehicles and off them.

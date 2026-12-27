@@ -13,11 +13,17 @@ import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEdit;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -52,10 +58,17 @@ public abstract class PartialEditCogwheelChainPacketMixin {
             && behaviour.getControlledChain() instanceof BntChainGeometryRefresh chain
             && (chain.bnt$isOwn() || BntCogwheels.isOwnChain(level, controllerPos));
         int paint = own ? BntTrackPaint.at(level, controllerPos) : BntPaint.NONE;
+        BlockPos newPos = ((PartialEditCogwheelChainPacket)(Object)this).newCogwheelPos();
+        BlockState before = level.isLoaded(newPos) ? level.getBlockState(newPos) : null;
+        InteractionHand hand = InteractionHand.values()[Mth.clamp(((PartialEditCogwheelChainPacket)(Object)this).hand(), 0, 1)];
+        ItemStack held = player.getItemInHand(hand).copy();
         BntCogwheels.setPlacementLevel(level);
         boolean previous = BntChainGeometry.beginOwn(own);
         try {
             original.call(player);
+            if (before != null && !BntCogwheels.isOwnCogwheel(before)) {
+                bnt$finishPlacement(level, newPos, player, held);
+            }
             if (paint != BntPaint.NONE) {
                 BntTrackPaint.write(level, controllerPos, paint);
             }
@@ -63,5 +76,18 @@ public abstract class PartialEditCogwheelChainPacketMixin {
             BntChainGeometry.endOwn(previous);
             BntCogwheels.setPlacementLevel(null);
         }
+    }
+
+    @Unique
+    private static void bnt$finishPlacement(Level level, BlockPos pos, ServerPlayer player, ItemStack held) {
+        BlockState state = level.getBlockState(pos);
+        if (!BntCogwheels.isOwnCogwheel(state) || !(level.getBlockEntity(pos) instanceof SmartBlockEntity cogwheel)
+            || BntChains.controllerPos(cogwheel) == null) {
+            return;
+        }
+        cogwheel.applyComponentsFromItemStack(held);
+        cogwheel.setChanged();
+        cogwheel.sendData();
+        state.getBlock().setPlacedBy(level, pos, state, player, held);
     }
 }
