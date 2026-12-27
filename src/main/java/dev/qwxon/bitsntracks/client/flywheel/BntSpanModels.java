@@ -50,6 +50,10 @@ final class BntSpanModels {
         });
     }
 
+    static void forgetTires() {
+        TIRES.clear();
+    }
+
     static Model box(ResourceLocation texture, float[][] uv, boolean mirrored) {
         return SHEETS.computeIfAbsent(new Sheet(texture, uv, mirrored),
             sheet -> MODELS.computeIfAbsent(new Key(texture, new Box(new Uv(uv), mirrored)), BntSpanModels::build));

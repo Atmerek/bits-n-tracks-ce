@@ -30,6 +30,10 @@ public final class BntFlywheel {
         return frameNanos;
     }
 
+    public static void forgetTires() {
+        BntSpanModels.forgetTires();
+    }
+
     static void add(BntCogwheelVisual visual) {
         VISUALS.add(visual);
     }

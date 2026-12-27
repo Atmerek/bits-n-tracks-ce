@@ -5,6 +5,7 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.client.flywheel.BntFlywheel;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
@@ -25,6 +26,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -74,6 +76,11 @@ public final class BntTireMesh {
 
     public static Baked baked(Key key) {
         return BAKED.computeIfAbsent(key, BntTireMesh::bake);
+    }
+
+    public static void onReload(ResourceManager manager) {
+        BAKED.clear();
+        BntFlywheel.forgetTires();
     }
 
     public static void render(Key key, PoseStack.Pose pose, MultiBufferSource buffer, int light) {
