@@ -81,6 +81,7 @@ public final class BntRenderTypes extends RenderType {
         if (!BntBogieRenderer.TEXTURE.equals(BntSuspensionPieceRenderer.TEXTURE)) {
             FIXED.add(RenderType.entityCutout(BntBogieRenderer.TEXTURE));
         }
+        FIXED.add(RenderType.entityCutout(BntBogieRenderer.LARGE_TEXTURE));
         for (RenderType type : FIXED) {
             event.registerRenderBuffer(type);
         }
