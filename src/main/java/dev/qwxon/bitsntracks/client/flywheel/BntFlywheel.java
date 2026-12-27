@@ -38,7 +38,14 @@ public final class BntFlywheel {
         VISUALS.remove(visual);
     }
 
+    private static boolean onContraption(BlockEntity be) {
+        return be.getLevel() != Minecraft.getInstance().level;
+    }
+
     static boolean visible(BlockEntity be, AABB local) {
+        if (onContraption(be)) {
+            return true;
+        }
         Frustum frustum = Minecraft.getInstance().levelRenderer.getFrustum();
         if (frustum == null) {
             return true;
@@ -49,10 +56,16 @@ public final class BntFlywheel {
     }
 
     public static double distanceSqr(BlockEntity be, AABB local) {
+        if (onContraption(be)) {
+            return 0.0;
+        }
         return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(centre(be, local));
     }
 
     static double vehicleDistanceSqr(BlockEntity be) {
+        if (onContraption(be)) {
+            return 0.0;
+        }
         Vec3 camera = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         if (Sable.HELPER.getContainingClient(be) instanceof ClientSubLevel subLevel) {
             Vector3dc position = subLevel.logicalPose().position();
