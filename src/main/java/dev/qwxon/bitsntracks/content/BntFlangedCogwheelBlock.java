@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.content;
 
+import com.kipti.bnb.content.kinetics.cogwheel_chain.behaviour.CogwheelChainBehaviour;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.block.IExclusiveCogwheelChainBlock;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
@@ -7,6 +8,8 @@ import com.simibubi.create.foundation.block.IBE;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import com.simibubi.create.content.kinetics.chainConveyor.ChainConveyorBlockEntity;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTires;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.interaction.BntReach;
@@ -197,6 +200,17 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
             drops.addAll(BntTires.contents(cogwheel));
         }
         return drops;
+    }
+
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!level.isClientSide && !isMoving && !state.is(newState.getBlock()) && !BntCogwheels.isSuppressingChainDestroy()) {
+            CogwheelChainBehaviour behaviour = BntChains.behaviour(level, pos);
+            if (behaviour != null && behaviour.isController()) {
+                BntGrousers.destroyed(behaviour);
+                BntTrackPaint.destroyed(behaviour);
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {

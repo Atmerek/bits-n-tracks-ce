@@ -7,8 +7,11 @@ import com.kipti.bnb.network.packets.from_client.PlaceCogwheelChainPacket;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
+import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import java.util.List;
@@ -38,6 +41,11 @@ public abstract class PlaceCogwheelChainPacketMixin {
         }
         CogwheelChain placed = bnt$placedChain(level);
         if (placed != null && placed != before) {
+            BlockPos nodePos = this.worldSpacePartialChain().getVisitedNodes().get(0).pos();
+            BntTrackPaint.write(level, nodePos, BntPaint.NONE);
+            if (BntGrousers.at(level, nodePos) > 0) {
+                BntGrousers.write(level, nodePos, 0);
+            }
             bnt$award(player, placed);
         }
     }
