@@ -1,0 +1,18 @@
+{
+  "type": "bits_n_tracks:cogwheel_resizing",
+  "category": "misc",
+  "ingredients": [
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" },
+    { "item": "bits_n_tracks:intermediate_industrial_flanged_cogwheel" }
+  ],
+  "result": { "count": 8, "id": "bits_n_tracks:industrial_tiny_flanged_cogwheel" },
+  "leftovers": [
+    { "count": 1, "id": "create:industrial_iron_block" }
+  ]
+}

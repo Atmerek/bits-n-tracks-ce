@@ -1,0 +1,9 @@
+{
+  "type": "bits_n_tracks:cogwheel_resizing",
+  "category": "misc",
+  "ingredients": [
+    { "item": "bits_n_tracks:medium_large_industrial_flanged_cogwheel" },
+    { "item": "create:industrial_iron_block" }
+  ],
+  "result": { "count": 1, "id": "bits_n_tracks:large_industrial_flanged_cogwheel" }
+}

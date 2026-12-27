@@ -16,6 +16,7 @@ import dev.qwxon.bitsntracks.index.BitsNTracksCreativeTabs;
 import dev.qwxon.bitsntracks.index.BitsNTracksDataComponents;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
 import dev.qwxon.bitsntracks.index.BitsNTracksParticles;
+import dev.qwxon.bitsntracks.index.BitsNTracksRecipes;
 import dev.qwxon.bitsntracks.index.BntTeamHeadsCondition;
 import dev.qwxon.bitsntracks.interaction.BntNetwork;
 import dev.qwxon.bitsntracks.physics.BntDrivingDistance;
@@ -50,6 +51,7 @@ public class BitsNTracks {
             : new Modifier(item, Palette.STANDARD_CREATE)).andThen(TooltipModifier.mapNull(KineticStats.create(item))));
         BitsNTracksDataComponents.register(modEventBus);
         BitsNTracksParticles.register(modEventBus);
+        BitsNTracksRecipes.register(modEventBus);
         BitsNTracksCreativeTabs.register(modEventBus);
         BitsNTracksAdvancements.register(modEventBus);
         BntTeamHeadsCondition.register(modEventBus);

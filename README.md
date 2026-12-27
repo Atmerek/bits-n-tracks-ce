@@ -59,6 +59,7 @@ This is a community continuation of [**Bits 'n' Tracks**](https://modrinth.com/m
 
 Six sizes: tiny, intermediate, small, medium, medium-large and large, each in a plain and an industrial style.
 The industrial models are based on the Industrial Cogwheels from Create: Gears n' Kinetics.
+Any size can be crafted into the next one up for the difference in materials, or into the next one down to get that difference back.
 
 A placed cogwheel drives its track and turns through its axle.
 Switch physics on with the Cog Alignment Lever and it becomes a wheel of its Sable vehicle: it stands on the ground, blocks players and other entities, and can carry a Suspension Piece.
