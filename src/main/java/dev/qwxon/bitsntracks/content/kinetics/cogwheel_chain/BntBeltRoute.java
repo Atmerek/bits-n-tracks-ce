@@ -96,7 +96,9 @@ final class BntBeltRoute {
                 }
             }
         }
-        return null;
+        return length > 2 && BntBeltSolver.tangled(xs, ys, radii, sides, sequence)
+            ? new Break("tangles", sequence[0], sequence[0], sequence[1], 0.0)
+            : null;
     }
 
     private static double[] slack(double[] xs, double[] ys, double upX, double upY) {
@@ -149,6 +151,7 @@ final class BntBeltRoute {
             return null;
         }
 
+        int[] outline = owners.stream().mapToInt(Integer::intValue).toArray();
         int[] sides = new int[count];
         Arrays.fill(sides, -1);
         dropGrazes(xs, ys, radii, sides, owners, upX, upY);
@@ -233,7 +236,7 @@ final class BntBeltRoute {
             }
             Slot deepest = slots.stream().max(Comparator.comparingDouble(Slot::gap)).orElse(null);
             if (deepest == null) {
-                return null;
+                return side < 0 ? outline : reversed(outline);
             }
             slots.remove(deepest);
         }

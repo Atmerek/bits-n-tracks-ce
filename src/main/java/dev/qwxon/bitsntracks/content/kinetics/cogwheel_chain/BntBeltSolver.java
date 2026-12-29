@@ -11,6 +11,7 @@ public final class BntBeltSolver {
     static final double COVER_TOLERANCE = 1.0E-3;
     private static final double TANGENT_TOLERANCE = 1.0E-6;
     private static final int MAX_CANDIDATES = 48;
+    private static final int MOST_VISITS = 2;
     private static final double CLIP_TOLERANCE = 1.0E-4;
     private static final double GRAZE_TURN = Math.PI / 6.0;
     private static final double PHANTOM_ARC = Math.PI * 1.5;
@@ -290,7 +291,114 @@ public final class BntBeltSolver {
             order.add(node);
         }
         BntBeltSolver.Path path = BntBeltSolver.Path.of(xs, ys, radii, sides, order);
-        return path.crossings() > 0 || path.loopsBack();
+        return retraces(sequence) || path.crossings() > 0 || path.loopsBack()
+            || dented(xs, ys, radii, sides, sequence)
+            && Path.of(xs, ys, radii, Arrays.stream(sides).map(side -> -side).toArray(), order.reversed()).crossings() > 0;
+    }
+
+    private static boolean dented(double[] xs, double[] ys, double[] radii, int[] sides, int[] sequence) {
+        int length = sequence.length;
+        for (int i = 0; i < length; i++) {
+            int previous = sequence[(i - 1 + length) % length];
+            int node = sequence[i];
+            int next = sequence[(i + 1) % length];
+            double[] incoming = tangent(xs[previous], ys[previous], sides[previous] * radii[previous], xs[node], ys[node], sides[node] * radii[node]);
+            double[] outgoing = tangent(xs[node], ys[node], sides[node] * radii[node], xs[next], ys[next], sides[next] * radii[next]);
+            if (incoming != null && outgoing != null && bend(sides[node], radii[node], incoming, outgoing) < 0.0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean retraces(int[] sequence) {
+        int length = sequence.length;
+        for (int i = 0; i < length; i++) {
+            for (int j = i + 1; j < length; j++) {
+                if (sequence[i] == sequence[j] && sequence[(i + 1) % length] == sequence[(j + 1) % length]) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    static int folds(double[] xs, double[] ys, double[] radii, int[] sides, int[] sequence) {
+        int length = sequence.length;
+        int[] visits = new int[xs.length];
+        double[][] runs = new double[length][];
+        for (int i = 0; i < length; i++) {
+            int from = sequence[i];
+            int to = sequence[(i + 1) % length];
+            visits[from]++;
+            runs[i] = tangent(xs[from], ys[from], sides[from] * radii[from], xs[to], ys[to], sides[to] * radii[to]);
+            if (runs[i] == null || visits[from] > MOST_VISITS) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        int folds = 0;
+        for (int i = 0; i < length; i++) {
+            int node = sequence[i];
+            if (bend(sides[node], radii[node], runs[(i - 1 + length) % length], runs[i]) < -GRAZE_TURN) {
+                folds++;
+            }
+        }
+        return folds;
+    }
+
+    static int cuts(double[] xs, double[] ys, double[] radii, int[] sides, int[] sequence, double depth) {
+        int length = sequence.length;
+        double[][] runs = new double[length][];
+        for (int i = 0; i < length; i++) {
+            int from = sequence[i];
+            int to = sequence[(i + 1) % length];
+            runs[i] = tangent(xs[from], ys[from], sides[from] * radii[from], xs[to], ys[to], sides[to] * radii[to]);
+            if (runs[i] == null) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        int[] coverer = coverers(xs, ys, radii, COVER_TOLERANCE);
+        int cuts = 0;
+        for (int i = 0; i < length; i++) {
+            int from = sequence[i];
+            int to = sequence[(i + 1) % length];
+            double startX = xs[from] + runs[i][1];
+            double startY = ys[from] + runs[i][2];
+            double endX = xs[to] + runs[i][3];
+            double endY = ys[to] + runs[i][4];
+            double[] incoming = runs[(i - 1 + length) % length];
+            double wrapped = bend(sides[from], radii[from], incoming, runs[i]);
+            for (int other = 0; other < xs.length; other++) {
+                if (coverer[other] >= 0) {
+                    continue;
+                }
+                if (other != from && other != to
+                    && radii[other] - distanceToSegment(xs[other], ys[other], startX, startY, endX, endY) > depth) {
+                    cuts++;
+                }
+                if (other == from || wrapped <= 0.0) {
+                    continue;
+                }
+                double dx = xs[other] - xs[from];
+                double dy = ys[other] - ys[from];
+                double distance = Math.hypot(dx, dy);
+                double nearest = sweep(sides[from], incoming[3], incoming[4], dx, dy) < wrapped
+                    ? Math.abs(distance - radii[from])
+                    : Math.min(Math.hypot(incoming[3] - dx, incoming[4] - dy), Math.hypot(runs[i][1] - dx, runs[i][2] - dy));
+                if (radii[other] - nearest > depth) {
+                    cuts++;
+                }
+            }
+        }
+        return cuts;
+    }
+
+    private static double distanceToSegment(double x, double y, double startX, double startY, double endX, double endY) {
+        double dx = endX - startX;
+        double dy = endY - startY;
+        double lengthSquared = dx * dx + dy * dy;
+        double along = lengthSquared < 1.0E-12 ? 0.0 : Math.clamp(((x - startX) * dx + (y - startY) * dy) / lengthSquared, 0.0, 1.0);
+        return Math.hypot(x - startX - dx * along, y - startY - dy * along);
     }
 
     private record Path(double[] xs, double[] ys, double[] radii, int[] sides) {
@@ -313,9 +421,6 @@ public final class BntBeltSolver {
 
         boolean loopsBack() {
             int count = this.xs.length;
-            if (count < 3) {
-                return false;
-            }
             double[][] runs = new double[count][];
             int chirality = 0;
             for (int i = 0; i < count; i++) {
@@ -330,11 +435,7 @@ public final class BntBeltSolver {
             int loop = chirality >= 0 ? 1 : -1;
             double turned = 0.0;
             for (int i = 0; i < count; i++) {
-                double[] incoming = runs[(i - 1 + count) % count];
-                double angle = sweep(this.sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]);
-                if (angle > PHANTOM_ARC) {
-                    angle -= TAU;
-                }
+                double angle = bend(this.sides[i], this.radii[i], runs[(i - 1 + count) % count], runs[i]);
                 turned += this.sides[i] == loop ? angle : -angle;
             }
             return Math.abs(turned - TAU) > Math.PI;
@@ -369,18 +470,6 @@ public final class BntBeltSolver {
             return null;
         }
         return new double[]{crossingCount, countInside(sides, outerSide(xs, ys)), length};
-    }
-
-    public static int[] contactSequence(double[] xs, double[] ys, double[] radii, int[] sides) {
-        return contactSequence(xs, ys, radii, sides, null);
-    }
-
-    public static int[] contactSequence(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] force) {
-        return contactSequence(xs, ys, radii, sides, force, null);
-    }
-
-    public static int[] contactSequence(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] force, int[] order) {
-        return sequenceOf(xs, ys, radii, sides, contacts(xs, ys, radii, force), order);
     }
 
     static int[] sequenceOf(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] touched, int[] order) {
@@ -750,13 +839,12 @@ public final class BntBeltSolver {
                         continue;
                     }
                     int side = sideOfStateSecond(turn / 2);
-                    double swept = sweep(side, incoming[3], incoming[4], outgoing[1], outgoing[2]);
-                    double angle = swept > TAU - GRAZE_TURN ? 0.0 : swept;
-                    this.wraps[i * RUN + turn] = angle;
-                    this.grazes[i * RUN + turn] = swept > PHANTOM_ARC;
+                    double angle = bend(side, radii[i], incoming, outgoing);
+                    this.wraps[i * RUN + turn] = wrap(angle);
+                    this.grazes[i * RUN + turn] = angle < 0.0;
                     this.parts[i * STATES + turn] = new double[]{
                         0.0, xs[i], ys[i], radii[i],
-                        Math.atan2(incoming[4], incoming[3]), angle > PHANTOM_ARC ? 0.0 : angle, -side
+                        Math.atan2(incoming[4], incoming[3]), Math.max(0.0, angle), -side
                     };
                 }
             }
@@ -836,8 +924,7 @@ public final class BntBeltSolver {
             total += runs[i][0];
         }
         for (int i = 0; i < count; i++) {
-            double[] incoming = runs[(i - 1 + count) % count];
-            total += wrap(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]) * radii[i];
+            total += wrap(bend(sides[i], radii[i], runs[(i - 1 + count) % count], runs[i])) * radii[i];
         }
         return total;
     }
@@ -859,31 +946,8 @@ public final class BntBeltSolver {
             total += runs[i][0];
         }
 
-        double[] wraps = new double[count];
-        double turned = 0.0;
-        int wide = 0;
         for (int i = 0; i < count; i++) {
-            double[] incoming = runs[(i - 1 + count) % count];
-            wraps[i] = sweep(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]);
-            turned += wraps[i];
-            if (wraps[i] > Math.PI) {
-                wide++;
-            }
-        }
-
-        int unwind = Math.min(wide, (int)Math.max(0L, Math.round((turned - TAU) / TAU)));
-        for (int undone = 0; undone < unwind; undone++) {
-            int widest = 0;
-            for (int i = 1; i < count; i++) {
-                if (wraps[i] > wraps[widest]) {
-                    widest = i;
-                }
-            }
-            wraps[widest] -= TAU;
-        }
-
-        for (int i = 0; i < count; i++) {
-            total += wraps[i] * radii[i];
+            total += bend(sides[i], radii[i], runs[(i - 1 + count) % count], runs[i]) * radii[i];
         }
         return total;
     }
@@ -927,9 +991,14 @@ public final class BntBeltSolver {
         };
     }
 
-    static double wrap(int side, double entryX, double entryY, double exitX, double exitY) {
-        double angle = sweep(side, entryX, entryY, exitX, exitY);
-        return angle > TAU - GRAZE_TURN ? 0.0 : angle;
+    public static double bend(int side, double radius, double[] incoming, double[] outgoing) {
+        double angle = sweep(side, incoming[3], incoming[4], outgoing[1], outgoing[2]);
+        double missing = TAU - angle;
+        return angle > PHANTOM_ARC && radius * Math.tan(missing * 0.5) < Math.min(incoming[0], outgoing[0]) ? -missing : angle;
+    }
+
+    static double wrap(double bend) {
+        return bend >= 0.0 ? bend : bend > -GRAZE_TURN ? 0.0 : bend + TAU;
     }
 
     static double sweep(int side, double entryX, double entryY, double exitX, double exitY) {
@@ -958,23 +1027,25 @@ public final class BntBeltSolver {
         boolean[] grazed = new boolean[count];
         for (int i = 0; i < count; i++) {
             double[] incoming = runs[(i - 1 + count) % count];
-            double angle = wrap(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]);
-            grazed[i] = sweep(sides[i], incoming[3], incoming[4], runs[i][1], runs[i][2]) > PHANTOM_ARC;
+            double angle = bend(sides[i], radii[i], incoming, runs[i]);
+            grazed[i] = angle < 0.0;
             parts[i * 2] = new double[]{
                 0.0, xs[i], ys[i], radii[i],
-                Math.atan2(incoming[4], incoming[3]), angle > PHANTOM_ARC ? 0.0 : angle, -sides[i]
+                Math.atan2(incoming[4], incoming[3]), Math.max(0.0, angle), -sides[i]
             };
+        }
+        for (int i = 0; i < count; i++) {
             int next = (i + 1) % count;
             parts[i * 2 + 1] = new double[]{
                 1.0, xs[i] + runs[i][1], ys[i] + runs[i][2],
-                xs[next] + runs[i][3], ys[next] + runs[i][4]
+                xs[next] + (grazed[next] ? runs[next][1] : runs[i][3]), ys[next] + (grazed[next] ? runs[next][2] : runs[i][4])
             };
         }
 
         long found = 0;
         for (int i = 0; i < primitives; i++) {
             for (int j = i + 1; j < primitives; j++) {
-                if (j == i + 1 || (i == 0 && j == primitives - 1) || bridged(i, j, grazed, primitives)) {
+                if (j == i + 1 || (i == 0 && j == primitives - 1)) {
                     continue;
                 }
                 if (intersects(parts[i], parts[j]) && ++found > limit) {

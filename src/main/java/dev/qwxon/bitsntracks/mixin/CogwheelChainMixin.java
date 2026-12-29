@@ -206,7 +206,7 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
         if (this.bnt$latched != null
             && this.bnt$latched.sides().length == nodes.size()
             && Arrays.equals(signature, this.bnt$engagedDisplacements)
-            && (this.bnt$withinDwell(level) || this.bnt$latchedStillHolds(level, controllerPos, nodes))) {
+            && this.bnt$latchedStillHolds(level, controllerPos, nodes)) {
             return this.bnt$latched;
         }
 
@@ -243,14 +243,17 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
             : BntChainEngagement.LATCH_DWELL_TICKS;
         this.bnt$latched = layout;
         this.bnt$latchedAt = level == null ? Long.MIN_VALUE : level.getGameTime();
-        this.bnt$holdsCheckedAt = Long.MIN_VALUE;
+        this.bnt$holdsCheckedAt = this.bnt$latchedAt;
+        this.bnt$holds = true;
     }
 
     @Unique
     private boolean bnt$latchedStillHolds(Level level, BlockPos controllerPos, List<PathedCogwheelNode> nodes) {
         long now = level.getGameTime();
         if (this.bnt$holdsCheckedAt != now) {
-            this.bnt$holds = BntChainEngagement.stillHolds(level, controllerPos, nodes, this.bnt$latched);
+            this.bnt$holds = this.bnt$withinDwell(level)
+                ? !BntChainEngagement.tangled(level, controllerPos, nodes, this.bnt$latched)
+                : BntChainEngagement.stillHolds(level, controllerPos, nodes, this.bnt$latched);
             this.bnt$holdsCheckedAt = now;
         }
         return this.bnt$holds;

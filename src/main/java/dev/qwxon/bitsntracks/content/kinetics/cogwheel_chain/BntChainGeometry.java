@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
@@ -26,7 +27,8 @@ public final class BntChainGeometry {
     private static final double LOOPED_WRAP = Math.PI * 1.5;
     private static final double ROUTE_REACH = Math.cos(Math.PI / 4.0);
     private static final double STRAIGHT_BEND = Math.toRadians(2.0);
-    private static final double REVERSE_WRAP = Math.PI;
+    private static final double SHALLOW_CUT = 0.1;
+    private static final double DEEP_CUT = 0.35;
     private static final int REWRAP_PASSES = 3;
     private static final int KNOWN_ROUTES = 256;
     private static final ThreadLocal<Boolean> OWN = ThreadLocal.withInitial(() -> false);
@@ -206,21 +208,16 @@ public final class BntChainGeometry {
         double[] radii = new double[count];
         fillLive(nodes, axis, xs, ys, radii);
 
-        int[] sides = new int[count];
-        int chirality = 0;
+        double[][] runs = new double[count][];
         for (int i = 0; i < count; i++) {
-            sides[i] = nodes.get(i).side();
-            chirality += sides[i];
-        }
-        chirality = chirality >= 0 ? 1 : -1;
-
-        for (int i = 0; i < count; i++) {
-            int previous = (i - 1 + count) % count;
             int next = (i + 1) % count;
-            if (sides[i] != chirality || previous == next) {
-                continue;
-            }
-            grazed[i] = BntBeltRoute.clearance(xs, ys, radii, sides, previous, next, i) < GRAZE_TOLERANCE;
+            runs[i] = BntBeltSolver.tangent(xs[i], ys[i], nodes.get(i).side() * radii[i],
+                xs[next], ys[next], nodes.get(next).side() * radii[next]);
+        }
+        for (int i = 0; i < count; i++) {
+            double[] incoming = runs[(i - 1 + count) % count];
+            grazed[i] = incoming != null && runs[i] != null
+                && BntBeltSolver.bend(nodes.get(i).side(), radii[i], incoming, runs[i]) < GRAZE_TOLERANCE;
         }
         return grazed;
     }
@@ -241,51 +238,8 @@ public final class BntChainGeometry {
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
 
-        Layout settled = settled(xs, ys, radii, axis, pathNodes, previous);
-        if (settled != null) {
-            return settled;
-        }
-
-        if (previous != null && previous.sides().length == count && routes(pathNodes) == null
-            && !BntBeltRoute.uniform(previous.sides(), previous.sequence())) {
-            Layout fresh = solve(xs, ys, radii, axis, pathNodes, null, null);
-            return fresh == null || chirality(fresh) == chirality(previous) ? fresh : reversed(fresh);
-        }
-
-        boolean[] held = previous == null || previous.sides().length != count ? null : new boolean[count];
-        if (held != null) {
-            int chirality = 0;
-            for (int node : previous.sequence()) {
-                if (node >= 0 && node < count) {
-                    chirality += previous.sides()[node];
-                }
-            }
-            for (int node : previous.sequence()) {
-                if (node >= 0 && node < count
-                    && (previous.sides()[node] * chirality >= 0 || BntChainMotion.routeSide(pathNodes.get(node).pos()) != null)) {
-                    held[node] = true;
-                }
-            }
-        }
-
-        Layout layout = null;
-        Layout kept = previous;
-        for (int pass = 0; pass <= count; pass++) {
-            layout = solve(xs, ys, radii, axis, pathNodes, held, kept);
-            if (held == null || layout == null) {
-                break;
-            }
-            boolean[] doubled = doubled(layout, kept, held);
-            if (doubled != null) {
-                kept = without(kept, doubled);
-                for (int node = 0; node < count; node++) {
-                    held[node] &= !doubled[node];
-                }
-            } else if (!shed(xs, ys, radii, layout, held)) {
-                break;
-            }
-        }
-        return previous == null || layout == null || previous.sides().length != count || chirality(layout) == chirality(previous)
+        Layout layout = routed(xs, ys, radii, axis, pathNodes, outline(xs, ys, radii, axis, pathNodes, previous));
+        return previous == null || previous.sides().length != count || chirality(layout) == chirality(previous)
             ? layout
             : reversed(layout);
     }
@@ -311,72 +265,13 @@ public final class BntChainGeometry {
         return new Layout(order, sides);
     }
 
-    private static boolean[] doubled(Layout layout, Layout kept, boolean[] held) {
-        int[] visits = new int[held.length];
-        for (int node : layout.sequence()) {
-            visits[node]++;
-        }
-        for (int node : kept.sequence()) {
-            if (node >= 0 && node < held.length) {
-                visits[node]--;
-            }
-        }
-        boolean[] doubled = null;
-        for (int node = 0; node < held.length; node++) {
-            if (held[node] && visits[node] > 0) {
-                if (doubled == null) {
-                    doubled = new boolean[held.length];
-                }
-                doubled[node] = true;
-            }
-        }
-        return doubled;
-    }
-
-    private static Layout without(Layout layout, boolean[] dropped) {
-        return new Layout(Arrays.stream(layout.sequence()).filter(node -> node < 0 || node >= dropped.length || !dropped[node]).toArray(),
-            layout.sides());
-    }
-
-    private static boolean shed(double[] xs, double[] ys, double[] radii, Layout layout, boolean[] held) {
-        int[] sequence = layout.sequence();
-        int[] sides = layout.sides();
-        int length = sequence.length;
-        boolean shed = false;
-        for (int position = 0; position < length; position++) {
-            int node = sequence[position];
-            if (!held[node]) {
-                continue;
-            }
-
-            int previous = sequence[(position - 1 + length) % length];
-            int next = sequence[(position + 1) % length];
-            if (previous == node || next == node || previous == next) {
-                continue;
-            }
-
-            double[] incoming = BntBeltSolver.tangent(xs[previous], ys[previous], sides[previous] * radii[previous],
-                xs[node], ys[node], sides[node] * radii[node]);
-            double[] outgoing = BntBeltSolver.tangent(xs[node], ys[node], sides[node] * radii[node],
-                xs[next], ys[next], sides[next] * radii[next]);
-            if (incoming == null || outgoing == null) {
-                continue;
-            }
-            if (BntBeltSolver.wrap(sides[node], incoming[3], incoming[4], outgoing[1], outgoing[2]) > REVERSE_WRAP) {
-                held[node] = false;
-                shed = true;
-            }
-        }
-        return shed;
-    }
-
-    private static Layout solve(double[] xs, double[] ys, double[] radii, Axis axis,
-                                List<PathedCogwheelNode> pathNodes, boolean[] held, Layout previous) {
-        Layout layout = solveFree(xs, ys, radii, pathNodes, held, previous);
+    private static Layout routed(double[] xs, double[] ys, double[] radii, Axis axis, List<PathedCogwheelNode> pathNodes, Layout free) {
         Direction[] routes = routes(pathNodes);
-        if (routes == null || layout == null) {
-            return layout;
+        if (routes == null) {
+            return free;
         }
+
+        Layout layout = free;
 
         int[] pinned = new int[pathNodes.size()];
         for (int node = 0; node < routes.length; node++) {
@@ -392,55 +287,17 @@ public final class BntChainGeometry {
         return layout;
     }
 
-    private static Layout solveFree(double[] xs, double[] ys, double[] radii,
-                                    List<PathedCogwheelNode> pathNodes, boolean[] held, Layout previous) {
-        int count = pathNodes.size();
-        boolean[] requested = null;
-        if (held != null) {
-            requested = new boolean[count];
-            for (int i = 0; i < count; i++) {
-                requested[i] = held[i];
-            }
-        }
-
-        boolean[] free = BntBeltSolver.contacts(xs, ys, radii, requested);
-        int[] reference = new int[count];
-        for (int i = 0; i < count; i++) {
-            reference[i] = previous != null && previous.sides().length == count ? previous.sides()[i] : pathNodes.get(i).side();
-        }
-        int[] sides = BntBeltSolver.sides(xs, ys, radii, free);
-        if (sides == null) {
-            int chirality = 0;
-            for (int side : reference) {
-                chirality += side;
-            }
-            sides = new int[count];
-            Arrays.fill(sides, chirality >= 0 ? 1 : -1);
-        } else {
-            sides = orient(xs, ys, radii, sides, reference, free);
-        }
-
-        int[] order = previous == null ? null : previous.sequence();
-        int[] sequence = BntBeltSolver.sequenceOf(xs, ys, radii, sides, free, order);
-        for (int pass = 0; pass < REWRAP_PASSES; pass++) {
-            int[] rewrapped = rewrap(xs, ys, radii, sides, sequence, null, free, order);
-            if (rewrapped == null) {
-                break;
-            }
-            sequence = rewrapped;
-        }
-        return new Layout(sequence, sides);
-    }
-
     private static Placement place(double[] xs, double[] ys, double[] radii, Layout layout, int node, double[] target, int[] pinned) {
         if (score(xs, ys, radii, layout, node, target) >= ROUTE_REACH
             && !BntBeltSolver.tangled(xs, ys, radii, layout.sides(), layout.sequence())) {
             return new Placement(layout, layout.sides()[node], ROUTE_REACH);
         }
-        int[] rest = Arrays.stream(layout.sequence()).filter(other -> other != node).toArray();
+        int[] rest = without(layout.sequence(), node);
         if (rest.length < 2) {
             return null;
         }
+        int folds = BntBeltSolver.folds(xs, ys, radii, layout.sides(), layout.sequence());
+        int deep = BntBeltSolver.cuts(xs, ys, radii, layout.sides(), layout.sequence(), DEEP_CUT);
         boolean[] force = new boolean[xs.length];
         for (int other : rest) {
             force[other] = true;
@@ -451,6 +308,7 @@ public final class BntChainGeometry {
         Placement best = null;
         double bestLength = Double.MAX_VALUE;
         int bestChanged = Integer.MAX_VALUE;
+        int bestCuts = Integer.MAX_VALUE;
         for (int at = 0; at < rest.length; at++) {
             int[] order = new int[rest.length + 1];
             System.arraycopy(rest, 0, order, 0, at + 1);
@@ -468,16 +326,21 @@ public final class BntChainGeometry {
                         continue;
                     }
                     double score = score(xs, ys, radii, candidate, node, target);
-                    if (score < Math.max(ROUTE_REACH, best == null ? ROUTE_REACH : best.score()) - ORIENTATION_TOLERANCE
-                        || BntBeltSolver.tangled(xs, ys, radii, candidate.sides(), candidate.sequence())) {
+                    if (score < ROUTE_REACH - ORIENTATION_TOLERANCE
+                        || bestCuts == 0 && score < best.score() - ORIENTATION_TOLERANCE
+                        || BntBeltSolver.folds(xs, ys, radii, candidate.sides(), candidate.sequence()) > folds
+                        || BntBeltSolver.tangled(xs, ys, radii, candidate.sides(), candidate.sequence())
+                        || BntBeltSolver.cuts(xs, ys, radii, candidate.sides(), candidate.sequence(), DEEP_CUT) > deep) {
                         continue;
                     }
+                    int cuts = BntBeltSolver.cuts(xs, ys, radii, candidate.sides(), candidate.sequence(), SHALLOW_CUT);
                     double length = length(xs, ys, radii, candidate);
                     int changed = changedSides(layout, candidate, node);
                     boolean tie = best != null && Math.abs(score - best.score()) <= ORIENTATION_TOLERANCE;
-                    if (best == null || score > best.score() + ORIENTATION_TOLERANCE
-                        || tie && (changed < bestChanged || changed == bestChanged && length < bestLength)) {
+                    if (cuts < bestCuts || cuts == bestCuts && (score > best.score() + ORIENTATION_TOLERANCE
+                        || tie && (changed < bestChanged || changed == bestChanged && length < bestLength))) {
                         best = new Placement(candidate, candidate.sides()[node], score);
+                        bestCuts = cuts;
                         bestLength = length;
                         bestChanged = changed;
                     }
@@ -485,6 +348,19 @@ public final class BntChainGeometry {
             }
         }
         return best != null && best.score() >= ROUTE_REACH ? best : null;
+    }
+
+    private static int[] without(int[] sequence, int node) {
+        List<Integer> rest = new ArrayList<>(sequence.length);
+        for (int other : sequence) {
+            if (other != node && (rest.isEmpty() || rest.getLast() != other)) {
+                rest.add(other);
+            }
+        }
+        while (rest.size() > 1 && rest.getFirst().equals(rest.getLast())) {
+            rest.removeLast();
+        }
+        return rest.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private static int changedSides(Layout layout, Layout candidate, int node) {
@@ -583,10 +459,7 @@ public final class BntChainGeometry {
             return null;
         }
 
-        double bend = BntBeltSolver.sweep(sides[node], incoming[3], incoming[4], outgoing[1], outgoing[2]);
-        if (bend > Math.PI) {
-            bend -= Math.PI * 2.0;
-        }
+        double bend = BntBeltSolver.bend(sides[node], radii[node], incoming, outgoing);
         if (bend < -STRAIGHT_BEND || bend > LOOPED_WRAP) {
             return null;
         }
@@ -623,17 +496,24 @@ public final class BntChainGeometry {
             && !BntBeltSolver.tangled(xs, ys, radii, layout.sides(), layout.sequence());
     }
 
-    public static boolean blocked(List<PathedCogwheelNode> pathNodes, Layout layout, int node, Direction route) {
+    public static boolean blocked(List<PathedCogwheelNode> pathNodes, Layout layout, Layout held, int node, Direction route) {
         int count = pathNodes.size();
         Axis axis = sharedAxis(pathNodes);
-        int balance = Arrays.stream(layout.sequence()).map(at -> layout.sides()[at]).sum();
-        if (axis == null || layout.sides()[node] * balance >= 0) {
+        if (axis == null) {
             return false;
         }
         double[] xs = new double[count];
         double[] ys = new double[count];
         double[] radii = new double[count];
         fillLive(pathNodes, axis, xs, ys, radii);
+        int cuts = held == null ? 0 : BntBeltSolver.cuts(xs, ys, radii, held.sides(), held.sequence(), SHALLOW_CUT);
+        if (BntBeltSolver.cuts(xs, ys, radii, layout.sides(), layout.sequence(), SHALLOW_CUT) > cuts) {
+            return true;
+        }
+        int balance = Arrays.stream(layout.sequence()).map(at -> layout.sides()[at]).sum();
+        if (layout.sides()[node] * balance >= 0) {
+            return false;
+        }
         double[] face = planarDirection(route, axis);
         for (int other = 0; other < count; other++) {
             double dx = xs[other] - xs[node];
@@ -719,36 +599,27 @@ public final class BntChainGeometry {
         return false;
     }
 
-    private static Layout settled(double[] xs, double[] ys, double[] radii, Axis axis,
+    private static Layout outline(double[] xs, double[] ys, double[] radii, Axis axis,
                                   List<PathedCogwheelNode> pathNodes, Layout previous) {
         int count = xs.length;
-        if (axis == Axis.Y || previous == null || previous.sides().length != count || previous.sequence().length < 2
-            || routes(pathNodes) != null) {
-            return null;
-        }
-        for (int node : previous.sequence()) {
-            if (node < 0 || node >= count) {
-                return null;
+        int side = pathNodes.stream().mapToInt(PathedCogwheelNode::side).sum() >= 0 ? 1 : -1;
+        double[] up = planarUp(axis);
+        boolean[] kept = new boolean[count];
+        boolean[] under = new boolean[count];
+        if (previous != null && previous.sides().length == count && previous.sequence().length >= 2
+            && Arrays.stream(previous.sequence()).allMatch(node -> node >= 0 && node < count)
+            && (routes(pathNodes) != null || BntBeltRoute.uniform(previous.sides(), previous.sequence()))) {
+            side = chirality(previous);
+            for (int node : previous.sequence()) {
+                kept[node] = previous.sides()[node] == side;
             }
-        }
-        if (!BntBeltRoute.uniform(previous.sides(), previous.sequence())) {
-            return null;
+            under = BntBeltRoute.undersides(xs, ys, radii, previous.sides(), previous.sequence(), up[0], up[1]);
         }
 
-        boolean[] kept = new boolean[count];
-        for (int node : previous.sequence()) {
-            kept[node] = true;
-        }
-        double[] up = planarUp(axis);
-        int side = previous.sides()[previous.sequence()[0]];
-        boolean[] under = BntBeltRoute.undersides(xs, ys, radii, previous.sides(), previous.sequence(), up[0], up[1]);
         int[] sequence = BntBeltRoute.settle(xs, ys, radii, side, under, kept, up[0], up[1]);
-        if (sequence == null) {
-            return null;
-        }
         int[] sides = new int[count];
         Arrays.fill(sides, side);
-        return new Layout(sequence, sides);
+        return new Layout(sequence == null ? IntStream.range(0, count).toArray() : sequence, sides);
     }
 
     private static double[] planarUp(Axis axis) {
@@ -919,77 +790,6 @@ public final class BntChainGeometry {
             routes[i] = route;
         }
         return routes;
-    }
-
-    private static int[] orient(double[] xs, double[] ys, double[] radii, int[] sides,
-                                int[] reference, boolean[] touched) {
-        int agreements = 0;
-        for (int i = 0; i < sides.length; i++) {
-            if (sides[i] == reference[i]) {
-                agreements++;
-            }
-        }
-        if (agreements * 2 >= sides.length) {
-            return sides;
-        }
-
-        int[] mirrored = new int[sides.length];
-        for (int i = 0; i < sides.length; i++) {
-            mirrored[i] = -sides[i];
-        }
-
-        int[] order = ordering(xs, ys, radii, touched);
-        if (order.length < 2) {
-            return sides;
-        }
-
-        double[] cx = new double[order.length];
-        double[] cy = new double[order.length];
-        double[] cr = new double[order.length];
-        int[] held = new int[order.length];
-        int[] flipped = new int[order.length];
-        for (int i = 0; i < order.length; i++) {
-            cx[i] = xs[order[i]];
-            cy[i] = ys[order[i]];
-            cr[i] = radii[order[i]];
-            held[i] = sides[order[i]];
-            flipped[i] = mirrored[order[i]];
-        }
-
-        int heldClips = BntBeltSolver.clipping(cx, cy, cr, held);
-        int flippedClips = BntBeltSolver.clipping(cx, cy, cr, flipped);
-        if (flippedClips != heldClips) {
-            return flippedClips < heldClips ? mirrored : sides;
-        }
-
-        double[] solved = BntBeltSolver.evaluate(cx, cy, cr, held);
-        double[] candidate = BntBeltSolver.evaluate(cx, cy, cr, flipped);
-        if (solved == null || candidate == null || candidate[0] > solved[0]) {
-            return sides;
-        }
-        return candidate[0] == solved[0] && candidate[2] > solved[2] + ORIENTATION_TOLERANCE ? sides : mirrored;
-    }
-
-    private static int[] ordering(double[] xs, double[] ys, double[] radii, boolean[] touched) {
-        int[] order = BntBeltSolver.hullOrder(xs, ys, radii, touched);
-        if (order != null) {
-            return order;
-        }
-
-        int size = 0;
-        for (boolean contact : touched) {
-            if (contact) {
-                size++;
-            }
-        }
-        order = new int[size];
-        int found = 0;
-        for (int i = 0; i < touched.length; i++) {
-            if (touched[i]) {
-                order[found++] = i;
-            }
-        }
-        return order;
     }
 
     public static String describe(List<PathedCogwheelNode> nodes, BntChainGeometry.Layout layout) {

@@ -14,6 +14,7 @@ import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltDrape;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltLinks;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltPath;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltSlack;
+import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltSolver;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEngagement;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
@@ -579,11 +580,8 @@ public final class BntBeltContacts {
             }
             double from = Math.atan2(incoming[4], incoming[3]);
             double turn = -sides[i];
-            double sweep = ((Math.atan2(outgoing[2], outgoing[1]) - from) * turn) % TAU;
-            if (sweep < 0.0) {
-                sweep += TAU;
-            }
-            if (sweep < MIN_ARC || sweep > TAU - MIN_ARC) {
+            double sweep = BntBeltSolver.bend(sides[i], radii[i], incoming, outgoing);
+            if (sweep < MIN_ARC) {
                 continue;
             }
             double radius = radii[i] + half;

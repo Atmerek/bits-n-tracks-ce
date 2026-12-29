@@ -6,6 +6,8 @@
 
 - Dyed cogwheels stayed undyed with Continuity and other mods that wrap block models.
 - Cogwheels without physics that were moved with the Cog Alignment Lever still hit the world at their old place. They now collide where they are drawn.
+- Tracks could wrap fully around a cogwheel and cross themselves, mostly after picking a side in the Cog Alignment Lever's Route mode. Tracks saved this way untangle on load.
+- Route mode refuses sides that would run the track through a cogwheel.
 
 ## 3.2.0
 

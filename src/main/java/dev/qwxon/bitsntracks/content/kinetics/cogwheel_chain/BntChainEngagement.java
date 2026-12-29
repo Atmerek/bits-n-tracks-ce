@@ -283,7 +283,7 @@ public final class BntChainEngagement {
         Function<BlockPos, Direction> previousRoutes = BntChainMotion.swapRouteSource(BntChainGeometry.routeSource(nodes, needed));
         try (BntRadiusProvider.Scope ignored = BntRadiusProvider.at(level, controllerPos)) {
             BntChainGeometry.Layout layout = BntChainGeometry.resolve(nodes, held);
-            return BntChainGeometry.reaches(nodes, layout, index, face) && !BntChainGeometry.blocked(nodes, layout, index, face)
+            return BntChainGeometry.reaches(nodes, layout, index, face) && !BntChainGeometry.blocked(nodes, layout, held, index, face)
                 ? Reach.OPEN
                 : null;
         } finally {
