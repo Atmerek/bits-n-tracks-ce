@@ -74,7 +74,7 @@ public final class BntPaintableModel extends BakedModelWrapper<BakedModel> {
     }
 
     public static BakedModel painted(BakedModel model) {
-        return model instanceof BntPaintableModel paintable ? paintable.painted : model;
+        return model.getOverrides() instanceof Overrides dyeable ? dyeable.painted : model;
     }
 
     public static BakedModel part(BakedModel model, boolean paint) {

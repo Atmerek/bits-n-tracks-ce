@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.2.1
+
+### Fixed
+
+- Dyed cogwheels stayed undyed with Continuity and other mods that wrap block models.
+
 ## 3.2.0
 
 ### Added
