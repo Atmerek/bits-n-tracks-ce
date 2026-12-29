@@ -122,9 +122,16 @@ public final class BntCogwheels {
     }
 
     public static boolean leavesCell(BlockEntity be) {
+        return isPhysicsEnabled(be) || offset(be);
+    }
+
+    public static boolean shifted(BlockEntity be) {
+        return !isPhysicsEnabled(be) && offset(be);
+    }
+
+    private static boolean offset(BlockEntity be) {
         return be instanceof KineticBlockEntityPhysicsAccess access
-            && (access.bnt$isPhysicsEnabled()
-                || access.bnt$getAlignmentOffsetX() != 0.0F
+            && (access.bnt$getAlignmentOffsetX() != 0.0F
                 || access.bnt$getAlignmentOffsetY() != 0.0F
                 || access.bnt$getAlignmentOffsetZ() != 0.0F);
     }

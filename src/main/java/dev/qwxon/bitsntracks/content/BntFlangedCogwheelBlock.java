@@ -20,6 +20,9 @@ import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.index.BitsNTracksAdvancements;
 import dev.qwxon.bitsntracks.index.BitsNTracksBlockEntityTypes;
 import dev.qwxon.bitsntracks.index.BitsNTracksItems;
+import dev.qwxon.bitsntracks.physics.BntOffsetCollider;
+import dev.ryanhcode.sable.api.block.BlockWithSubLevelCollisionCallback;
+import dev.ryanhcode.sable.api.physics.callback.BlockSubLevelCollisionCallback;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -54,7 +57,8 @@ import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implements IBE<BntFlangedCogwheelBlockEntity>, IExclusiveCogwheelChainBlock {
+public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock
+    implements IBE<BntFlangedCogwheelBlockEntity>, IExclusiveCogwheelChainBlock, BlockWithSubLevelCollisionCallback {
     public static final BooleanProperty PHYSICS = BooleanProperty.create("physics");
 
     private final CogwheelSize size;
@@ -73,6 +77,11 @@ public class BntFlangedCogwheelBlock extends RotatedPillarKineticBlock implement
 
     public CogwheelMaterial material() {
         return this.material;
+    }
+
+    @Override
+    public BlockSubLevelCollisionCallback sable$getCallback() {
+        return BntOffsetCollider.CALLBACK;
     }
 
     public static boolean physics(BlockState state) {

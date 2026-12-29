@@ -25,6 +25,7 @@ import dev.qwxon.bitsntracks.physics.BntBrakes;
 import dev.qwxon.bitsntracks.physics.BntTransmission;
 import dev.qwxon.bitsntracks.physics.BntCogwheelCollision;
 import dev.qwxon.bitsntracks.physics.BntExtraMass;
+import dev.qwxon.bitsntracks.physics.BntOffsetCollider;
 import dev.qwxon.bitsntracks.physics.BntPhysicsEvents;
 import dev.qwxon.bitsntracks.physics.BntPhysicsRegistry;
 import dev.qwxon.bitsntracks.physics.BntTuning;
@@ -254,6 +255,7 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
 
     private void serverTick(Level level) {
         BntExtraMass.tick(this);
+        BntOffsetCollider.tick(this);
         this.settleWeightStress(level);
         this.sampleBrake(level);
         BntTransmission.tick(level, this);
@@ -412,6 +414,12 @@ public class BntFlangedCogwheelBlockEntity extends SimpleKineticBlockEntity impl
         BntPhysicsRegistry.remove(this);
         BntExtraMass.release(this);
         super.remove();
+    }
+
+    @Override
+    public void invalidate() {
+        BntOffsetCollider.release(this);
+        super.invalidate();
     }
 
     @Override

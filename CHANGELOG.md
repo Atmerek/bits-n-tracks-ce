@@ -5,6 +5,7 @@
 ### Fixed
 
 - Dyed cogwheels stayed undyed with Continuity and other mods that wrap block models.
+- Cogwheels without physics that were moved with the Cog Alignment Lever still hit the world at their old place. They now collide where they are drawn.
 
 ## 3.2.0
 
