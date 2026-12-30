@@ -1,11 +1,14 @@
 package dev.qwxon.bitsntracks.mixin.conveyor;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.transport.BeltInventory;
 import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import dev.qwxon.bitsntracks.access.BntBeltInventoryAccess;
+import dev.qwxon.bitsntracks.content.conveyor.BntBeltTicks;
 import dev.qwxon.bitsntracks.content.conveyor.BntConveyors;
 import dev.qwxon.bitsntracks.content.conveyor.BntLift;
 import java.util.Collections;
@@ -109,11 +112,14 @@ public abstract class BeltInventoryMixin implements BntBeltInventoryAccess {
         }
     }
 
-    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
-    private void bnt$lift(CallbackInfo ci) {
+    @WrapMethod(method = "tick")
+    private void bnt$tickOwn(Operation<Void> original) {
         if (BntConveyors.lifts(belt)) {
             BntLift.tick((BeltInventory) (Object) this, belt);
-            ci.cancel();
+        } else if (BntConveyors.isIndustrial(belt)) {
+            BntBeltTicks.industrial(original::call);
+        } else {
+            original.call();
         }
     }
 

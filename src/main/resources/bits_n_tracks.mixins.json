@@ -35,6 +35,7 @@
         "BlockHelperMixin",
         "compat.WheelMountBlockEntityMixin",
         "compat.NarrowRoadsCentreMixin",
+        "compat.LazyTickConfigMixin",
         "conveyor.BeltBlockEntityMixin",
         "conveyor.BeltBlockMixin",
         "conveyor.BeltConnectorItemMixin",
