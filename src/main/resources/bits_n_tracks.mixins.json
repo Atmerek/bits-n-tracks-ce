@@ -62,6 +62,8 @@
         "BntItemPickerMenuMixin",
         "BntGameRendererPickMixin",
         "PonderSceneTransformMixin",
+        "SoundScapeMixin",
+        "SoundScapesMixin",
         "compat.ColorwheelInstancePageMixin",
         "compat.IrisHandRendererMixin",
         "compat.WheelMountRendererMixin",
