@@ -406,7 +406,7 @@ public final class BntCogwheelVisual extends KineticBlockEntityVisual<KineticBlo
     @Nullable
     private static Material material(RenderType type, boolean shaded, boolean ambientOcclusion) {
         Material material = ModelUtil.getMaterial(type, shaded, ambientOcclusion);
-        return material == null ? null : BntMaterials.ownDiscard(material);
+        return material == null ? null : BntMaterials.own(material);
     }
 
     private record CogModel(BlockState state, boolean cutout, int trim, BntShaftEnds shafts, Part part) {
