@@ -26,6 +26,8 @@ import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.AxisDirection;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -70,6 +72,7 @@ public final class BntWheelMountRenderer {
     private static final double OUTLINE_NO_TIRE = 0.25;
     private static final double OUTLINE_HALF_WIDTH = 0.3125;
     private static final double OUTLINE_MARGIN = 1.0 / 32.0;
+    private static final ResourceLocation SCALABLE_WHEELS_SCALE = ResourceLocation.fromNamespaceAndPath("big_tires_scaler", "wheel_scale");
 
     private BntWheelMountRenderer() {
     }
@@ -234,6 +237,10 @@ public final class BntWheelMountRenderer {
     }
 
     private static float tireScale(ItemStack stack, TireLike tire) {
+        DataComponentType<?> scalable = BuiltInRegistries.DATA_COMPONENT_TYPE.get(SCALABLE_WHEELS_SCALE);
+        if (scalable != null && stack.get(scalable) instanceof Float scale) {
+            return scale;
+        }
         TireLike stock = stack.getPrototype().get(OffroadDataComponents.TIRE);
         return stock == null || stock.radius() <= 0.0F || !stock.model().equals(tire.model()) ? 1.0F : tire.radius() / stock.radius();
     }
@@ -245,13 +252,15 @@ public final class BntWheelMountRenderer {
         if (tire == null) {
             return;
         }
-        float scale = BntWheelMounts.scale(be) * tireScale(stack, tire);
-        ms.scale(scale, scale, scale);
+        float size = BntWheelMounts.scale(be);
+        float scale = tireScale(stack, tire);
+        ms.scale(size, size, size);
         Vec3 rotation = tire.rotation();
         ms.mulPose(Axis.XP.rotation((float)Math.toRadians(rotation.x)));
         ms.mulPose(Axis.YP.rotation((float)Math.toRadians(rotation.y)));
         ms.mulPose(Axis.ZP.rotation((float)Math.toRadians(rotation.z)));
         ms.translate(tire.offset().x, tire.offset().y, tire.offset().z);
+        ms.scale(scale, scale, scale);
         if (tire.model().isPresent()) {
             ResourceLocation model = tire.model().get();
             SuperByteBuffer wheel = CachedBuffers.partial(PartialModel.of(model), state);
