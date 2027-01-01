@@ -14,6 +14,7 @@
 - Route mode refuses sides that would run the track through a cogwheel.
 - Long tracks with many picked sides and mixed cogwheel sizes froze the game for seconds.
 - Tracks jumped up and stuck to blocks and physics objects above their lower side, which could also lift the vehicle.
+- A block right above a track wheel lifted the vehicle.
 - Industrial Belts held one stack per block, and vertical ones with grousers did not lift items, with Create: LazyTick installed.
 
 ## 3.2.0

@@ -94,6 +94,7 @@ public final class BntPhysicsEvents {
     private static final double SETTLE_BURIED = 0.25;
     private static final double SETTLE_LEVEL = 0.999;
     private static final int EDGE_STEPS = 5;
+    private static final double OVERHEAD_LAP = 0.125;
     private static final double SWING_RATE = 0.05;
     private static final double SWING_DEADBAND = 0.1;
     private static final double STOP_STIFFNESS = 8.0;
@@ -2447,6 +2448,8 @@ public final class BntPhysicsEvents {
         Vec3 globalRayStart = pose.transformPosition(localPosO.add(upward.scale(maxCastHeight)));
         Vec3 globalRayEnd = pose.transformPosition(localPosO.subtract(upward.scale(NO_GROUND)));
         List<SubLevel> ignoredSubLevels = new ArrayList<>();
+        double clearHeight = pose.transformPositionInverse(standing).dot(upward) + radius - OVERHEAD_LAP;
+        boolean lowered = pose.transformNormal(new Vector3d(upward.x, upward.y, upward.z)).y < FLOOR_FACING;
 
         for (int attempts = 0; attempts < 8; attempts++) {
             ClipContext clipContext = new ClipContext(
@@ -2460,6 +2463,14 @@ public final class BntPhysicsEvents {
             }
 
             SubLevel hitSubLevel = Sable.HELPER.getContaining(kbe.getLevel(), clipResult.getLocation());
+            if (!lowered && hitSubLevel == null) {
+                Vec3 clear = pose.transformPosition(localPosO.add(upward.scale(clearHeight - centreHeight)));
+                if (hangsOver(kbe.getLevel(), clear, clipResult.isInside() ? globalRayStart : clipResult.getLocation())) {
+                    globalRayStart = clear;
+                    lowered = true;
+                    continue;
+                }
+            }
             if (clipResult.isInside()) {
                 if (hitSubLevel != null && hitSubLevel != containingSubLevel && !ignoredSubLevels.contains(hitSubLevel)) {
                     ignoredSubLevels.add(hitSubLevel);
@@ -2514,6 +2525,17 @@ public final class BntPhysicsEvents {
             }
         }
         return null;
+    }
+
+    private static boolean hangsOver(Level level, Vec3 clear, Vec3 surface) {
+        if (surface.y - clear.y <= 0.0) {
+            return false;
+        }
+        ClipContext clipContext = new ClipContext(
+            clear, surface, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(subLevel -> true);
+        BlockHitResult hit = level.clip(clipContext);
+        return hit.getType() != Type.MISS && !hit.isInside() && hit.getDirection() == Direction.DOWN;
     }
 
     private static double[] getTerrainSampleOffsets(double wheelRadius) {
