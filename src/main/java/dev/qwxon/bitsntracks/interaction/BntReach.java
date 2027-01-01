@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.interaction;
 
+import dev.qwxon.bitsntracks.compat.BntClaims;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntBeltTension;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.SubLevel;
@@ -15,11 +16,19 @@ public final class BntReach {
     }
 
     public static boolean block(Level level, Player player, BlockPos pos) {
-        double reach = player.blockInteractionRange() + MARGIN;
-        return player.getEyePosition().distanceToSqr(inWorld(level, pos)) <= reach * reach && player.mayBuild() && mayUse(level, player, pos);
+        return near(level, player, pos) && BntClaims.mayEdit(level, player, pos, true);
     }
 
     public static boolean mayUse(Level level, Player player, BlockPos pos) {
+        return open(level, player, pos) && BntClaims.mayEdit(level, player, pos, true);
+    }
+
+    private static boolean near(Level level, Player player, BlockPos pos) {
+        double reach = player.blockInteractionRange() + MARGIN;
+        return player.getEyePosition().distanceToSqr(inWorld(level, pos)) <= reach * reach && player.mayBuild() && open(level, player, pos);
+    }
+
+    private static boolean open(Level level, Player player, BlockPos pos) {
         return level.mayInteract(player, BlockPos.containing(inWorld(level, pos)));
     }
 
@@ -31,7 +40,7 @@ public final class BntReach {
 
     public static boolean track(Level level, Player player, BlockPos controller) {
         for (BlockPos pos : BntBeltTension.chainPositions(level, controller)) {
-            if (block(level, player, pos)) {
+            if (near(level, player, pos) && BntClaims.mayEdit(level, player, pos, false)) {
                 return true;
             }
         }

@@ -1,6 +1,8 @@
 package dev.qwxon.bitsntracks.mixin;
 
 import com.kipti.bnb.network.packets.from_client.WrenchCogwheelChainPacket;
+import dev.qwxon.bitsntracks.compat.BntClaims;
+import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntGrousers;
 import dev.qwxon.bitsntracks.interaction.BntReach;
 import net.minecraft.core.BlockPos;
@@ -17,8 +19,11 @@ public abstract class WrenchCogwheelChainPacketMixin {
     private void bnt$stripGrousersFirst(ServerPlayer player, CallbackInfo ci) {
         Level level = player.level();
         BlockPos controllerPos = ((WrenchCogwheelChainPacket)(Object)this).controllerPos();
-        if (level.isLoaded(controllerPos) && BntReach.track(level, player, controllerPos)
-            && BntGrousers.strip(level, controllerPos, player)) {
+        if (!level.isLoaded(controllerPos)) {
+            return;
+        }
+        if (BntCogwheels.isOwnChain(level, controllerPos) && !BntClaims.mayEdit(level, player, controllerPos, true)
+            || BntReach.track(level, player, controllerPos) && BntGrousers.strip(level, controllerPos, player)) {
             ci.cancel();
         }
     }

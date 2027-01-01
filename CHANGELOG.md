@@ -18,6 +18,7 @@
 - Vehicles did not weigh on ships and other physics objects they stood on. Heavily loaded ships now sit lower in the water.
 - Parked vehicles hung in the air for up to a second after the ground under them was gone.
 - Tracks sank into the ground for a moment when a vehicle landed hard on its front or back.
+- The mod's tools, tracks and dyes could be used on cogwheels and tracks in land claimed by other players. They now respect claims of FTB Chunks and Open Parties and Claims.
 - Industrial Belts held one stack per block, and vertical ones with grousers did not lift items, with Create: LazyTick installed.
 
 ## 3.2.0

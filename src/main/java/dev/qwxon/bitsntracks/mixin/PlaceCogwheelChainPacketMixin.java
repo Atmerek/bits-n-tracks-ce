@@ -6,6 +6,7 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PlacingCogwheelNode;
 import com.kipti.bnb.network.packets.from_client.PlaceCogwheelChainPacket;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import dev.qwxon.bitsntracks.compat.BntClaims;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainGeometry;
@@ -30,9 +31,17 @@ public abstract class PlaceCogwheelChainPacketMixin {
     @WrapMethod(method = "handle")
     private void bnt$placeAsOwn(ServerPlayer player, Operation<Void> original) {
         Level level = player.level();
+        boolean own = BntChainGeometry.ownNodes(level, this.worldSpacePartialChain().getVisitedNodes());
+        if (own) {
+            for (PlacingCogwheelNode node : this.worldSpacePartialChain().getVisitedNodes()) {
+                if (!BntClaims.mayEdit(level, player, node.pos(), true)) {
+                    return;
+                }
+            }
+        }
         CogwheelChain before = bnt$placedChain(level);
         BntCogwheels.setPlacementLevel(level);
-        boolean previous = BntChainGeometry.beginOwn(BntChainGeometry.ownNodes(level, this.worldSpacePartialChain().getVisitedNodes()));
+        boolean previous = BntChainGeometry.beginOwn(own);
         try {
             original.call(player);
         } finally {

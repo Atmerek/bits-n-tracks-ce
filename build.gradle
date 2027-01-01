@@ -67,6 +67,12 @@ repositories {
         }
         filter { includeGroup 'cc.tweaked' }
     }
+    exclusiveContent {
+        forRepository {
+            maven { name = 'FTB'; url = 'https://maven.ftb.dev/releases' }
+        }
+        filter { includeGroup 'dev.ftb.mods' }
+    }
 }
 
 configurations {
@@ -131,6 +137,8 @@ dependencies {
     compileOnly "maven.modrinth:drive-by-sable:${drive_by_sable_version}"
     compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${cc_tweaked_version}"
     compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cc_tweaked_version}"
+    compileOnly "maven.modrinth:open-parties-and-claims:${open_parties_version}"
+    compileOnly("dev.ftb.mods:ftb-chunks-neoforge:${ftb_chunks_version}") { transitive = false }
 }
 
 tasks.named('jar', Jar) {

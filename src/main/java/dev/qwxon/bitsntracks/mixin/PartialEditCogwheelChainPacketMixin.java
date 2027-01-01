@@ -9,6 +9,7 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
+import dev.qwxon.bitsntracks.compat.BntClaims;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.BntPaint;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChainEdit;
@@ -59,6 +60,10 @@ public abstract class PartialEditCogwheelChainPacketMixin {
             && (chain.bnt$isOwn() || BntCogwheels.isOwnChain(level, controllerPos));
         int paint = own ? BntTrackPaint.at(level, controllerPos) : BntPaint.NONE;
         BlockPos newPos = ((PartialEditCogwheelChainPacket)(Object)this).newCogwheelPos();
+        if (own && level.isLoaded(newPos)
+            && (!BntClaims.mayEdit(level, player, controllerPos, true) || !BntClaims.mayEdit(level, player, newPos, true))) {
+            return;
+        }
         BlockState before = level.isLoaded(newPos) ? level.getBlockState(newPos) : null;
         InteractionHand hand = InteractionHand.values()[Mth.clamp(((PartialEditCogwheelChainPacket)(Object)this).hand(), 0, 1)];
         ItemStack held = player.getItemInHand(hand).copy();
