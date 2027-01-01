@@ -27,6 +27,11 @@ import org.joml.Vector3d;
 public final class BntBeltDrape {
     private static final double PROBE_ABOVE = 1.25;
     private static final double PROBE_BELOW = 0.5;
+    private static final double OVERHEAD = 0.25;
+    private static final double UNDERSIDE_STEP = 0.25;
+    private static final double UNDERSIDE_GAP = 1.0E-3;
+    private static final double SAME_GROUND = 0.3;
+    private static final double FACING_DOWN = -0.5;
     private static final double NO_SURFACE = -1.0E9;
     private static final int MAX_PROBES = 64;
 
@@ -109,11 +114,11 @@ public final class BntBeltDrape {
                 Pose3dc pose = subLevel == null ? null
                     : level.isClientSide ? BntClientCompat.drawnPose(subLevel) : subLevel.logicalPose();
                 double clearance = clear ? BntPhysicsTuning.getBeltSurfaceClearance() : 0.0;
+                double[] surfaces = stage != null
+                    ? stagedSurfaces(stage, base.add(runStart), along, probes, sag)
+                    : surfaces(level, pose, subLevel, base.add(runStart), along, probes, sag);
                 for (int probe = 1; probe < probes; probe++) {
-                    Vec3 chord = runStart.add(along.scale((double)probe / probes));
-                    double surface = stage != null
-                        ? stagedSurfaceOffset(stage, base.add(chord), sag)
-                        : surfaceOffset(level, base, pose, subLevel, chord, sag);
+                    double surface = surfaces[probe];
                     if (surface <= NO_SURFACE) {
                         continue;
                     }
@@ -136,33 +141,156 @@ public final class BntBeltDrape {
         return offsets;
     }
 
-    private static double surfaceOffset(
-        Level level, Vec3 base, Pose3dc pose, SubLevel subLevel, Vec3 chord, double sag
-    ) {
-        double top = PROBE_ABOVE;
-        double bottom = -(sag + PROBE_BELOW);
-        Vec3 worldTop = pose.transformPosition(base.add(chord).add(0.0, top, 0.0));
-        Vec3 worldBottom = pose.transformPosition(base.add(chord).add(0.0, bottom, 0.0));
+    private record Hit(double offset, boolean inside, boolean underside) {
+    }
 
-        double reach = worldTop.distanceTo(worldBottom);
+    private static double[] stagedSurfaces(BntPonderPhysics.Stage stage, Vec3 start, Vec3 along, int probes, double sag) {
+        double[] surfaces = new double[probes + 1];
+        Arrays.fill(surfaces, NO_SURFACE);
+        for (int probe = 1; probe < probes; probe++) {
+            surfaces[probe] = stagedSurfaceOffset(stage, start.add(along.scale((double)probe / probes)), sag);
+        }
+        return surfaces;
+    }
+
+    private static double[] surfaces(
+        Level level, Pose3dc pose, SubLevel subLevel, Vec3 start, Vec3 along, int probes, double sag
+    ) {
+        double bottom = -(sag + PROBE_BELOW);
+        double[] surfaces = new double[probes + 1];
+        double[] overhead = new double[probes + 1];
+        Arrays.fill(surfaces, NO_SURFACE);
+        Arrays.fill(overhead, NO_SURFACE);
+        boolean covered = false;
+        for (int probe = 1; probe < probes; probe++) {
+            Vec3 chord = start.add(along.scale((double)probe / probes));
+            Hit hit = cast(level, pose, subLevel, chord, PROBE_ABOVE, bottom);
+            while (hit != null && hit.offset() > OVERHEAD) {
+                double underside = underside(level, pose, subLevel, chord, hit.offset(), bottom);
+                if (Double.isNaN(underside)) {
+                    break;
+                }
+                if (!hit.inside() && overhead[probe] <= NO_SURFACE) {
+                    overhead[probe] = hit.offset();
+                    covered = true;
+                }
+                hit = cast(level, pose, subLevel, chord, underside - UNDERSIDE_GAP, bottom);
+                if (hit != null && hit.inside()) {
+                    hit = null;
+                }
+            }
+            if (hit != null) {
+                surfaces[probe] = hit.offset();
+            }
+        }
+        if (covered) {
+            for (int probe = 2; probe < probes; probe++) {
+                continueGround(pose, start, along, probes, surfaces, overhead, probe - 1, probe);
+            }
+            for (int probe = probes - 2; probe > 0; probe--) {
+                continueGround(pose, start, along, probes, surfaces, overhead, probe + 1, probe);
+            }
+        }
+        return surfaces;
+    }
+
+    private static void continueGround(
+        Pose3dc pose, Vec3 start, Vec3 along, int probes, double[] surfaces, double[] overhead, int from, int to
+    ) {
+        if (overhead[to] <= NO_SURFACE || surfaces[from] <= NO_SURFACE) {
+            return;
+        }
+        double known = pose.transformPosition(start.add(along.scale((double)from / probes)).add(0.0, surfaces[from], 0.0)).y;
+        double next = pose.transformPosition(start.add(along.scale((double)to / probes)).add(0.0, overhead[to], 0.0)).y;
+        if (Math.abs(next - known) <= SAME_GROUND) {
+            surfaces[to] = overhead[to];
+            overhead[to] = NO_SURFACE;
+        }
+    }
+
+    private static double underside(Level level, Pose3dc pose, SubLevel subLevel, Vec3 chord, double surface, double bottom) {
+        double lowest = Math.max(bottom, -surface - UNDERSIDE_STEP);
+        for (double from = surface - UNDERSIDE_STEP; from >= lowest; from -= UNDERSIDE_STEP) {
+            Hit hit = cast(level, pose, subLevel, chord, from, surface);
+            if (hit != null && !hit.inside()) {
+                return hit.underside() && hit.offset() > -surface ? hit.offset() : Double.NaN;
+            }
+        }
+        return Double.NaN;
+    }
+
+    public static final class Overhead {
+        private final Level level;
+        private final Pose3dc pose;
+        private final SubLevel subLevel;
+        private final Vec3 start;
+        private final Vec3 along;
+        private final int probes;
+        private final double sag;
+        private double[] surfaces;
+
+        public Overhead(Level level, Pose3dc pose, SubLevel subLevel, Vec3 start, Vec3 end, int probes, double sag) {
+            this.level = level;
+            this.pose = pose;
+            this.subLevel = subLevel;
+            this.start = start;
+            this.along = end.subtract(start);
+            this.probes = probes;
+            this.sag = sag;
+        }
+
+        public double under(double at, Vec3 chord, double surface, boolean inside) {
+            if (surface <= OVERHEAD) {
+                return Double.NaN;
+            }
+            double underside = underside(level, pose, subLevel, chord, surface, -(sag + PROBE_BELOW));
+            return Double.isNaN(underside) || !inside && continuesGround(at, pose.transformPosition(chord.add(0.0, surface, 0.0)).y)
+                ? Double.NaN
+                : underside - UNDERSIDE_GAP;
+        }
+
+        private boolean continuesGround(double at, double height) {
+            if (surfaces == null) {
+                surfaces = surfaces(level, pose, subLevel, start, along, probes, sag);
+            }
+            int before = Mth.floor(at * probes);
+            for (int probe = Math.max(1, before); probe <= Math.min(probes - 1, before + 1); probe++) {
+                if (surfaces[probe] > NO_SURFACE
+                    && Math.abs(pose.transformPosition(start.add(along.scale((double)probe / probes)).add(0.0, surfaces[probe], 0.0)).y - height)
+                        <= SAME_GROUND) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    private static Hit cast(Level level, Pose3dc pose, SubLevel subLevel, Vec3 chord, double from, double to) {
+        Vec3 worldFrom = pose.transformPosition(chord.add(0.0, from, 0.0));
+        Vec3 worldTo = pose.transformPosition(chord.add(0.0, to, 0.0));
+        double reach = worldFrom.distanceTo(worldTo);
         if (reach < 1.0E-9) {
-            return NO_SURFACE;
+            return null;
         }
 
         ClipContext clipContext = new ClipContext(
-            worldTop, worldBottom, Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
+            worldFrom, worldTo, Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
         ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel);
 
         BlockHitResult hit = level.clip(clipContext);
         if (hit.getType() == Type.MISS) {
-            return NO_SURFACE;
+            return null;
         }
         Vec3 location = hit.getLocation();
+        Vector3d face = new Vector3d(hit.getDirection().getStepX(), hit.getDirection().getStepY(), hit.getDirection().getStepZ());
         SubLevel hitSubLevel = Sable.HELPER.getContaining(level, location);
         if (hitSubLevel != null) {
-            location = (level.isClientSide ? BntClientCompat.drawnPose(hitSubLevel) : hitSubLevel.logicalPose()).transformPosition(location);
+            Pose3dc hitPose = level.isClientSide ? BntClientCompat.drawnPose(hitSubLevel) : hitSubLevel.logicalPose();
+            location = hitPose.transformPosition(location);
+            hitPose.transformNormal(face);
         }
-        return top + (bottom - top) * (location.distanceTo(worldTop) / reach);
+        double facing = face.dot(pose.transformNormal(new Vector3d(0.0, 1.0, 0.0)));
+        return new Hit(from + (to - from) * (location.distanceTo(worldFrom) / reach), hit.isInside(), facing <= FACING_DOWN);
     }
 
     private static double stagedSurfaceOffset(BntPonderPhysics.Stage stage, Vec3 point, double sag) {

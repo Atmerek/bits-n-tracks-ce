@@ -446,8 +446,11 @@ public final class BntBeltContacts {
                 Mth.lerp(along, startV, endV),
                 Mth.lerp(along, fromAxis, toAxis),
                 axis);
+            BntBeltDrape.Overhead overhead = new BntBeltDrape.Overhead(
+                level, pose, subLevel, chordAt.apply(0.0), chordAt.apply(1.0), samples, sag);
             DoubleFunction<BntBeltContact> probe = along -> sample(level, subLevel, pose, massData,
-                chordAt.apply(along).subtract(0.0, CogwheelSizeHelper.TRACK_HALF_THICKNESS, 0.0), BntBeltTension.droopAt(along, sag));
+                chordAt.apply(along).subtract(0.0, CogwheelSizeHelper.TRACK_HALF_THICKNESS, 0.0), BntBeltTension.droopAt(along, sag),
+                overhead, along);
             Stretch stretch = new Stretch();
             stretch.edge = underside && probeGround ? probe.apply(0.0) : null;
             for (int sample = 0; sample < samples; sample++) {
@@ -842,7 +845,8 @@ public final class BntBeltContacts {
     }
 
     private static BntBeltContact sample(
-        Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 chord, double droop
+        Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 chord, double droop,
+        BntBeltDrape.Overhead overhead, double along
     ) {
         Vec3 localEnd = chord.subtract(0.0, droop + CAST_DROP, 0.0);
         double headroom = CAST_HEADROOM;
@@ -853,6 +857,15 @@ public final class BntBeltContacts {
             headroom = BURIED_HEADROOM;
             hit = floorCast(level, subLevel, pose, chord.add(0.0, headroom, 0.0), localEnd);
         }
+        double under = hit.getType() == Type.MISS
+            ? Double.NaN
+            : overhead.under(along, chord, localHit(level, pose, hit).y - chord.y, hit.isInside());
+        while (!Double.isNaN(under)) {
+            hit = floorCast(level, subLevel, pose, chord.add(0.0, under, 0.0), localEnd);
+            under = hit.getType() == Type.MISS || hit.isInside()
+                ? Double.NaN
+                : overhead.under(along, chord, localHit(level, pose, hit).y - chord.y, false);
+        }
         if (hit.getType() == Type.MISS || hit.isInside()) {
             return null;
         }
@@ -862,8 +875,7 @@ public final class BntBeltContacts {
         }
 
         SubLevel hitSubLevel = Sable.HELPER.getContaining(level, hit.getLocation());
-        Vec3 localHit = pose.transformPositionInverse(
-            hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation()));
+        Vec3 localHit = localHit(level, pose, hit);
 
         double lift = localHit.y - chord.y;
         if (lift <= ENGAGE || lift > headroom) {
@@ -892,6 +904,12 @@ public final class BntBeltContacts {
         contact.groundPos = hit.getBlockPos();
         contact.groundFace = hit.getDirection();
         return contact;
+    }
+
+    private static Vec3 localHit(Level level, Pose3d pose, BlockHitResult hit) {
+        SubLevel hitSubLevel = Sable.HELPER.getContaining(level, hit.getLocation());
+        return pose.transformPositionInverse(
+            hitSubLevel == null ? hit.getLocation() : hitSubLevel.logicalPose().transformPosition(hit.getLocation()));
     }
 
     private static BlockHitResult floorCast(Level level, ServerSubLevel subLevel, Pose3d pose, Vec3 localStart, Vec3 localEnd) {
