@@ -254,7 +254,7 @@ public final class BntPhysicsEvents {
                     settled(assembly) && !driven(assembly, wheelsByBody));
                 reportWalls(level, contacts, massData == null ? 0.0 : massData.getMass());
                 for (BntPhysicsEvents.WheelContact contact : contacts) {
-                    applyContactForces(contact);
+                    applyContactForces(level, contact);
                     if (!contact.belt) {
                         contact.mixin.bnt$setSpringImpulse(contact.push);
                     }
@@ -274,6 +274,7 @@ public final class BntPhysicsEvents {
 
         footings.clear();
         footings.putAll(kept);
+        BntDeckLoads.apply(level, timeStep);
         applyAllBatchedForces(level);
     }
 
@@ -1690,7 +1691,7 @@ public final class BntPhysicsEvents {
         }
     }
 
-    private static void applyContactForces(BntPhysicsEvents.WheelContact contact) {
+    private static void applyContactForces(ServerLevel level, BntPhysicsEvents.WheelContact contact) {
         Vector3d impulse = new Vector3d(contact.normal).mul(contact.push);
         impulse.fma(contact.longitudinalImpulse, contact.normalD);
         impulse.fma(contact.lateralImpulse, contact.sideD);
@@ -1707,6 +1708,8 @@ public final class BntPhysicsEvents {
         contact.mixin.bnt$markQueuedForForceApplication();
         if (contact.aboard != null) {
             pressDeck(contact.aboard.deck, contact.worldPoint(), contact.pose.transformNormal(new Vector3d(impulse)).negate());
+        } else if (contact.under instanceof ServerSubLevel deck) {
+            BntDeckLoads.press(level, deck, contact.worldPoint(), contact.pose.transformNormal(new Vector3d(impulse)).negate());
         }
     }
 
