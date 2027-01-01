@@ -314,7 +314,7 @@ public final class BntPhysicsEvents {
                     beltMoved = level.getGameTime();
                 }
             }
-            BntBeltContacts.BntBeltLoads belt = BntBeltContacts.build(subLevel, wheels, level, assembly);
+            BntBeltContacts.BntBeltLoads belt = BntBeltContacts.build(subLevel, wheels, level, assembly, timeStep);
             KineticBlockEntityPhysicsAccess carrier = (KineticBlockEntityPhysicsAccess)wheels.get(0);
 
             List<BntPhysicsEvents.WheelContact> bodyContacts = new ArrayList<>();

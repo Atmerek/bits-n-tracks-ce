@@ -73,6 +73,7 @@ public final class BntBeltContacts {
     private static final int EDGE_STEPS = 5;
     private static final double WALL_HEADROOM = 0.75;
     private static final double WALL_REACH = 0.25;
+    private static final double REACH_LEAD = 1.5;
     private static final double RUN_PARALLEL = 0.95;
     private static final double ARC_FLOOR = 0.94;
     static final double STEP_HEIGHT = 1.125;
@@ -185,7 +186,7 @@ public final class BntBeltContacts {
     }
 
     public static BntBeltLoads build(
-        ServerSubLevel subLevel, List<KineticBlockEntity> wheels, Level level, List<ServerSubLevel> assembly
+        ServerSubLevel subLevel, List<KineticBlockEntity> wheels, Level level, List<ServerSubLevel> assembly, double timeStep
     ) {
         BntBeltLoads loads = new BntBeltLoads(new ArrayList<>(), new ArrayList<>(), new HashMap<>(), new HashMap<>());
         if (wheels.isEmpty()) {
@@ -210,6 +211,7 @@ public final class BntBeltContacts {
         }
 
         Pose3d pose = subLevel.logicalPose();
+        double reach = sampled ? reach(level, wheels, timeStep) : WALL_REACH;
         for (Map.Entry<BlockPos, Double> entry : brakes.entrySet()) {
             BlockPos controllerPos = entry.getKey();
             CogwheelChain chain = BntChains.chainAt(level, controllerPos);
@@ -225,21 +227,29 @@ public final class BntBeltContacts {
                     tread(level, controllerPos, chain, BntChains.beltOrder(level, controllerPos), entry.getValue()));
                 if ((sampled || paddling) && latched.size() >= 2) {
                     spans(loads, level, subLevel, pose, massData, controllerPos, latched, speeds.getOrDefault(controllerPos, 0.0F),
-                        sampled, paddling, assembly);
+                        sampled, paddling, assembly, reach);
                 }
             }
         }
         if (sampled) {
             for (KineticBlockEntity wheel : wheels) {
-                wheelWalls(loads, level, subLevel, pose, massData, wheel, assembly);
+                wheelWalls(loads, level, subLevel, pose, massData, wheel, assembly, reach);
             }
         }
         return loads;
     }
 
+    private static double reach(Level level, List<KineticBlockEntity> wheels, double timeStep) {
+        double fastest = 0.0;
+        for (KineticBlockEntity wheel : wheels) {
+            fastest = Math.max(fastest, Sable.HELPER.getVelocity(level, JOMLConversion.atCenterOf(wheel.getBlockPos())).length());
+        }
+        return Math.max(WALL_REACH, fastest * timeStep * REACH_LEAD);
+    }
+
     private static void wheelWalls(
         BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, KineticBlockEntity wheel,
-        List<ServerSubLevel> assembly
+        List<ServerSubLevel> assembly, double reach
     ) {
         BlockState state = wheel.getBlockState();
         CogwheelChainBehaviour behaviour = BntCogwheelPairing.beltTwin(wheel).getBehaviour(CogwheelChainBehaviour.TYPE);
@@ -262,7 +272,7 @@ public final class BntBeltContacts {
                 double angle = from + sweep * along;
                 Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
                 return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift,
-                    ledge);
+                    ledge, reach);
             };
             faces(loads, probe, BntBeltDrape.probeCount(length), length, support, axis, wheel.getBlockPos());
         }
@@ -277,7 +287,7 @@ public final class BntBeltContacts {
                 Vec3 at = spoke == SIDE_SPOKES
                     ? centre
                     : centre.add(BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis).scale(radius * SIDE_RING));
-                BntBeltContact contact = sideSample(level, subLevel, pose, massData, at, at.add(outward.scale(half)), outward, assembly);
+                BntBeltContact contact = sideSample(level, subLevel, pose, massData, at, at.add(outward.scale(half)), outward, assembly, reach);
                 if (contact != null) {
                     contact.flange = true;
                     add(loads, contact, 1.0 / points, support * (BntCogwheelPairing.isWide(state) ? 0.5 : 1.0), radius * 2.0, axis,
@@ -290,10 +300,10 @@ public final class BntBeltContacts {
     @Nullable
     private static BntBeltContact sideSample(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 from, Vec3 surface, Vec3 outward,
-        List<ServerSubLevel> assembly
+        List<ServerSubLevel> assembly, double reach
     ) {
         ClipContext clipContext = new ClipContext(
-            pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(WALL_REACH))),
+            pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(reach))),
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
         ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
         BlockHitResult hit = level.clip(clipContext);
@@ -319,7 +329,7 @@ public final class BntBeltContacts {
         } else {
             depth *= facing;
         }
-        if (depth <= ENGAGE - WALL_REACH) {
+        if (depth <= ENGAGE - reach) {
             return null;
         }
         return wallContact(level, subLevel, pose, massData, localHit, normal, depth, hit, outward);
@@ -363,7 +373,7 @@ public final class BntBeltContacts {
     private static void spans(
         BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData,
         BlockPos controllerPos, List<PathedCogwheelNode> nodes, float speed, boolean probeGround, boolean paddling,
-        List<ServerSubLevel> assembly
+        List<ServerSubLevel> assembly, double reach
     ) {
         Axis axis = BntChainGeometry.sharedAxis(nodes);
         if (axis == null || axis == Axis.Y) {
@@ -495,7 +505,7 @@ public final class BntBeltContacts {
 
         if (probeGround) {
             walls(loads, level, subLevel, pose, massData, controllerPos, axis, runs, planarU, planarV, alongAxis, radii, sides, support, room,
-                scale, assembly);
+                scale, assembly, reach);
         }
     }
 
@@ -519,7 +529,7 @@ public final class BntBeltContacts {
     private static void walls(
         BntBeltLoads loads, Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, BlockPos controllerPos,
         Axis axis, double[][] runs, double[] planarU, double[] planarV, double[] alongAxis, double[] radii, int[] sides,
-        double[] support, double[] room, double scale, List<ServerSubLevel> assembly
+        double[] support, double[] room, double scale, List<ServerSubLevel> assembly, double reach
     ) {
         int count = runs.length;
         double area = 0.0;
@@ -570,7 +580,7 @@ public final class BntBeltContacts {
                     Mth.lerp(along, startU, endU), Mth.lerp(along, startV, endV), Mth.lerp(along, fromAxis, toAxis), axis)
                     .add(outward.scale(half));
                 return wallSample(level, subLevel, pose, massData, surface.subtract(outward.scale(half + WALL_HEADROOM)), surface, outward,
-                    assembly, true, lift, ledge);
+                    assembly, true, lift, ledge, reach);
             };
             faces(loads, probe, BntBeltDrape.probeCount(run[0]), run[0], scale * (support[i] + support[next]) * 0.5, axis, controllerPos);
         }
@@ -596,7 +606,7 @@ public final class BntBeltContacts {
                 double angle = from + turned * along;
                 Vec3 outward = BntBeltPath.fromPlanar(Math.cos(angle), Math.sin(angle), 0.0, axis);
                 return wallSample(level, subLevel, pose, massData, centre, centre.add(outward.scale(radius)), outward, assembly, false, lift,
-                    ledge);
+                    ledge, reach);
             };
             faces(loads, probe, BntBeltDrape.probeCount(length), length, scale * support[i], axis, controllerPos);
         }
@@ -629,10 +639,10 @@ public final class BntBeltContacts {
     @Nullable
     private static BntBeltContact wallSample(
         Level level, ServerSubLevel subLevel, Pose3d pose, MassData massData, Vec3 from, Vec3 surface, Vec3 outward,
-        List<ServerSubLevel> assembly, boolean run, double room, double ledge
+        List<ServerSubLevel> assembly, boolean run, double room, double ledge, double reach
     ) {
         ClipContext clipContext = new ClipContext(
-            pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(WALL_REACH))),
+            pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(reach))),
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
         ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
 
@@ -675,7 +685,7 @@ public final class BntBeltContacts {
                 Vec3 toCentre = worldCentre.subtract(corner);
                 double distance = toCentre.length();
                 double depth = surface.subtract(from).length() - distance;
-                if (distance < 1.0E-6 || depth <= ENGAGE - WALL_REACH) {
+                if (distance < 1.0E-6 || depth <= ENGAGE - reach) {
                     return null;
                 }
                 Vec3 radial = toCentre.scale(1.0 / distance);
@@ -703,7 +713,7 @@ public final class BntBeltContacts {
         }
         double depth = surface.subtract(localHit).dot(outward)
             * -(normal.x * worldOutward.x + normal.y * worldOutward.y + normal.z * worldOutward.z);
-        if (depth <= (lying ? ENGAGE - WALL_REACH : ENGAGE)) {
+        if (depth <= (lying ? ENGAGE - reach : ENGAGE)) {
             return null;
         }
         double downward = -(up.x * worldOutward.x + up.y * worldOutward.y + up.z * worldOutward.z);
