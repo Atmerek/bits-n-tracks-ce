@@ -6,6 +6,7 @@
 
 - Cogwheels, tracks and suspension on vehicles lowered the frame rate a lot when seen up close.
 - Grousers lowered the frame rate a lot, most of all on long, wide and fast tracks.
+- Tracks could keep turning with nothing driving them when Create's shafts, cogwheels or chain drives joined them at more than one axle.
 - Turning cogwheels and other Create machinery were silent on vehicles. They now hum like they do in the world.
 - Dyed cogwheels stayed undyed with Continuity and other mods that wrap block models.
 - Cogwheels without physics that were moved with the Cog Alignment Lever still hit the world at their old place. They now collide where they are drawn.

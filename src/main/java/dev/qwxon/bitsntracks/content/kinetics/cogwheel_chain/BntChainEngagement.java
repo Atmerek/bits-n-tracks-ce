@@ -14,8 +14,6 @@ import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlock;
-import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
-import dev.qwxon.bitsntracks.content.CogwheelSize;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspension;
 import dev.qwxon.bitsntracks.mixin.accessor.RotationPropagatorAccessor;
@@ -46,7 +44,6 @@ import org.jetbrains.annotations.Nullable;
 
 public final class BntChainEngagement {
     private static final float DRIVE_TOLERANCE = 1.0E-3F;
-    private static final int MAX_SOURCE_WALK = 256;
     private static final float ROUNDING_SPAN = 256.0F * 256.0F;
     private static final double DROP_STEP = 1.0 / 16.0;
 
@@ -520,25 +517,32 @@ public final class BntChainEngagement {
         }
 
         KineticNetwork network = start.getOrCreateNetwork();
-        if (network == null || !network.sources.isEmpty()) {
+        if (network == null || network.sources.keySet().stream().anyMatch(KineticBlockEntity::isSource)) {
             return false;
         }
 
         Set<BlockPos> walked = new LinkedHashSet<>();
         walked.add(start.getBlockPos());
         BlockPos at = start.source;
-        for (int step = 0; step < MAX_SOURCE_WALK; step++) {
-            if (!walked.add(at)) {
-                BntDebug.KINETICS.log("stopped a loop of cogwheels driving each other with nothing generating {}", walked);
-                restore(level, detach(level, walked));
-                return true;
-            }
-            if (!(level.getBlockEntity(at) instanceof KineticBlockEntity next)
+        while (walked.add(at)) {
+            if (!(loadedBlockEntity(level, at) instanceof KineticBlockEntity next)
                 || next.isSource()
                 || next.source == null) {
                 return false;
             }
             at = next.source;
+        }
+        BntDebug.KINETICS.log("stopped a loop of cogwheels driving each other with nothing generating {}", walked);
+        restore(level, detach(level, walked));
+        return true;
+    }
+
+    public static boolean clearPhantomDrive(Level level, BlockPos controllerPos, List<PathedCogwheelNode> nodes) {
+        for (PathedCogwheelNode node : nodes) {
+            if (level.getBlockEntity(controllerPos.offset(node.localPos())) instanceof KineticBlockEntity kinetic
+                && clearPhantomDrive(level, kinetic)) {
+                return true;
+            }
         }
         return false;
     }
@@ -590,18 +594,9 @@ public final class BntChainEngagement {
         }
     }
 
-    public static float settleConveyed(KineticBlockEntity from, KineticBlockEntity to, float conveyed) {
+    public static float settleConveyed(KineticBlockEntity to, float conveyed) {
         float held = to.getTheoreticalSpeed();
-        if (held == 0.0F || conveyed == held || Math.abs(conveyed - held) > Math.abs(held) / ROUNDING_SPAN) {
-            return conveyed;
-        }
-        return roundsRatio(from) || roundsRatio(to) ? held : conveyed;
-    }
-
-    private static boolean roundsRatio(BlockEntity be) {
-        CogwheelSize size = CogwheelSize.of(be.getBlockState().getBlock());
-        return partOfChain(be) || size == CogwheelSize.MEDIUM || size == CogwheelSize.MEDIUM_LARGE
-            || be instanceof BntFlangedCogwheelBlockEntity cogwheel && cogwheel.transmissionInputs() != 0;
+        return held != 0.0F && Math.abs(conveyed - held) <= Math.abs(held) / ROUNDING_SPAN ? held : conveyed;
     }
 
     static List<BlockPos> chainNetwork(KineticBlockEntity kinetic) {

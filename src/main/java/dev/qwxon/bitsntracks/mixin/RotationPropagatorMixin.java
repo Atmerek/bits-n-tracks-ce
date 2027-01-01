@@ -102,7 +102,7 @@ public class RotationPropagatorMixin {
         remap = false
     )
     private static float bnt$settleConveyed(KineticBlockEntity from, KineticBlockEntity to, Operation<Float> original) {
-        return BntChainEngagement.settleConveyed(from, to, original.call(from, to));
+        return BntChainEngagement.settleConveyed(to, original.call(from, to));
     }
 
     @WrapOperation(

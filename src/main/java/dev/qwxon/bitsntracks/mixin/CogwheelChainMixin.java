@@ -389,6 +389,7 @@ public abstract class CogwheelChainMixin implements BntChainGeometryRefresh {
         if (!claimed) {
             this.bnt$refreshWithLevel(level, controllerPos);
         }
+        BntChainEngagement.clearPhantomDrive(level, controllerPos, nodes);
 
         boolean[] applied = this.bnt$appliedEngagement(nodes.size());
         if (applied != null) {
