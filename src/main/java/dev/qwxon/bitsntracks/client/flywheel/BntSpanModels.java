@@ -59,7 +59,18 @@ final class BntSpanModels {
             sheet -> MODELS.computeIfAbsent(new Key(texture, new Box(new Uv(uv), mirrored)), BntSpanModels::build));
     }
 
+    static Model bundle(ResourceLocation texture, BntTankTread.Bundle bundle, boolean mirrored) {
+        return SHEETS.computeIfAbsent(new Sheet(texture, bundle, mirrored), sheet -> {
+            Captured mesh = new Captured();
+            bundle.emit(mirrored, mesh);
+            return MODELS.computeIfAbsent(new Key(texture, new Mesh(mesh.data.toFloatArray())), BntSpanModels::build);
+        });
+    }
+
     private static Model build(Key key) {
+        if (key.shape() instanceof Mesh mesh) {
+            return new SingleMeshModel(new SpanMesh(mesh.data(), BOUNDS), MATERIALS.computeIfAbsent(key.texture(), BntSpanModels::material));
+        }
         Captured mesh = new Captured();
         if (key.shape() instanceof BntTrackSink.Belt belt) {
             BntBeltFaces.emit(mesh, SOURCE, DESTINATION, belt.flip(), belt.quarters(), 0.0F, 1.0F);
@@ -86,7 +97,19 @@ final class BntSpanModels {
     private record Tire(BntTireMesh.Key key, boolean grousers) {
     }
 
-    private record Sheet(ResourceLocation texture, float[][] uv, boolean mirrored) {
+    private record Sheet(ResourceLocation texture, Object source, boolean mirrored) {
+    }
+
+    private record Mesh(float[] data) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Mesh mesh && Arrays.equals(data, mesh.data);
+        }
+
+        @Override
+        public int hashCode() {
+            return Arrays.hashCode(data);
+        }
     }
 
     private record Box(Uv uv, boolean mirrored) {

@@ -212,17 +212,18 @@ final class BntTrackVisual implements BntTrackSink {
     }
 
     @Override
-    public void strip(
-        float[][] uv, BntTankTread.End from, BntTankTread.End to, int lightFrom, int lightTo, double along, double alongRate, double spread
+    public void bundle(
+        BntTankTread.Bundle bundle, BntTankTread.End from, BntTankTread.End to, int lightFrom, int lightTo, double along, double alongRate,
+        double spread
     ) {
         boolean mirrored = from.across().dot(from.thick().cross(to.at().subtract(from.at()))) < 0.0;
-        BntSpanInstance instance = pool(BntSpanModels.box(texture, uv, mirrored)).next();
+        BntSpanInstance instance = pool(BntSpanModels.bundle(texture, bundle, mirrored)).next();
         instance.frame(0, from.at().add(origin).add(offset), from.across(), from.thick())
             .frame(1, to.at().add(origin).add(offset), to.across(), to.thick())
             .texture(0.0F, 1.0F)
             .light(lightFrom, lightTo)
             .stamp(stampTicks, stampPartial, (float)reach)
-            .slide(along, alongRate, spread)
+            .slide(along, alongRate, spread > 0.0 ? spread : -1.0)
             .setChanged();
     }
 

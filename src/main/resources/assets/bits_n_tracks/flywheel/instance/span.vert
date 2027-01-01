@@ -2,9 +2,9 @@ void flw_instanceVertex(in FlwInstance instance) {
     float elapsed = clamp(float(int(flw_ticks) - instance.stamp) + flw_partialTick - instance.timing.x, 0.0, instance.timing.y);
     float place = instance.along.x + instance.along.y * elapsed;
     float spread = instance.spread;
-    float ahead = 2.0 * flw_vertexPos.z - 1.0;
-    float t = spread == 0.0 ? flw_vertexPos.z : clamp(place + max(spread, 0.0) * ahead, 0.0, 1.0);
-    bool shown = spread > 0.0 ? place + spread > 0.0 && place - spread < 1.0 : place > 0.0 && place <= 1.0;
+    float ahead = flw_vertexPos.z;
+    float t = spread == 0.0 ? ahead : clamp(place + max(spread, 0.0) * ahead, 0.0, 1.0);
+    bool shown = spread > 0.0 || place > 0.0 && place <= 1.0;
     vec3 start = instance.originFrom + flw_vertexPos.x * instance.acrossFrom + flw_vertexPos.y * instance.upFrom;
     vec3 end = instance.originTo + flw_vertexPos.x * instance.acrossTo + flw_vertexPos.y * instance.upTo;
     vec3 across = mix(instance.acrossFrom, instance.acrossTo, t);
@@ -16,7 +16,7 @@ void flw_instanceVertex(in FlwInstance instance) {
         float reach = length(tangent);
         tangent = reach > 1.0e-9 ? tangent / reach : normalize(run);
         run = dot(tangent, instance.originTo - instance.originFrom) < 0.0 ? -tangent : tangent;
-        position -= spread * ahead * run;
+        position += ahead * run;
     }
     vec3 normal = flw_vertexNormal.x * cross(up, run) + flw_vertexNormal.y * cross(run, across) + flw_vertexNormal.z * cross(across, up);
     float size = length(normal);
