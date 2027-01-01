@@ -11,11 +11,13 @@ public final class BntBeltSolver {
     static final double COVER_TOLERANCE = 1.0E-3;
     private static final double TANGENT_TOLERANCE = 1.0E-6;
     private static final int MAX_CANDIDATES = 48;
+    private static final int LONG_BELT = 40;
     private static final int MOST_VISITS = 2;
     private static final double CLIP_TOLERANCE = 1.0E-4;
     private static final double GRAZE_TURN = Math.PI / 6.0;
     private static final double PHANTOM_ARC = Math.PI * 1.5;
     private static final double LENGTH_TOLERANCE = 1.0E-6;
+    private static final double APART_TOLERANCE = 1.0E-6;
 
     private BntBeltSolver() {
     }
@@ -25,6 +27,10 @@ public final class BntBeltSolver {
     }
 
     public static boolean[] contacts(double[] xs, double[] ys, double[] radii, boolean[] force) {
+        return contacts(xs, ys, radii, force, outermost(xs, ys, radii));
+    }
+
+    static boolean[] outermost(double[] xs, double[] ys, double[] radii) {
         int count = xs.length;
         boolean[] touched = new boolean[count];
         if (count <= 2) {
@@ -57,6 +63,15 @@ public final class BntBeltSolver {
                     touched[i] = true;
                 }
             }
+        }
+        return touched;
+    }
+
+    static boolean[] contacts(double[] xs, double[] ys, double[] radii, boolean[] force, boolean[] outermost) {
+        int count = xs.length;
+        boolean[] touched = outermost.clone();
+        if (count <= 2) {
+            return touched;
         }
 
         if (force != null) {
@@ -122,7 +137,7 @@ public final class BntBeltSolver {
             pp[i] = pinned == null ? 0 : pinned[index[i]];
         }
 
-        int[] solved = solveSides(px, py, pr, pp);
+        int[] solved = solveSides(px, py, pr, pp, null, 0);
         if (solved == null) {
             return null;
         }
@@ -472,7 +487,7 @@ public final class BntBeltSolver {
         return new double[]{crossingCount, countInside(sides, outerSide(xs, ys)), length};
     }
 
-    static int[] sequenceOf(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] touched, int[] order) {
+    static int[] sequenceOf(double[] xs, double[] ys, double[] radii, int[] sides, boolean[] touched, int[] order, Clips clips) {
         int count = xs.length;
         List<Integer> sequence = new ArrayList<>(count);
         for (int node : order == null ? new int[0] : order) {
@@ -509,8 +524,7 @@ public final class BntBeltSolver {
         }
 
         int budget = count * 2 + 4;
-        int[] coverer = coverers(xs, ys, radii, COVER_TOLERANCE);
-        while (budget-- > 0 && insertClippedCog(xs, ys, radii, sides, sequence, coverer)) {
+        while (budget-- > 0 && insertClippedCog(clips, sides, sequence)) {
             continue;
         }
 
@@ -521,46 +535,12 @@ public final class BntBeltSolver {
         return indices;
     }
 
-    static boolean insertClippedCog(double[] xs, double[] ys, double[] radii, int[] sides, List<Integer> sequence, int[] coverer) {
+    static boolean insertClippedCog(Clips clips, int[] sides, List<Integer> sequence) {
         int size = sequence.size();
         for (int position = 0; position < size; position++) {
             int from = sequence.get(position);
             int to = sequence.get((position + 1) % size);
-            double[] run = tangent(xs[from], ys[from], sides[from] * radii[from], xs[to], ys[to], sides[to] * radii[to]);
-            if (run == null) {
-                continue;
-            }
-
-            double startX = xs[from] + run[1];
-            double startY = ys[from] + run[2];
-            double endX = xs[to] + run[3];
-            double endY = ys[to] + run[4];
-            double dx = endX - startX;
-            double dy = endY - startY;
-            double lengthSquared = dx * dx + dy * dy;
-            if (lengthSquared < 1.0E-12) {
-                continue;
-            }
-
-            int deepest = -1;
-            double deepestPenetration = CLIP_TOLERANCE;
-            for (int candidate = 0; candidate < xs.length; candidate++) {
-                if (candidate == from || candidate == to || coverer[candidate] >= 0) {
-                    continue;
-                }
-                double along = ((xs[candidate] - startX) * dx + (ys[candidate] - startY) * dy) / lengthSquared;
-                if (along <= 0.0 || along >= 1.0) {
-                    continue;
-                }
-                double offsetX = xs[candidate] - (startX + dx * along);
-                double offsetY = ys[candidate] - (startY + dy * along);
-                double penetration = radii[candidate] - Math.sqrt(offsetX * offsetX + offsetY * offsetY);
-                if (penetration > deepestPenetration) {
-                    deepest = candidate;
-                    deepestPenetration = penetration;
-                }
-            }
-
+            int deepest = clips.deepest(from, sides[from], to, sides[to]);
             if (deepest >= 0) {
                 sequence.add(position + 1, deepest);
                 return true;
@@ -569,43 +549,136 @@ public final class BntBeltSolver {
         return false;
     }
 
-    private static boolean allowed(int[] pinned, int node, int side) {
+    static final class Clips {
+        private static final int NONE = -1;
+        private static final int UNKNOWN = -2;
+
+        private final double[] xs;
+        private final double[] ys;
+        private final double[] radii;
+        private final int[] coverer;
+        private final int states;
+        private final int[] known;
+
+        Clips(double[] xs, double[] ys, double[] radii) {
+            this.xs = xs;
+            this.ys = ys;
+            this.radii = radii;
+            this.coverer = coverers(xs, ys, radii, COVER_TOLERANCE);
+            this.states = xs.length * 2;
+            this.known = new int[this.states * this.states];
+            Arrays.fill(this.known, UNKNOWN);
+        }
+
+        int stretches() {
+            return this.known.length;
+        }
+
+        int stretch(int from, int fromSide, int to, int toSide) {
+            return (from * 2 + (fromSide > 0 ? 0 : 1)) * this.states + to * 2 + (toSide > 0 ? 0 : 1);
+        }
+
+        int deepest(int from, int fromSide, int to, int toSide) {
+            int stretch = this.stretch(from, fromSide, to, toSide);
+            int deepest = this.known[stretch];
+            if (deepest == UNKNOWN) {
+                deepest = this.find(from, fromSide, to, toSide);
+                this.known[stretch] = deepest;
+            }
+            return deepest;
+        }
+
+        private int find(int from, int fromSide, int to, int toSide) {
+            double[] run = tangent(this.xs[from], this.ys[from], fromSide * this.radii[from],
+                this.xs[to], this.ys[to], toSide * this.radii[to]);
+            if (run == null) {
+                return NONE;
+            }
+
+            double startX = this.xs[from] + run[1];
+            double startY = this.ys[from] + run[2];
+            double dx = this.xs[to] + run[3] - startX;
+            double dy = this.ys[to] + run[4] - startY;
+            double lengthSquared = dx * dx + dy * dy;
+            if (lengthSquared < 1.0E-12) {
+                return NONE;
+            }
+
+            int deepest = NONE;
+            double deepestPenetration = CLIP_TOLERANCE;
+            for (int candidate = 0; candidate < this.xs.length; candidate++) {
+                if (candidate == from || candidate == to || this.coverer[candidate] >= 0) {
+                    continue;
+                }
+                double along = ((this.xs[candidate] - startX) * dx + (this.ys[candidate] - startY) * dy) / lengthSquared;
+                if (along <= 0.0 || along >= 1.0) {
+                    continue;
+                }
+                double offsetX = this.xs[candidate] - (startX + dx * along);
+                double offsetY = this.ys[candidate] - (startY + dy * along);
+                double penetration = this.radii[candidate] - Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+                if (penetration > deepestPenetration) {
+                    deepest = candidate;
+                    deepestPenetration = penetration;
+                }
+            }
+            return deepest;
+        }
+    }
+
+    static boolean allowed(int[] pinned, int node, int side) {
         return pinned == null || pinned[node] == 0 || pinned[node] == side;
     }
 
     public static int[] sidesInOrder(double[] xs, double[] ys, double[] radii, int[] pinned) {
-        return xs.length < 2 ? null : solveSides(xs, ys, radii, pinned);
+        return sidesInOrder(xs, ys, radii, pinned, null, 0);
     }
 
-    private static int[] solveSides(double[] xs, double[] ys, double[] radii, int[] pinned) {
-        int[] uniform = solveUniformSides(xs, ys, radii, pinned);
+    static int[] sidesInOrder(double[] xs, double[] ys, double[] radii, int[] pinned, Turns without, int inserted) {
+        return xs.length < 2 ? null : solveSides(xs, ys, radii, pinned, without, inserted);
+    }
+
+    private static int[] solveSides(double[] xs, double[] ys, double[] radii, int[] pinned, Turns without, int inserted) {
         if (pinned != null && Arrays.stream(pinned).allMatch(side -> side != 0)) {
-            return uniform;
+            return runsBetween(xs, ys, radii, pinned) ? pinned.clone() : null;
         }
-        int[] mixed = solveMixedSides(xs, ys, radii, pinned);
+        Turns turns = new Turns(xs, ys, radii, without, inserted);
+        long unavoidable = turns.unavoidable(pinned);
+        if (without != null && unavoidable > 0 && xs.length > LONG_BELT) {
+            return null;
+        }
+        int[] uniform = solveUniformSides(xs, ys, radii, pinned);
+        int[] mixed = solveMixedSides(xs, ys, pinned, turns, unavoidable);
         if (uniform == null) {
             return mixed;
         }
         if (mixed == null) {
             return uniform;
         }
-        return cheaper(cost(xs, ys, radii, mixed), cost(xs, ys, radii, uniform)) ? mixed : uniform;
+        return cheaper(xs, ys, radii, mixed, uniform) ? mixed : uniform;
     }
 
-    private static double[] cost(double[] xs, double[] ys, double[] radii, int[] sides) {
-        double[] evaluated = evaluate(xs, ys, radii, sides);
-        return evaluated == null
-            ? null
-            : new double[]{clipping(xs, ys, radii, sides), evaluated[0], evaluated[1], evaluated[2]};
+    private static boolean runsBetween(double[] xs, double[] ys, double[] radii, int[] sides) {
+        for (int i = 0; i < xs.length; i++) {
+            int next = (i + 1) % xs.length;
+            if (tangent(xs[i], ys[i], sides[i] * radii[i], xs[next], ys[next], sides[next] * radii[next]) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    private static boolean cheaper(double[] candidate, double[] held) {
-        if (candidate == null) {
+    private static boolean cheaper(double[] xs, double[] ys, double[] radii, int[] sides, int[] heldSides) {
+        int clipped = clipping(xs, ys, radii, sides);
+        if (clipped == Integer.MAX_VALUE || Arrays.equals(sides, heldSides)) {
             return false;
         }
-        if (held == null) {
-            return true;
+        int heldClipped = clipping(xs, ys, radii, heldSides);
+        if (clipped != heldClipped) {
+            return clipped < heldClipped;
         }
+        double[] candidate = evaluate(xs, ys, radii, sides);
+        double[] held = evaluate(xs, ys, radii, heldSides);
         for (int i = 0; i < candidate.length; i++) {
             if (candidate[i] != held[i]) {
                 return candidate[i] < held[i];
@@ -615,18 +688,13 @@ public final class BntBeltSolver {
     }
 
     private static int[] solveUniformSides(double[] xs, double[] ys, double[] radii, int[] pinned) {
-        int count = xs.length;
         int[] best = null;
-        double[] bestCost = null;
-
         for (int chirality = 1; chirality >= -1; chirality -= 2) {
-            int[] candidate = new int[count];
-            for (int i = 0; i < count; i++) {
+            int[] candidate = new int[xs.length];
+            for (int i = 0; i < candidate.length; i++) {
                 candidate[i] = pinned != null && pinned[i] != 0 ? pinned[i] : chirality;
             }
-            double[] scored = cost(xs, ys, radii, candidate);
-            if (cheaper(scored, bestCost)) {
-                bestCost = scored;
+            if (best == null ? runsBetween(xs, ys, radii, candidate) : cheaper(xs, ys, radii, candidate, best)) {
                 best = candidate;
             }
         }
@@ -671,10 +739,9 @@ public final class BntBeltSolver {
         return clipped;
     }
 
-    private static int[] solveMixedSides(double[] xs, double[] ys, double[] radii, int[] pinned) {
+    private static int[] solveMixedSides(double[] xs, double[] ys, int[] pinned, Turns turns, long unavoidable) {
         int count = xs.length;
         int outer = outerSide(xs, ys);
-        Turns turns = new Turns(xs, ys, radii);
         int[] best = null;
         long bestCrossings = Long.MAX_VALUE;
         int bestFlips = Integer.MAX_VALUE;
@@ -733,65 +800,76 @@ public final class BntBeltSolver {
                     continue;
                 }
 
-                PriorityQueue<Partial> queue = new PriorityQueue<>();
-                int[] head = new int[]{firstSide, secondSide};
-                queue.add(new Partial(flipsTo[1][goal], lengthTo[1][goal], 0, 0.0, 1, goal, head));
+                PriorityQueue<Branch> queue = new PriorityQueue<>();
+                int[] head = new int[count];
+                head[0] = firstSide;
+                head[1 % count] = secondSide;
+                queue.add(new Branch(flipsTo[1][goal], lengthTo[1][goal], 0, 0.0, 1, goal, head));
 
                 int examined = 0;
                 while (!queue.isEmpty() && examined < MAX_CANDIDATES) {
-                    Partial partial = queue.poll();
-                    if (bestCrossings == 0 && (partial.flips > bestFlips
-                        || partial.flips == bestFlips && partial.length > bestLength + LENGTH_TOLERANCE)) {
+                    Branch branch = queue.poll();
+                    if (bestCrossings <= unavoidable && (branch.flips > bestFlips
+                        || branch.flips == bestFlips && branch.length > bestLength + LENGTH_TOLERANCE)) {
                         break;
                     }
-                    if (partial.step > count) {
-                        examined++;
-                        long crossings = turns.crossings(partial.sides, bestCrossings);
-                        int flips = countInside(partial.sides, outer);
-                        double length = turns.length(partial.sides);
-                        if (length == Double.MAX_VALUE) {
-                            continue;
+
+                    int[] sides = branch.sides.clone();
+                    sides[branch.step % count] = sideOfStateSecond(branch.state);
+                    int state = branch.state;
+                    int walkedFlips = branch.walkedFlips;
+                    double walkedLength = branch.walkedLength;
+                    for (int step = branch.step; step <= count; step++) {
+                        int previousSide = sideOfStateFirst(state);
+                        int currentSide = sideOfStateSecond(state);
+                        Branch taken = null;
+                        for (int nextSide = 1; nextSide >= -1; nextSide -= 2) {
+                            if (!allowed(pinned, (step + 1) % count, nextSide)) {
+                                continue;
+                            }
+                            double cost = turns.cost(step, previousSide, currentSide, nextSide);
+                            int to = state(currentSide, nextSide);
+                            if (Double.isNaN(cost) || flipsTo[step + 1][to] == Integer.MAX_VALUE) {
+                                continue;
+                            }
+                            int flips = walkedFlips + (nextSide == outer ? 0 : 1);
+                            double length = walkedLength + cost;
+                            Branch next = new Branch(flips + flipsTo[step + 1][to], length + lengthTo[step + 1][to],
+                                flips, length, step + 1, to, sides);
+                            if (taken == null) {
+                                taken = next;
+                            } else if (next.compareTo(taken) < 0) {
+                                queue.add(taken);
+                                taken = next;
+                            } else {
+                                queue.add(next);
+                            }
                         }
-                        if (crossings < bestCrossings
-                            || (crossings == bestCrossings && flips < bestFlips)
-                            || (crossings == bestCrossings && flips == bestFlips && length < bestLength)) {
-                            bestCrossings = crossings;
-                            bestFlips = flips;
-                            bestLength = length;
-                            best = partial.sides;
+                        if (step + 1 < count) {
+                            sides[step + 1] = sideOfStateSecond(taken.state);
                         }
-                        if (crossings == 0) {
-                            break;
-                        }
-                        continue;
+                        state = taken.state;
+                        walkedFlips = taken.walkedFlips;
+                        walkedLength = taken.walkedLength;
                     }
 
-                    int currentSide = sideOfStateSecond(partial.state);
-                    int previousSide = sideOfStateFirst(partial.state);
-                    for (int nextSide = 1; nextSide >= -1; nextSide -= 2) {
-                        if (!allowed(pinned, (partial.step + 1) % count, nextSide)) {
-                            continue;
-                        }
-                        double cost = turns.cost(partial.step, previousSide, currentSide, nextSide);
-                        if (Double.isNaN(cost)) {
-                            continue;
-                        }
-                        int to = state(currentSide, nextSide);
-                        if (flipsTo[partial.step + 1][to] == Integer.MAX_VALUE) {
-                            continue;
-                        }
-                        int walkedFlips = partial.walkedFlips + (nextSide == outer ? 0 : 1);
-                        double walkedLength = partial.walkedLength + cost;
-                        int[] extended = partial.sides;
-                        if (extended.length < count) {
-                            extended = Arrays.copyOf(partial.sides, partial.sides.length + 1);
-                            extended[extended.length - 1] = nextSide;
-                        }
-                        queue.add(new Partial(
-                            walkedFlips + flipsTo[partial.step + 1][to],
-                            walkedLength + lengthTo[partial.step + 1][to],
-                            walkedFlips, walkedLength, partial.step + 1, to, extended
-                        ));
+                    examined++;
+                    long crossings = turns.crossings(sides, bestCrossings);
+                    int flips = countInside(sides, outer);
+                    double length = turns.length(sides);
+                    if (length == Double.MAX_VALUE) {
+                        continue;
+                    }
+                    if (crossings < bestCrossings
+                        || (crossings == bestCrossings && flips < bestFlips)
+                        || (crossings == bestCrossings && flips == bestFlips && length < bestLength)) {
+                        bestCrossings = crossings;
+                        bestFlips = flips;
+                        bestLength = length;
+                        best = sides;
+                    }
+                    if (crossings <= unavoidable) {
+                        break;
                     }
                 }
             }
@@ -799,28 +877,41 @@ public final class BntBeltSolver {
         return best;
     }
 
-    private static final class Turns {
+    static final class Turns {
         private static final int STATES = 12;
         private static final int RUN = 8;
 
         private final double[] radii;
         private final int count;
+        private final Turns without;
+        private final int inserted;
         private final double[][] runs;
         private final double[] wraps;
         private final double[][] parts;
         private final boolean[] grazes;
+        private final double[][] boxes;
+        private final int[] near;
+        private final int[] shared;
+        private final int sharedPairs;
         private final byte[] meets;
 
-        private Turns(double[] xs, double[] ys, double[] radii) {
+        Turns(double[] xs, double[] ys, double[] radii, Turns without, int inserted) {
             this.radii = radii;
             this.count = xs.length;
+            this.without = without;
+            this.inserted = inserted;
             this.runs = new double[this.count * 4][];
             this.wraps = new double[this.count * RUN];
             this.parts = new double[this.count * STATES][];
             this.grazes = new boolean[this.count * RUN];
-            this.meets = new byte[this.parts.length * this.parts.length];
             for (int i = 0; i < this.count; i++) {
                 int next = (i + 1) % this.count;
+                if (!this.fresh(i * 2 + 1)) {
+                    int known = i < inserted ? i : i - 1;
+                    System.arraycopy(without.runs, known * 4, this.runs, i * 4, 4);
+                    System.arraycopy(without.parts, known * STATES + RUN, this.parts, i * STATES + RUN, STATES - RUN);
+                    continue;
+                }
                 for (int state = 0; state < 4; state++) {
                     double[] run = tangent(xs[i], ys[i], sideOfStateFirst(state) * radii[i],
                         xs[next], ys[next], sideOfStateSecond(state) * radii[next]);
@@ -831,6 +922,13 @@ public final class BntBeltSolver {
                 }
             }
             for (int i = 0; i < this.count; i++) {
+                if (!this.fresh(i * 2)) {
+                    int known = i < inserted ? i : i - 1;
+                    System.arraycopy(without.wraps, known * RUN, this.wraps, i * RUN, RUN);
+                    System.arraycopy(without.grazes, known * RUN, this.grazes, i * RUN, RUN);
+                    System.arraycopy(without.parts, known * STATES, this.parts, i * STATES, RUN);
+                    continue;
+                }
                 for (int turn = 0; turn < RUN; turn++) {
                     double[] incoming = this.runs[(i - 1 + this.count) % this.count * 4 + turn / 2];
                     double[] outgoing = this.runs[i * 4 + turn % 4];
@@ -848,6 +946,90 @@ public final class BntBeltSolver {
                     };
                 }
             }
+            this.boxes = this.boxes();
+            this.shared = without == null ? new int[0] : new int[without.near.length];
+            int[] known = this.knownPairs();
+            this.sharedPairs = known.length;
+            this.near = this.withFreshPairs(known);
+            this.meets = new byte[(this.near.length - this.sharedPairs) * RUN * RUN];
+        }
+
+        private boolean fresh(int primitive) {
+            if (this.without == null) {
+                return true;
+            }
+            int node = primitive / 2;
+            return node == this.inserted || node == this.inserted - 1
+                || primitive % 2 == 0 && node == (this.inserted + 1) % this.count;
+        }
+
+        private double[][] boxes() {
+            double[][] boxes = new double[this.count * 2][];
+            for (int i = 0; i < boxes.length; i++) {
+                if (!this.fresh(i)) {
+                    boxes[i] = this.without.boxes[i / 2 < this.inserted ? i : i - 2];
+                    continue;
+                }
+                int first = i / 2 * STATES + (i % 2 == 0 ? 0 : RUN);
+                int last = first + (i % 2 == 0 ? RUN : STATES - RUN);
+                for (int part = first; part < last; part++) {
+                    boxes[i] = widened(boxes[i], this.parts[part]);
+                }
+            }
+            return boxes;
+        }
+
+        private int[] knownPairs() {
+            int primitives = this.count * 2;
+            int[] pairs = new int[this.shared.length];
+            int size = 0;
+            for (int pair = 0; pair < pairs.length; pair++) {
+                int i = this.without.near[pair] / (primitives - 2);
+                int j = this.without.near[pair] % (primitives - 2);
+                i = i / 2 < this.inserted ? i : i + 2;
+                j = j / 2 < this.inserted ? j : j + 2;
+                if (!this.fresh(i) && !this.fresh(j)) {
+                    this.shared[size] = pair;
+                    pairs[size++] = i * primitives + j;
+                }
+            }
+            return Arrays.copyOf(pairs, size);
+        }
+
+        private int[] withFreshPairs(int[] known) {
+            int primitives = this.count * 2;
+            int[] pairs = Arrays.copyOf(known, known.length + primitives * 4);
+            int size = known.length;
+            for (int i = 0; i < primitives; i++) {
+                boolean fresh = this.fresh(i);
+                for (int j = i + 2; j < primitives; j++) {
+                    double[] a = this.boxes[i];
+                    double[] b = this.boxes[j];
+                    if (!fresh && !this.fresh(j) || i == 0 && j == primitives - 1
+                        || a == null || b == null || a[0] > b[2] || b[0] > a[2] || a[1] > b[3] || b[1] > a[3]) {
+                        continue;
+                    }
+                    if (size == pairs.length) {
+                        pairs = Arrays.copyOf(pairs, size * 2);
+                    }
+                    pairs[size++] = i * primitives + j;
+                }
+            }
+            return Arrays.copyOf(pairs, size);
+        }
+
+        private static double[] widened(double[] box, double[] part) {
+            if (part == null) {
+                return box;
+            }
+            double[] wide = box != null ? box : new double[]{
+                Double.POSITIVE_INFINITY, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY, Double.NEGATIVE_INFINITY
+            };
+            for (int axis = 0; axis < 2; axis++) {
+                wide[axis] = Math.min(wide[axis], low(part, axis) - APART_TOLERANCE);
+                wide[2 + axis] = Math.max(wide[2 + axis], high(part, axis) + APART_TOLERANCE);
+            }
+            return wide;
         }
 
         private static int turn(int previousSide, int currentSide, int nextSide) {
@@ -894,20 +1076,76 @@ public final class BntBeltSolver {
                 grazed[i] = this.grazes[i * RUN + turn];
             }
             long found = 0;
-            for (int i = 0; i < primitives; i++) {
-                int row = ids[i] * this.parts.length;
-                for (int j = i + 2; j < primitives; j++) {
-                    byte met = this.meets[row + ids[j]];
-                    if (met == 0) {
-                        met = (byte)(intersects(this.parts[ids[i]], this.parts[ids[j]]) ? 1 : -1);
-                        this.meets[row + ids[j]] = met;
-                    }
-                    if (met > 0 && !(i == 0 && j == primitives - 1) && !bridged(i, j, grazed, primitives) && ++found > limit) {
-                        return found;
-                    }
+            for (int pair = 0; pair < this.near.length; pair++) {
+                int i = this.near[pair] / primitives;
+                int j = this.near[pair] % primitives;
+                if (this.meets(pair, ids[i], ids[j]) && !bridged(i, j, grazed, primitives) && ++found > limit) {
+                    return found;
                 }
             }
             return found;
+        }
+
+        private boolean meets(int pair, int first, int second) {
+            boolean known = pair < this.sharedPairs;
+            byte[] table = known ? this.without.meets : this.meets;
+            int row = known ? this.shared[pair] : pair - this.sharedPairs;
+            int slot = (row * RUN + first % STATES % RUN) * RUN + second % STATES % RUN;
+            byte met = table[slot];
+            if (met == 0) {
+                met = (byte)(intersects(this.parts[first], this.parts[second]) ? 1 : -1);
+                table[slot] = met;
+            }
+            return met > 0;
+        }
+
+        long unavoidable(int[] pinned) {
+            int primitives = this.count * 2;
+            int[][] open = new int[primitives][];
+            for (int i = 0; i < primitives; i++) {
+                open[i] = this.open(i, pinned);
+            }
+            long found = 0;
+            for (int pair = 0; pair < this.near.length; pair++) {
+                int i = this.near[pair] / primitives;
+                int j = this.near[pair] % primitives;
+                boolean joined = i % 2 == 1 && j % 2 == 1 && (j == i + 2 || i == 1 && j == primitives - 1);
+                if (!joined && this.alwaysMeets(pair, open[i], open[j])) {
+                    found++;
+                }
+            }
+            return found;
+        }
+
+        private boolean alwaysMeets(int pair, int[] first, int[] second) {
+            for (int a : first) {
+                for (int b : second) {
+                    if (!this.meets(pair, a, b)) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        private int[] open(int primitive, int[] pinned) {
+            int node = primitive / 2;
+            int before = (node - 1 + this.count) % this.count;
+            int after = (node + 1) % this.count;
+            boolean arc = primitive % 2 == 0;
+            int[] open = new int[arc ? RUN : STATES - RUN];
+            int size = 0;
+            for (int choice = 0; choice < open.length; choice++) {
+                int part = node * STATES + (arc ? choice : RUN + choice);
+                boolean fits = arc
+                    ? allowed(pinned, before, sideOfStateFirst(choice / 2)) && allowed(pinned, node, sideOfStateSecond(choice / 2))
+                        && allowed(pinned, after, sideOfStateSecond(choice))
+                    : allowed(pinned, node, sideOfStateFirst(choice)) && allowed(pinned, after, sideOfStateSecond(choice));
+                if (fits && this.parts[part] != null) {
+                    open[size++] = part;
+                }
+            }
+            return Arrays.copyOf(open, size);
         }
     }
 
@@ -1063,7 +1301,22 @@ public final class BntBeltSolver {
         return j == i + 2 ? grazed[(i + 1) / 2] : i == 1 && j == primitives - 1 && grazed[0];
     }
 
+    private static boolean apart(double[] a, double[] b, int axis) {
+        return low(a, axis) > high(b, axis) + APART_TOLERANCE || low(b, axis) > high(a, axis) + APART_TOLERANCE;
+    }
+
+    private static double low(double[] part, int axis) {
+        return part[0] == 1.0 ? Math.min(part[1 + axis], part[3 + axis]) : part[1 + axis] - part[3];
+    }
+
+    private static double high(double[] part, int axis) {
+        return part[0] == 1.0 ? Math.max(part[1 + axis], part[3 + axis]) : part[1 + axis] + part[3];
+    }
+
     private static boolean intersects(double[] a, double[] b) {
+        if (apart(a, b, 0) || apart(a, b, 1)) {
+            return false;
+        }
         if (a[0] == 1.0 && b[0] == 1.0) {
             return segmentsCross(a[1], a[2], a[3], a[4], b[1], b[2], b[3], b[4]);
         }
@@ -1167,7 +1420,7 @@ public final class BntBeltSolver {
         return (state & 1) == 0 ? 1 : -1;
     }
 
-    private static final class Partial implements Comparable<Partial> {
+    private static final class Branch implements Comparable<Branch> {
         private final int flips;
         private final double length;
         private final int walkedFlips;
@@ -1176,8 +1429,8 @@ public final class BntBeltSolver {
         private final int state;
         private final int[] sides;
 
-        private Partial(int flips, double length, int walkedFlips, double walkedLength,
-                        int step, int state, int[] sides) {
+        private Branch(int flips, double length, int walkedFlips, double walkedLength,
+                       int step, int state, int[] sides) {
             this.flips = flips;
             this.length = length;
             this.walkedFlips = walkedFlips;
@@ -1188,7 +1441,7 @@ public final class BntBeltSolver {
         }
 
         @Override
-        public int compareTo(Partial other) {
+        public int compareTo(Branch other) {
             if (this.flips != other.flips) {
                 return Integer.compare(this.flips, other.flips);
             }

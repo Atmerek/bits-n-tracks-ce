@@ -229,8 +229,9 @@ final class BntBeltRoute {
         }
         slots.sort(Comparator.comparingInt(Slot::edge).thenComparingDouble(Slot::along).thenComparingInt(Slot::node));
 
+        BntBeltSolver.Clips clips = new BntBeltSolver.Clips(xs, ys, radii);
         while (true) {
-            int[] settled = thread(xs, ys, radii, sides, owners, slots, usable, coverer);
+            int[] settled = thread(xs, ys, radii, sides, owners, slots, usable, clips);
             if (!BntBeltSolver.tangled(xs, ys, radii, sides, settled)) {
                 return side < 0 ? settled : reversed(settled);
             }
@@ -243,7 +244,7 @@ final class BntBeltRoute {
     }
 
     private static int[] thread(double[] xs, double[] ys, double[] radii, int[] sides, List<Integer> owners, List<Slot> slots,
-                                boolean[] usable, int[] coverer) {
+                                boolean[] usable, BntBeltSolver.Clips clips) {
         List<Integer> sequence = new ArrayList<>();
         for (int position = 0; position < owners.size(); position++) {
             sequence.add(owners.get(position));
@@ -254,7 +255,7 @@ final class BntBeltRoute {
             }
         }
         int budget = xs.length * 2 + 4;
-        while (budget-- > 0 && (BntBeltSolver.insertClippedCog(xs, ys, radii, sides, sequence, coverer)
+        while (budget-- > 0 && (BntBeltSolver.insertClippedCog(clips, sides, sequence)
             || insertTouching(xs, ys, radii, sides, sequence, usable))) {
             continue;
         }

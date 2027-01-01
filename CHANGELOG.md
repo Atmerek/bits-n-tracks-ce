@@ -12,6 +12,7 @@
 - Cogwheels without physics that were moved with the Cog Alignment Lever still hit the world at their old place. They now collide where they are drawn.
 - Tracks could wrap fully around a cogwheel and cross themselves, mostly after picking a side in the Cog Alignment Lever's Route mode. Tracks saved this way untangle on load.
 - Route mode refuses sides that would run the track through a cogwheel.
+- Long tracks with many picked sides and mixed cogwheel sizes froze the game for seconds.
 - Tracks jumped up and stuck to blocks and physics objects above their lower side, which could also lift the vehicle.
 - Industrial Belts held one stack per block, and vertical ones with grousers did not lift items, with Create: LazyTick installed.
 
