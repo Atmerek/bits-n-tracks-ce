@@ -195,7 +195,8 @@ public final class BntPhysicsEvents {
             Footing footing = footings.get(assembly.get(0));
             long now = level.getGameTime();
             boolean parked = parked(level, assembly, wheelsByBody, timeStep, signatures)
-                && footing != null && footing.beltMoved() < now && footing.frame() == frame && footing.assembly().equals(assembly);
+                && footing != null && footing.beltMoved() < now && footing.frame() == frame && footing.assembly().equals(assembly)
+                && firm(level, footing);
             if (parked) {
                 refresh(level, footing, wheelsByBody);
             } else {
@@ -353,6 +354,7 @@ public final class BntPhysicsEvents {
                 }
             }
             for (BntPhysicsEvents.WheelContact contact : bodyContacts) {
+                contact.groundState = contact.groundPos == null ? null : level.getBlockState(contact.groundPos);
                 contact.settle();
                 contact.follow(level);
             }
@@ -421,6 +423,18 @@ public final class BntPhysicsEvents {
             }
         }
         return ashore;
+    }
+
+    private static boolean firm(ServerLevel level, Footing footing) {
+        for (BodyLoads body : footing.bodies()) {
+            for (BntPhysicsEvents.WheelContact contact : body.contacts()) {
+                if (contact.under != null && contact.under.isRemoved()
+                    || contact.groundState != null && level.getBlockState(contact.groundPos) != contact.groundState) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private static void refresh(ServerLevel level, Footing footing, Map<ServerSubLevel, List<KineticBlockEntity>> wheelsByBody) {
@@ -2608,6 +2622,8 @@ public final class BntPhysicsEvents {
         BlockPos groundPos;
         @Nullable
         Direction groundFace;
+        @Nullable
+        BlockState groundState;
         Vector3d flow = new Vector3d();
         double compression;
         double lean = 1.0;
