@@ -1,5 +1,6 @@
 package dev.qwxon.bitsntracks.interaction;
 
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntTrackPaint;
 import dev.qwxon.bitsntracks.content.suspension.BntSuspensionControllerBlockEntity;
 import net.minecraft.server.level.ServerPlayer;
@@ -73,5 +74,10 @@ public final class BntNetwork {
             BntToolMessagePayload.TYPE,
             BntToolMessagePayload.CODEC,
             (payload, context) -> context.enqueueWork(() -> BntToolMessages.receive(payload.message())));
+
+        registrar.optional().playToClient(
+            BntPassablePayload.TYPE,
+            BntPassablePayload.CODEC,
+            (payload, context) -> context.enqueueWork(() -> BntToolgun.receive(payload.subLevels())));
     }
 }

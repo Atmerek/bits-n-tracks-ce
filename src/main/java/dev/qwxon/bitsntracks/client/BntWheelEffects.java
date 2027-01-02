@@ -3,6 +3,7 @@ package dev.qwxon.bitsntracks.client;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.CogwheelChain;
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.RenderedChainPathNode;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.BntChains;
@@ -333,7 +334,7 @@ public final class BntWheelEffects {
         } else {
             ClipContext clip = new ClipContext(world.add(0.0, PROBE_ABOVE, 0.0), bottom,
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
-            ((ClipContextExtension)clip).sable$setSubLevelIgnoring(other -> other == subLevel);
+            ((ClipContextExtension)clip).sable$setSubLevelIgnoring(other -> other == subLevel || BntToolgun.passable(other));
             BlockHitResult hit = level.clip(clip);
             if (hit.getType() == HitResult.Type.MISS || hit.isInside() || BntGround.upwardFace(level, hit) == null) {
                 return null;

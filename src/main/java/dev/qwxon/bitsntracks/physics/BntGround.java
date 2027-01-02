@@ -7,6 +7,7 @@ import com.simibubi.create.content.kinetics.belt.BeltBlock;
 import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.BeltSlope;
 import dev.qwxon.bitsntracks.BitsNTracks;
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain.types.BntCogwheelChainTypes;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.mixinterface.clip_overwrite.ClipContextExtension;
@@ -115,7 +116,7 @@ public final class BntGround {
         }
         ClipContext clipContext = new ClipContext(point, point.add(up.x() * EMBED_PROBE, up.y() * EMBED_PROBE, up.z() * EMBED_PROBE),
             ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(ignored);
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(ignored.or(BntToolgun::passable));
         BlockHitResult hit = level.clip(clipContext);
         return hit.getType() != HitResult.Type.MISS && hit.isInside();
     }

@@ -20,6 +20,7 @@
 - Tracks sank into the ground for a moment when a vehicle landed hard on its front or back.
 - The mod's tools, tracks and dyes could be used on cogwheels and tracks in land claimed by other players. They now respect claims of FTB Chunks and Open Parties and Claims.
 - Some wheels resized with Create: Scalable Wheels were drawn at their full size after the Cog Alignment Lever was used on their wheel mount.
+- Tracks and physics cogwheels still hit vehicles whose collision was turned off with Create Aeronautics: Toolgun.
 - Industrial Belts held one stack per block, and vertical ones with grousers did not lift items, with Create: LazyTick installed.
 
 ## 3.2.0

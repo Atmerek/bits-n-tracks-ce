@@ -1,6 +1,7 @@
 package dev.qwxon.bitsntracks.physics;
 
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.BntCogwheels;
 import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.api.block.BlockSubLevelLiftProvider;
@@ -64,6 +65,10 @@ public final class BntOffsetCollider implements KinematicContraption {
             return;
         }
         ServerSubLevel subLevel = Sable.HELPER.getContaining(be) instanceof ServerSubLevel containing && !containing.isRemoved() ? containing : null;
+        if (BntToolgun.passable(subLevel)) {
+            release(be);
+            return;
+        }
         Vec3 centre = Vec3.atCenterOf(be.getBlockPos()).add(BntCogwheels.getModelTranslation(be, 1.0F));
         if (current != null && current.valid && current.state == be.getBlockState() && current.subLevel == subLevel) {
             current.moveTo(centre);

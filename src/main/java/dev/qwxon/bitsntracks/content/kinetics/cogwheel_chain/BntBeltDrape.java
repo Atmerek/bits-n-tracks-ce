@@ -2,6 +2,7 @@ package dev.qwxon.bitsntracks.content.kinetics.cogwheel_chain;
 
 import com.kipti.bnb.content.kinetics.cogwheel_chain.graph.PathedCogwheelNode;
 import dev.qwxon.bitsntracks.client.BntClientCompat;
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.physics.BntPhysicsTuning;
 import dev.qwxon.bitsntracks.physics.BntPonderPhysics;
@@ -275,7 +276,7 @@ public final class BntBeltDrape {
 
         ClipContext clipContext = new ClipContext(
             worldFrom, worldTo, Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel);
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || BntToolgun.passable(other));
 
         BlockHitResult hit = level.clip(clipContext);
         if (hit.getType() == Type.MISS) {

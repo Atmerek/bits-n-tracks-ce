@@ -7,6 +7,7 @@ import com.kipti.bnb.content.kinetics.cogwheel_chain.types.CogwheelChainType;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import dev.qwxon.bitsntracks.access.BntChainGeometryRefresh;
 import dev.qwxon.bitsntracks.access.KineticBlockEntityPhysicsAccess;
+import dev.qwxon.bitsntracks.compat.BntToolgun;
 import dev.qwxon.bitsntracks.content.BntCogwheelPairing;
 import dev.qwxon.bitsntracks.content.BntCogwheelWidth;
 import dev.qwxon.bitsntracks.content.BntFlangedCogwheelBlockEntity;
@@ -305,7 +306,7 @@ public final class BntBeltContacts {
         ClipContext clipContext = new ClipContext(
             pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(reach))),
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other) || BntToolgun.passable(other));
         BlockHitResult hit = level.clip(clipContext);
         if (hit.getType() == Type.MISS || hit.isInside()) {
             return null;
@@ -644,7 +645,7 @@ public final class BntBeltContacts {
         ClipContext clipContext = new ClipContext(
             pose.transformPosition(from), pose.transformPosition(surface.add(outward.scale(reach))),
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other) || BntToolgun.passable(other));
 
         BlockHitResult hit = level.clip(clipContext);
         if (hit.getType() == Type.MISS || hit.isInside()) {
@@ -765,7 +766,7 @@ public final class BntBeltContacts {
         }
         Vec3 inside = hit.subtract(face.scale(EDGE_DIVE));
         ClipContext clipContext = new ClipContext(inside.add(along), inside, ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other) || BntToolgun.passable(other));
         BlockHitResult found = level.clip(clipContext);
         if (found.getType() == Type.MISS || found.isInside()) {
             return null;
@@ -781,7 +782,7 @@ public final class BntBeltContacts {
         Vec3 inside = hit.subtract(normal.x * EDGE_DIVE, normal.y * EDGE_DIVE, normal.z * EDGE_DIVE);
         ClipContext clipContext = new ClipContext(inside.add(0.0, above, 0.0), inside,
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other) || BntToolgun.passable(other));
         BlockHitResult found = level.clip(clipContext);
         if (found.getType() == Type.MISS || found.isInside() || BntGround.upwardFace(level, found) == null) {
             return Double.POSITIVE_INFINITY;
@@ -802,7 +803,7 @@ public final class BntBeltContacts {
         Vec3 inside = hit.subtract(face.scale(EDGE_DIVE));
         Vec3 start = inside.add(along.scale(EDGE_REACH / length));
         ClipContext clipContext = new ClipContext(start, inside, ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other));
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || assembly.contains(other) || BntToolgun.passable(other));
         BlockHitResult found = level.clip(clipContext);
         if (found.getType() == Type.MISS || found.isInside()) {
             return EDGE_REACH;
@@ -926,7 +927,7 @@ public final class BntBeltContacts {
         ClipContext clipContext = new ClipContext(
             pose.transformPosition(localStart), pose.transformPosition(localEnd),
             ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty());
-        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel);
+        ((ClipContextExtension)clipContext).sable$setSubLevelIgnoring(other -> other == subLevel || BntToolgun.passable(other));
         return level.clip(clipContext);
     }
 
